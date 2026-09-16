@@ -11,6 +11,12 @@
   "regions": [
     "sin1"
   ],
+  "crons": [
+    {
+      "path": "/api/cron/keepalive",
+      "schedule": "0 3 * * *"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
