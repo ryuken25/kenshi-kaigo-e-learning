@@ -26,6 +26,14 @@ export default async function handler(req, res) {
   try {
     const sql = db();
     const r = await sql`SELECT 1 AS ok`;
+    // Sapu harian: baris yang sudah tidak ada gunanya dibuang supaya tabelnya tidak
+    // tumbuh terus dan tidak menyimpan jejak lebih lama dari perlunya. Gagal di sini
+    // tidak boleh menggagalkan keepalive.
+    try {
+      await sql`DELETE FROM magic_tokens WHERE expires_at < now() - interval '7 days'`;
+      await sql`DELETE FROM app_sessions WHERE expires_at < now() - interval '30 days' OR revoked_at < now() - interval '30 days'`;
+      await sql`DELETE FROM rate_limits WHERE window_start < now() - interval '1 day'`;
+    } catch (e) { console.error('sapu harian gagal:', e.message); }
     return res.status(200).json({ ok: r[0]?.ok === 1, at: new Date().toISOString() });
   } catch (e) {
     // Sengaja 503, bukan 500: kalau database sedang di-pause atau baru bangun, ini

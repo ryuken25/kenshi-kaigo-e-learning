@@ -242,6 +242,24 @@ in `level_attempts` and replayed verbatim, so the client must send a fresh UUID 
 (`Quiz` and `FinalQuiz` both generate one in `useState`, with a `getRandomValues` fallback for
 browsers without `crypto.randomUUID`).
 
+### Rate limits, firewall, backups
+
+Three layers, added 2026-11-28 because the owner asked for the site to be hard to abuse:
+
+- `api/_rate.mjs` `takeRate(sql,key,max,windowSec)` is one atomic UPSERT on `rate_limits`, so
+  the count is shared by every serverless instance (the in-memory Map in `magic-link.mjs` is per
+  instance and stays only as a cheap first layer). Keys are hashes or user ids, never a raw email
+  or IP. It **fails open** on a DB error by design. `tooManyWrites()` caps every authenticated
+  mutation at 120/min per account and must come right after `rejectCrossSite()` in a handler.
+  Magic links: 3 per email and 20 per IP per 10 minutes, 300 per hour globally.
+- Vercel Firewall has one custom rule (set through the API, not in the repo): 300 requests per
+  minute per IP on `/api/`. Trainees often share one dorm IP, so do not tighten it casually.
+- `api/cron/backup.mjs` runs daily and creates a Neon branch `backup-YYYY-MM-DD` (no compute
+  endpoint), keeping 7. Neon free keeps only 6 hours of history, so these branches are the real
+  backup. It may delete **only** branches matching that exact name pattern. Needs `NEON_API_KEY`
+  and `NEON_PROJECT_ID` in Vercel env. `keepalive` also sweeps expired tokens, sessions and
+  rate-limit rows.
+
 ### The XP invariant
 
 `total_xp` is **always recomputed**, never incremented, via `recomputeAllXp()` in `api/_auth.mjs`:
@@ -335,10 +353,10 @@ pack-integration time, not HEAD) call these "provisioned but unwired". That is n
   (a whitelist for sources the server cannot fully verify — glossary, unlimited practice; IDs
   outside `CLIENT_REPORTABLE` are rejected silently). Unlock count drives an avatar frame tier.
 
-Fourteen tables now exist: `app_users`, `app_sessions`, `magic_tokens`, `level_progress`,
+Fifteen tables now exist: `rate_limits` (009), `app_users`, `app_sessions`, `magic_tokens`, `level_progress`,
 `daily_activity`, `question_attempts`, `level_attempts`, `progress_merges`, `final_progress`,
 `final_attempts`, `friendships`, `achievements`, `user_achievements`, `leaderboard_seen`.
-Migrations `001`–`008` are applied.
+Migrations `001`–`009` are applied.
 
 Note on `005_section_level_ranges.sql`: the explicit `section_id BETWEEN 1 AND 13` is what makes
 the CHECK real — without it an out-of-range array subscript yields NULL, and a CHECK evaluating to
@@ -409,6 +427,15 @@ utility framework, also minified-dense.
 a solid 4px bottom ledge (`--ledge`, `--btn-ledge`) instead of blurred shadows, chunky uppercase
 buttons that press down, Nunito for UI and Fredoka for headings. It overrides the older files by
 file order, so a visual change usually belongs there, not in `styles.css`.
+
+### Chapter badges
+
+`BabBadge` in `src/Icons.jsx` draws the 13 chapter icons and the exam icon as white glyphs on a
+round accent-coloured disc, with an optional progress ring (`pct`). The glyph follows the chapter's
+subject (chapter 7 is a wheelchair, 11 a rice bowl), it is not decoration. The older two-tone
+`SECTION_ICONS` are no longer used for chapters: one of their tones was `var(--card)`, so on a pale
+tile half the drawing vanished. List and level-path motion uses spring curves in `polish.css` with
+`animation-fill-mode:backwards`, never `both`, so hover and press transforms still work afterwards.
 
 ### Sound effects
 

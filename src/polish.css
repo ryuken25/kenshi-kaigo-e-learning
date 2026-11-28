@@ -197,3 +197,42 @@ nav a.active .navEmoji{box-shadow:none;transform:none;animation:none;background:
 .result h1{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:var(--pink-text)}
 .result .sectionHero h1{font-size:28px;color:var(--ink)}
 .profileEdit{grid-template-columns:minmax(0,1fr)}.editRow{min-width:0}.editRow input{width:0}
+
+/* ---------- v12: lencana bab + gerak daftar bab ----------
+   Pegas (overshoot kecil) untuk masuk dan sentuh, bukan ease linear yang kaku.
+   Semua gerak mati di prefers-reduced-motion (guard global di social.css). */
+.babBadge{position:relative;display:grid;place-items:center;flex:none;--bab:var(--accent,var(--pink));--bab-ink:color-mix(in srgb,var(--bab) 58%,#2b0f2a)}
+.babDisc{width:100%;height:100%;border-radius:50%;background:var(--bab);box-shadow:inset 0 -4px 0 color-mix(in srgb,var(--bab) 76%,#000),inset 0 2px 0 rgba(255,255,255,.3);display:grid;place-items:center;transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
+.babDisc svg{width:66%;height:66%;margin-top:-4%;transition:transform .5s cubic-bezier(.34,1.56,.64,1)}
+.babRing{position:absolute;inset:0;width:100%;height:100%}
+.babRing~.babDisc{width:76%;height:76%}
+.babRingTrack{fill:none;stroke:color-mix(in srgb,var(--bab) 20%,transparent);stroke-width:7}
+.babRingFill{fill:none;stroke:var(--bab);stroke-width:7;stroke-linecap:round;stroke-dashoffset:var(--to);animation:babRing 1s cubic-bezier(.22,1,.36,1) backwards;animation-delay:calc(var(--i,0)*45ms + 300ms)}
+@keyframes babRing{from{stroke-dashoffset:289.03}}
+.babGold{--bab:var(--gold)}
+.babMeta{margin:7px 0 0;font:700 12.5px 'Nunito';color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.babMeta b{color:var(--accent,var(--pink-text));font-weight:900;margin-right:-4px}
+.babHere{font:800 10.5px 'Nunito';font-style:normal;letter-spacing:.7px;text-transform:uppercase;color:#fff;background:var(--accent,var(--pink));padding:3px 9px;border-radius:999px}
+.app .sectionGrid .sectionCard{animation:babIn .6s cubic-bezier(.22,1,.36,1) backwards;animation-delay:calc(var(--i,0)*45ms);transition:transform .25s cubic-bezier(.34,1.56,.64,1),box-shadow .18s,border-color .18s}
+@keyframes babIn{from{opacity:0;transform:translateY(16px) scale(.97)}}
+.sectionCard .sectionGo{transition:transform .35s cubic-bezier(.34,1.56,.64,1),background .18s,color .18s}
+.sectionCard.isCurrent{border-color:color-mix(in srgb,var(--accent,var(--pink)) 60%,var(--line))}
+.sectionCard.isCurrent .babDisc{animation:babBob 2.6s ease-in-out infinite}
+@keyframes babBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px) rotate(-3deg)}}
+.sectionCard.isDone .babDisc{--bab:var(--gold)}
+.sectionCard:active .babDisc{transform:scale(.9) rotate(-8deg);animation:none}
+.sectionCard:active .sectionGo{transform:translateX(5px)}
+@media (hover:hover){
+  .sectionCard:hover .babDisc{transform:scale(1.08) rotate(-7deg);animation:none}
+  .sectionCard:hover .babDisc svg{transform:scale(1.1) rotate(7deg)}
+  .sectionCard:hover .sectionGo{transform:translateX(5px);background:var(--accent,var(--pink));color:#fff;border-color:transparent}
+  .homeCard:hover .babDisc{transform:scale(1.08) rotate(-7deg)}
+}
+.sectionHero .babBadge{margin-right:2px}
+.sectionHero .babDisc{animation:babPop .7s cubic-bezier(.34,1.56,.64,1) backwards}
+@keyframes babPop{from{transform:scale(.5) rotate(-20deg);opacity:0}}
+:root[data-mode=dark] .babDisc{box-shadow:inset 0 -4px 0 color-mix(in srgb,var(--bab) 62%,#000),inset 0 2px 0 rgba(255,255,255,.22)}
+:root[data-mode=dark] .babBadge{--bab-ink:color-mix(in srgb,var(--bab) 45%,#160818)}
+.skillNodeRow{animation:babIn .55s cubic-bezier(.22,1,.36,1) backwards;animation-delay:calc(var(--i,0)*38ms + 120ms)}
+.skillNode{transition:transform .3s cubic-bezier(.34,1.56,.64,1),box-shadow .15s}
+@media (hover:hover){.skillNode:hover{transform:translateY(-3px) scale(1.05)}}

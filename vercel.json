@@ -15,6 +15,10 @@
     {
       "path": "/api/cron/keepalive",
       "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/backup",
+      "schedule": "30 17 * * *"
     }
   ],
   "headers": [

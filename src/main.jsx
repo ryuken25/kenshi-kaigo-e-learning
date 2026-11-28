@@ -3,7 +3,7 @@ import {createRoot} from 'react-dom/client';
 import {BrowserRouter,Routes,Route,Link,useNavigate,useParams,useLocation,Navigate,Outlet} from 'react-router-dom';
 import {Heart,Lock,ChevronRight,BookOpen,Flame,Star,Check,X,Volume2,Info,Home as HomeIcon,ArrowLeft,RotateCcw,Shuffle,Users,Trophy,Medal} from 'lucide-react';
 import {sections,getSection,getLevel,glossary,allQuestions,randomQuestion,hashSeed} from './data.js';
-import {Icon} from './Icons.jsx';
+import {Icon,BabBadge} from './Icons.jsx';
 import Furigana,{CompareTerm,stripRuby} from './Furigana.jsx';
 import s1l1Content from './content/s1l1.json';
 import s1l1Ja from './content/s1l1-ja.json';
@@ -309,7 +309,7 @@ function Home(){
         <div className="homeCardBody"><small className="quoteLabel">Kutipan hari ini</small><b lang={quote.note?'ja':undefined}>{quote.text}</b>{quote.note&&<p>{quote.note}</p>}</div>
       </div>
       <Link className="homeCard tap" to="/ujian">
-        <span className="homeCardArt"><Icon name="stetoskop" size={30} fill="var(--pink-deep)" tint="var(--card)"/></span>
+        <BabBadge n="ujian" size={56} className="babGold"/>
         <div className="homeCardBody"><b>Ujian Akhir</b><p>Soal asli 2021–2026, 125 soal per tahun</p></div>
         <span className="homeCardGo"><ChevronRight size={18}/></span>
       </Link>
@@ -318,7 +318,7 @@ function Home(){
       <div><h2>Semua bab</h2><p>Dari martabat manusia sampai studi kasus</p></div>
       <Link className="roadmapBtn tap" to="/glossary"><BookOpen size={17}/> Daftar istilah</Link>
     </div>
-    <div className="sectionGrid">{sections.map((x)=><SectionCard key={x.id} section={x} official={unlockMap[x.id]?.official ?? (x.id===1)} completedLevels={unlockMap[x.id]?.completedLevels||0}/>)}</div>
+    <div className="sectionGrid">{sections.map((x)=><SectionCard key={x.id} section={x} current={stop?.s.id===x.id} official={unlockMap[x.id]?.official ?? (x.id===1)} completedLevels={unlockMap[x.id]?.completedLevels||0}/>)}</div>
     <section className="progressSummary">
       <h3 className="summaryHead">Ringkasan progres</h3>
       <div className="statRow">
@@ -340,17 +340,17 @@ function nextStop(unlockMap){
   }
   return null;
 }
-function SectionCard({section,official,completedLevels}){
+function SectionCard({section,official,completedLevels,current}){
   const pct = section.levelCount ? Math.round((completedLevels/section.levelCount)*100) : 0;
-  return <Link to={'/section/'+section.id} className={'sectionCard tap '+(official?'':'preview-only')} style={{['--accent']:section.accent}}>
+  return <Link to={'/section/'+section.id} className={'sectionCard tap '+(official?'':'preview-only')+(current?' isCurrent':'')+(pct>=100?' isDone':'')} style={{['--accent']:section.accent,['--i']:section.id-1}}>
     {!official && <span className="previewPill"><Lock size={10}/> pratinjau</span>}
-    <span className="sectionIcon"><Icon name={section.iconName} size={54} fill="var(--accent)" tint="var(--card)"/></span>
+    <BabBadge n={section.id} size={72} pct={pct}/>
     <div className="sectionCopy">
       <small className="sectionBadge">BAB {String(section.id).padStart(2,'0')}</small>
       <b lang="ja">{section.titleJa}</b>
       <span>{section.titleId}</span>
       <em className="sectionDesc">{section.descriptionId}</em>
-      <div className="sectionRow"><div className="miniProgress"><i style={{width:pct+'%'}}/></div><b className="sectionPct">{pct}%</b></div>
+      <p className="babMeta">{current&&<i className="babHere">Kamu di sini</i>}<b>{completedLevels}</b> dari {section.levelCount} level{pct>=100?' · selesai':''}</p>
     </div>
     <span className="sectionGo"><ChevronRight size={17}/></span>
   </Link>;
@@ -384,7 +384,7 @@ function SectionOverview(){
   const currentIdx = levelStates.findIndex(x=>!x.completed);
 
   return <main className="page skillPage"><Link to="/belajar" className="back"><ArrowLeft size={16}/> Urutan belajar</Link>
-    <div className="sectionHero" style={{['--accent']:s.accent}}><span className="sectionHeroIcon"><Icon name={s.iconName} size={44} fill="var(--accent)" tint="var(--card)"/></span><div><small>BAB {s.id}</small><h1>{s.titleJa}</h1><p>{s.titleId}</p></div></div>
+    <div className="sectionHero" style={{['--accent']:s.accent}}><BabBadge n={s.id} size={72}/><div><small>BAB {s.id}</small><h1>{s.titleJa}</h1><p>{s.titleId}</p></div></div>
     <p className="muted">{s.descriptionId||s.description}</p>
     {!sectionOfficial && <div className="previewBanner"><Lock size={16}/><span>Bab ini belum terbuka resmi. Materi dan kuisnya tetap bisa kamu coba, tapi belum dihitung selesai sampai 80% bab sebelumnya beres.</span></div>}
     <div className="skillPath">
@@ -392,7 +392,7 @@ function SectionOverview(){
         const isMilestone = Boolean(l.isReview);
         const isCurrent = i===currentIdx && !previewOnly;
         const offset = ZIGZAG_OFFSETS[i % ZIGZAG_OFFSETS.length];
-        return <div className="skillNodeRow" key={l.id}>
+        return <div className="skillNodeRow" key={l.id} style={{['--i']:Math.min(i,14)}}>
           {i>0 && i%4===0 && <CharArt variant="materi" size="sm" className="pathMascot" style={{['--nodeOffset']:`${offset}px`}}/>}
           <div className="skillNodeWrap" style={{marginLeft:offset}}>
             <Link to={`/section/${s.id}/level/${l.id}`}
@@ -745,7 +745,7 @@ function Result(){
   </main>;
 }
 
-function Recap(){const {sectionId}=useParams(),s=getSection(sectionId);if(!s)return <Navigate to="/belajar"/>;return <main className="page result"><div className="sectionHero" style={{['--accent']:s.accent}}><span className="sectionHeroIcon"><Icon name={s.iconName} size={44} fill="var(--accent)" tint="var(--card)"/></span><div><small>ULANG BAB</small><h1>{s.titleJa}</h1><p>{s.titleId}</p></div></div><CharArt variant="recap" size="md"/><h2>Siap mengulang?</h2><p className="muted">Mulai lagi dari kuis level 1, lalu lanjut level demi level.</p><Link className="primary big tap" to={`/section/${s.id}/level/1/quiz`}>Mulai dari level 1 <Star/></Link></main>;}
+function Recap(){const {sectionId}=useParams(),s=getSection(sectionId);if(!s)return <Navigate to="/belajar"/>;return <main className="page result"><div className="sectionHero" style={{['--accent']:s.accent}}><BabBadge n={s.id} size={72}/><div><small>ULANG BAB</small><h1>{s.titleJa}</h1><p>{s.titleId}</p></div></div><CharArt variant="recap" size="md"/><h2>Siap mengulang?</h2><p className="muted">Mulai lagi dari kuis level 1, lalu lanjut level demi level.</p><Link className="primary big tap" to={`/section/${s.id}/level/1/quiz`}>Mulai dari level 1 <Star/></Link></main>;}
 
 function Glossary(){return <GlossaryPage/>;}
 

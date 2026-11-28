@@ -166,3 +166,54 @@ export function IconTile({name,size=30,box=52,radius=18,fill,tint,bg,className='
 }
 
 export default Icon;
+
+/* ---------- lencana bab (v12) ----------
+   Ikon bab lama dua-nada dan salah satu nadanya var(--card), jadi di atas kotak
+   pucat separuh gambarnya hilang (amplop bab 2 tinggal garis V). Lencana ini
+   kebalikannya: bidang bulat berwarna aksen bab, gambar putih di atasnya, detail
+   memakai warna aksen yang digelapkan. Gambarnya mengikuti ISI bab, bukan hiasan.
+   w = putih, s = putih lembut, d = detail gelap. viewBox tetap 32x32. */
+const W='#fff',S='rgba(255,255,255,.55)',D='var(--bab-ink)';
+const ln={stroke:W,strokeWidth:2.4,strokeLinecap:'round',strokeLinejoin:'round',fill:'none'};
+const BAB_ICONS=[
+  // 1 martabat: manusia dengan hati di dadanya
+  <><circle cx="16" cy="8.3" r="3.8" fill={W}/><path d="M7 27.5c0-6.2 3.7-10.3 9-10.3s9 4.1 9 10.3Z" fill={W}/><path d="M16 26c-2.8-1.9-4.2-3.4-4.2-5.1a2.3 2.3 0 0 1 4.2-1.3 2.3 2.3 0 0 1 4.2 1.3c0 1.7-1.4 3.2-4.2 5.1Z" fill={D}/></>,
+  // 2 komunikasi: dua balon bicara
+  <><path d="M14 5.5h9.5a4.5 4.5 0 0 1 4.5 4.5v3a4.5 4.5 0 0 1-2.5 4v3l-3.2-2.5H14Z" fill={S}/><path d="M9 11h9a5 5 0 0 1 5 5v2a5 5 0 0 1-5 5h-5.5L8 26.5V22.7A5 5 0 0 1 4 18v-2a5 5 0 0 1 5-5Z" fill={W}/><circle cx="9.8" cy="17" r="1.3" fill={D}/><circle cx="13.5" cy="17" r="1.3" fill={D}/><circle cx="17.2" cy="17" r="1.3" fill={D}/></>,
+  // 3 masyarakat & aturan: gedung berpilar
+  <><path d="M16 4.5 27 11.5a1 1 0 0 1-.5 1.8h-21a1 1 0 0 1-.5-1.8Z" fill={W}/><rect x="7.5" y="15" width="3.4" height="8" rx="1.2" fill={S}/><rect x="14.3" y="15" width="3.4" height="8" rx="1.2" fill={S}/><rect x="21.1" y="15" width="3.4" height="8" rx="1.2" fill={S}/><rect x="5" y="24.2" width="22" height="3.3" rx="1.650" fill={W}/><circle cx="16" cy="9.8" r="1.5" fill={D}/></>,
+  // 4 jiwa & raga: hati dengan garis denyut
+  <><path d="M16 26.5c-7-4.6-10.5-8.3-10.5-12.6A5.9 5.9 0 0 1 16 10.4a5.9 5.9 0 0 1 10.5 3.5c0 4.3-3.5 8-10.5 12.6Z" fill={W}/><path d="M8.5 16.5h4l1.8-3.5 3 7 1.8-3.5h4.4" stroke={D} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/></>,
+  // 5 tumbuh & menua: tunas
+  <><path d="M16 27V15.5" {...ln}/><path d="M16 18.5c-5.2 0-8.3-2.7-8.7-7.5 5.2 0 8.3 2.7 8.7 7.5Z" fill={W}/><path d="M16 14.5c0-4.8 3-7.8 8.7-8.3 0 5.2-3 8-8.7 8.3Z" fill={S}/><path d="M10 27h12" {...ln}/></>,
+  // 6 demensia: kepala dengan pusaran ingatan
+  <><path d="M16.5 4.5a10 10 0 0 0-10 10c0 3.3 1.5 6 3.8 7.8V27.5h9.2v-3h2.5a2.2 2.2 0 0 0 2.2-2.2v-2.8l2.3-1.1-2.3-4.6A10 10 0 0 0 16.5 4.5Z" fill={W}/><path d="M15.5 14.6a1.8 1.8 0 1 1 1.8-1.8 3.8 3.8 0 1 1-3.8 3.8" stroke={D} strokeWidth="2" strokeLinecap="round" fill="none"/></>,
+  // 7 disabilitas: kursi roda
+  <><circle cx="14" cy="6.3" r="2.8" fill={W}/><path d="M14 11v7.5h6.5l3 6.5" {...ln}/><path d="M14 14h5.5" {...ln}/><path d="M10.3 15.5a6.3 6.3 0 1 0 9.2 7" stroke={S} strokeWidth="2.4" strokeLinecap="round" fill="none"/></>,
+  // 8 perawatan medis: palang dengan tetes
+  <><path d="M13 5.5h6a1.5 1.5 0 0 1 1.5 1.5v4.5H25a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5h-4.5V25a1.5 1.5 0 0 1-1.5 1.5h-6a1.5 1.5 0 0 1-1.5-1.5v-4.5H7A1.5 1.5 0 0 1 5.5 19v-6A1.5 1.5 0 0 1 7 11.5h4.5V7A1.5 1.5 0 0 1 13 5.5Z" fill={W}/><path d="M16 12.3c1.7 2 2.6 3.4 2.6 4.7a2.6 2.6 0 0 1-5.2 0c0-1.3.9-2.7 2.6-4.7Z" fill={D}/></>,
+  // 9 dasar kaigo: perisai etika & keselamatan
+  <><path d="M16 4.5 25.5 8v7.5c0 5.5-3.8 9.7-9.5 12-5.7-2.3-9.5-6.5-9.5-12V8Z" fill={W}/><path d="M11.3 16l3.3 3.3 6.1-6.5" stroke={D} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" fill="none"/></>,
+  // 10 teknik komunikasi: telinga yang mendengar
+  <><path d="M11.5 21c-2.2-1.8-3.5-4.3-3.5-7.2a8 8 0 0 1 16 0c0 3-1.8 4.6-3.3 6.1-1.2 1.2-1.3 2.3-1.6 3.8a3.7 3.7 0 0 1-6.9 1.1" {...ln}/><path d="M12.7 13.8a3.4 3.4 0 0 1 6.7-.7c.3 1.9-1.9 2.5-2 4.6" stroke={S} strokeWidth="2.2" strokeLinecap="round" fill="none"/><circle cx="13.3" cy="24.3" r="1.5" fill={W}/></>,
+  // 11 bantuan sehari-hari: mangkuk nasi hangat
+  <><path d="M4.5 15.5h23a11.5 11.5 0 0 1-8 10.7V27.5h-7v-1.3a11.5 11.5 0 0 1-8-10.7Z" fill={W}/><path d="M12 5c-1.6 2 1.6 3.2 0 5.8M17.5 4.5c-1.6 2 1.6 3.2 0 5.8M22.5 6.5c-1.2 1.5 1.2 2.4 0 4.3" stroke={S} strokeWidth="2.2" strokeLinecap="round" fill="none"/><path d="M9.5 19.5h13" stroke={D} strokeWidth="2" strokeLinecap="round" opacity=".7"/></>,
+  // 12 proses kaigo: papan rencana
+  <><rect x="6.5" y="7" width="19" height="21" rx="4" fill={W}/><rect x="11.5" y="4" width="9" height="5.5" rx="2.4" fill={D}/><path d="M10.8 15.8l1.8 1.8 3-3.3" stroke={D} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/><path d="M18.5 16h3M10.8 22h10.4" stroke={D} strokeWidth="2" strokeLinecap="round" opacity=".55"/></>,
+  // 13 soal gabungan: topi wisuda
+  <><path d="M9 16.5v5c0 2 3.2 3.8 7 3.8s7-1.8 7-3.8v-5" fill={S}/><path d="M16 6.5 3.5 12.8 16 19l12.5-6.2Z" fill={W}/><path d="M27 13.5v6.2" stroke={D} strokeWidth="2" strokeLinecap="round"/><circle cx="27" cy="21.3" r="1.7" fill={D}/></>,
+];
+// ujian akhir: lembar jawaban dengan pensil
+const UJIAN_ICON=<><rect x="6" y="4.5" width="16" height="23" rx="3.8" fill={W}/><path d="M10 10.5h8M10 15h8M10 19.5h4" stroke={D} strokeWidth="2" strokeLinecap="round" opacity=".6"/><path d="M17.5 26.5l1-4.3 7.3-7.3a1.7 1.7 0 0 1 2.4 0l.9.9a1.7 1.7 0 0 1 0 2.4l-7.3 7.3Z" fill={D} stroke={W} strokeWidth="1.6" strokeLinejoin="round"/></>;
+
+/** Lencana bulat untuk bab n (1..13) atau 'ujian'. `pct` (0..1) menggambar
+    cincin progres di sekelilingnya; tanpa pct, cincinnya tidak digambar. */
+export function BabBadge({n,size=60,pct,className=''}){
+  const art=n==='ujian'?UJIAN_ICON:BAB_ICONS[n-1];
+  if(!art)return null;
+  const C=2*Math.PI*46;
+  return <span className={'babBadge '+className} style={{width:size,height:size}} aria-hidden="true">
+    {pct!=null&&<svg className="babRing" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" className="babRingTrack"/><circle cx="50" cy="50" r="46" className="babRingFill" style={{strokeDasharray:C,['--to']:C*(1-Math.min(100,Math.max(0,pct))/100)}} transform="rotate(-90 50 50)"/></svg>}
+    <span className="babDisc"><svg viewBox="0 0 32 32" fill="none">{art}</svg></span>
+  </span>;
+}

@@ -1,5 +1,5 @@
 import { db } from '../_db.mjs';
-import { hash, cookieHeader, clearCookieHeader, getSessionToken, requireUser } from '../_auth.mjs';
+import { hash, cookieHeader, clearCookieHeader, getSessionToken, requireUser, rejectCrossSite } from '../_auth.mjs';
 
 export default async function handler(req, res) {
   try {
@@ -37,6 +37,8 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'DELETE') {
+      // Situs lain tidak boleh memaksa pengguna keluar.
+      if (rejectCrossSite(req, res)) return;
       const raw = getSessionToken(req);
       if (raw) await sql`UPDATE app_sessions SET revoked_at = now() WHERE token_hash = ${hash(raw)}`;
       res.setHeader('Set-Cookie', clearCookieHeader('kaigo_session'));

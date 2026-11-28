@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { db } from '../_db.mjs';
 import { hash } from '../_auth.mjs';
+import { takeRate } from '../_rate.mjs';
 
 const json = (res, b, s = 200) => res.status(s).setHeader('Cache-Control', 'no-store').json(b);
 const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -49,8 +50,16 @@ export default async function handler(req, res) {
     if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) next = '';
 
     const sql = db();
+    // Lapis kedua, tahan lintas instance: batas di memori di atas berlaku per
+    // instance, yang ini satu hitungan untuk semuanya. Kuncinya hash, bukan
+    // alamat mentah. Per email 3 per 10 menit, per IP 20 per 10 menit, dan satu
+    // batas global 300 per jam supaya SMTP tidak bisa dipakai membanjiri orang.
+    const ipHash = hash(`ip:${ip}`);
+    if (!(await takeRate(sql, `ml:e:${hash(email)}`, 3, 600)) || !(await takeRate(sql, `ml:i:${ipHash}`, 20, 600)) || !(await takeRate(sql, 'ml:all', 300, 3600))) {
+      return json(res, { error: 'Terlalu sering minta tautan. Tunggu beberapa menit, lalu coba lagi.' }, 429);
+    }
     const raw = crypto.randomBytes(32).toString('base64url');
-    await sql`INSERT INTO magic_tokens(email, token_hash, expires_at) VALUES(${email}, ${hash(raw)}, now() + interval '20 minutes')`;
+    await sql`INSERT INTO magic_tokens(email, token_hash, expires_at, ip_hash) VALUES(${email}, ${hash(raw)}, now() + interval '20 minutes', ${ipHash})`;
 
     const base = process.env.APP_URL || `https://${req.headers.host}`;
     const link = `${base}/api/auth/verify?token=${encodeURIComponent(raw)}${next ? `&next=${encodeURIComponent(next)}` : ''}`;

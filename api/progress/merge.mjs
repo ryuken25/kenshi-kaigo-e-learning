@@ -1,5 +1,6 @@
 import { db } from '../_db.mjs';
-import { requireUser, computeXpCandidate, computeStars, recomputeAllXp } from '../_auth.mjs';
+import { requireUser, computeXpCandidate, computeStars, recomputeAllXp, rejectCrossSite } from '../_auth.mjs';
+import { tooManyWrites } from '../_rate.mjs';
 import { isValidLevel } from '../_sections.mjs';
 
 export default async function handler(req, res) {
@@ -11,6 +12,9 @@ export default async function handler(req, res) {
     const sql = db();
     const user = await requireUser(sql, req);
     if (!user) return res.status(401).json({ error: 'unauthorized' });
+    // Dulu endpoint ini satu-satunya mutasi tanpa pemeriksaan asal permintaan.
+    if (rejectCrossSite(req, res)) return;
+    if (await tooManyWrites(sql, res, user.id)) return;
 
     const clientId = String(req.body?.clientId || '');
     const entries = Array.isArray(req.body?.entries) ? req.body.entries : [];
