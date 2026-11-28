@@ -700,12 +700,15 @@ function Result(){
   const xp = state?.xpDelta ?? ((state?.score||0)*10+30);
   const isPerfect = state?.score===state?.total;
   const isPreview = Boolean(state?.isPreview);
+  // Lulus = skor >= 60, sama dengan aturan server (api/progress.mjs). Dulu layar ini
+  // selalu bilang "selesai" walau cuma 1 dari 5 benar.
+  const passed = (state?.total ? (state.score||0)/state.total*100 : 0) >= 60;
   return <main className="page result">
     {isPerfect && !isPreview && <Confetti/>}
     <CharArt variant={isPerfect?'perfect':'good'} size="lg"/>
-    <p className="eyebrow">{isPreview?'PERCOBAAN':'LEVEL SELESAI'}</p>
+    <p className="eyebrow">{isPreview?'PERCOBAAN':passed?'LEVEL SELESAI':'BELUM LULUS'}</p>
     <h1>{state?.score||0} / {state?.total||5}</h1>
-    <p className="muted">{isPreview?'Ini masih percobaan. Level baru dihitung selesai setelah level atau bab sebelumnya beres.':(isPerfect?'完璧！Semua benar.':'Lumayan. Ulangi sekali lagi biar makin nempel.')}</p>
+    <p className="muted">{isPreview?'Ini masih percobaan. Level baru dihitung selesai setelah level atau bab sebelumnya beres.':(isPerfect?'完璧！Semua benar.':passed?'Lumayan. Ulangi sekali lagi biar makin nempel.':'Butuh minimal 60% benar supaya level ini dihitung selesai. Coba lagi, pembahasannya bisa dibaca ulang.')}</p>
     <div className="resultStats"><b>+{xp} XP</b><span>Materi: {l?.titleId}</span></div>
     <div className="flowButtons"><Link className="primary big tap" to={Number(levelId)<s.levelCount?`/section/${s.id}/level/${Number(levelId)+1}`:`/section/${s.id}/recap`}>Level berikutnya <ChevronRight/></Link><Link className="secondary big tap" to={`/section/${s.id}/level/${levelId}/quiz`}><RotateCcw/> Ulangi</Link></div>
   </main>;
