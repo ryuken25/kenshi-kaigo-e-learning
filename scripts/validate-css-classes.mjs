@@ -7,7 +7,7 @@
 // Build tidak pernah gagal karena ini: class yang tidak punya rule itu sah-sah saja di CSS.
 import fs from 'node:fs';
 
-const cssText = ['src/styles.css','src/routing.css','src/translation.css','src/auth.css','src/themes.css','src/social.css']
+const cssText = ['src/styles.css','src/routing.css','src/translation.css','src/auth.css','src/themes.css','src/social.css','src/polish.css']
   .filter(f=>fs.existsSync(f)).map(f=>fs.readFileSync(f,'utf8')).join('\n');
 
 // Kumpulkan semua selector class yang benar-benar dideklarasikan.

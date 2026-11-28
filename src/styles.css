@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fredoka:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Fredoka:wght@400;500;600;700&display=swap');
 
 :root{
   /* ---- aksen 13 bab, DITURUNKAN dari tema ----
@@ -46,8 +46,8 @@
   --radius-md:20px;
   --radius-sm:14px;
   /* furigana / ruby (dipakai .fg* di routing.css) */
-  --font-jp:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","YuGothic","Noto Sans JP","Meiryo",-apple-system,'DM Sans',sans-serif;
-  --font-latin:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --font-jp:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","YuGothic","Noto Sans JP","Meiryo",-apple-system,'Nunito',sans-serif;
+  --font-latin:'Nunito',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
   --kk-furi:#745c68;
   --kk-pink-300:#ff9ec1;
   --kk-pink-50:#fff4f9;
@@ -95,7 +95,7 @@ body{
     radial-gradient(circle at 90% 10%, #eee3ff 0%, transparent 40%),
     linear-gradient(180deg,#fff8fc,#fffdfa 60%);
   color:var(--ink);
-  font-family:'DM Sans',sans-serif;
+  font-family:'Nunito',sans-serif;
   -webkit-font-smoothing:antialiased;
 }
 button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -225,7 +225,7 @@ header{
    jadi satu <Icon size={54}/> bisa dipakai di dua breakpoint tanpa cabang React. */
 .sectionIcon svg{width:32px;height:32px}
 .sectionCopy{flex:1;min-width:0;display:flex;flex-direction:column}
-.sectionBadge{align-self:flex-start;font:700 11px 'DM Sans';letter-spacing:.9px;color:var(--accent,var(--pink-deep));background:color-mix(in srgb,var(--accent,var(--pink)) 14%,transparent);padding:4px 10px;border-radius:8px;margin-bottom:6px}
+.sectionBadge{align-self:flex-start;font:700 11px 'Nunito';letter-spacing:.9px;color:var(--accent,var(--pink-deep));background:color-mix(in srgb,var(--accent,var(--pink)) 14%,transparent);padding:4px 10px;border-radius:8px;margin-bottom:6px}
 .sectionCopy b{display:block;font-family:var(--font-jp);font-size:16px;font-weight:700;line-height:1.35;color:var(--ink)}
 /* Subjudul bab boleh turun ke baris kedua, bukan dipotong keras. Diukur di WebKit
    sungguhan (mesin Safari iOS): nowrap+ellipsis memangkas 17-56px di 375-402px, jadi
@@ -239,7 +239,7 @@ header{
 .sectionRow{display:flex;align-items:center;gap:10px;margin-top:10px}
 .miniProgress{flex:1;height:8px;border-radius:999px;background:color-mix(in srgb,var(--accent,var(--pink)) 16%,transparent);overflow:hidden}
 .miniProgress i{display:block;height:100%;border-radius:999px;background:var(--accent,var(--pink));transition:width .5s cubic-bezier(.34,1.4,.6,1)}
-.sectionPct{flex:none;font:700 13px 'DM Sans';color:var(--accent,var(--pink-deep))}
+.sectionPct{flex:none;font:700 13px 'Nunito';color:var(--accent,var(--pink-deep))}
 .sectionGo{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:1.5px solid color-mix(in srgb,var(--accent,var(--pink)) 35%,transparent);color:var(--accent,var(--pink-deep));background:var(--card,#fff)}
 /* Cahaya aksen hanya di mode gelap; di terang --shadow-pink sudah cukup dan
    glow di latar putih cuma bikin kartu terlihat kotor. */
@@ -270,7 +270,7 @@ header{
 /* ---------- primary / secondary buttons ---------- */
 .primary,.secondary{
   display:inline-flex;align-items:center;justify-content:center;gap:8px;
-  padding:14px 20px;border-radius:16px;font:700 14px 'DM Sans';text-decoration:none;
+  padding:14px 20px;border-radius:16px;font:700 14px 'Nunito';text-decoration:none;
   transition:transform .15s cubic-bezier(.34,1.56,.64,1), box-shadow .2s ease, filter .2s ease;
 }
 .primary{background:var(--btn-bg);color:var(--btn-text);box-shadow:0 10px 24px -8px var(--btn-shadow)}
@@ -368,7 +368,7 @@ nav a.active{color:var(--pink-text)}
     backdrop-filter:blur(16px);border-top:0;border-right:1px solid var(--line);
     box-shadow:8px 0 28px -18px color-mix(in srgb,var(--pink) 45%,transparent);overflow-y:auto
   }
-  nav a{flex:none;flex-direction:row;justify-content:flex-start;gap:13px;padding:11px 13px;border-radius:18px;font:600 15px 'DM Sans';border:1px solid transparent}
+  nav a{flex:none;flex-direction:row;justify-content:flex-start;gap:13px;padding:11px 13px;border-radius:18px;font:600 15px 'Nunito';border:1px solid transparent}
   nav a:hover{background:var(--pink-paler);transform:translateX(2px)}
   .navEmoji{width:40px;height:40px;font-size:20px;border-radius:14px;background:color-mix(in srgb,var(--pink-pale) 50%,transparent)}
   nav a.active .navEmoji{transform:none;background:var(--card)}
@@ -409,7 +409,7 @@ nav a.active{color:var(--pink-text)}
 /* Pill runtun disembunyikan di mobile: di sana header sudah membawa angka yang
    sama, dan kanvas mobile (Main) memang tidak punya pill ini di badan halaman. */
 .homeTop{display:none;justify-content:flex-end;margin:0 20px 6px}
-.streakPill{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow-pink);font:700 13.5px 'DM Sans';color:var(--pink-text)}
+.streakPill{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow-pink);font:700 13.5px 'Nunito';color:var(--pink-text)}
 :root[data-mode=dark] .streakPill{border-color:color-mix(in srgb,var(--pink) 28%,transparent);box-shadow:0 0 20px -12px color-mix(in srgb,var(--pink) 55%,transparent)}
 .homeHeroArt{flex:none;display:block;filter:drop-shadow(0 14px 18px color-mix(in srgb,var(--btn-shadow) 45%,transparent))}
 .homeHeroArt img{display:block;width:clamp(92px,25vw,240px);height:auto}
@@ -427,7 +427,7 @@ a.homeCard .homeCardArt{background:var(--lavender)}
 .homeCardBody p{margin:3px 0 0;font-size:13px;color:var(--muted);line-height:1.45}
 .homeBar{flex:1;height:9px;border-radius:999px;background:var(--pink-pale);overflow:hidden}
 .homeBar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--pink),var(--pink-deep));transition:width .5s cubic-bezier(.34,1.4,.6,1)}
-.homeBarPct{flex:none;font:700 13px 'DM Sans';color:var(--pink-text)}
+.homeBarPct{flex:none;font:700 13px 'Nunito';color:var(--pink-text)}
 /* border transparan di terang: versi gelap memasang border 1px, dan tanpa ini
    badge + enam tetangganya bergeser 2px antar mode. */
 .homeCardBadge{display:flex;flex-direction:column;align-items:center;gap:3px;flex:none;margin-left:auto;border:1px solid transparent;padding:12px 16px;border-radius:18px;background:color-mix(in srgb,var(--gold) 33%,transparent);color:var(--gold-text)}
@@ -438,7 +438,7 @@ a.homeCard .homeCardArt{background:var(--lavender)}
 /* ---------- beranda: tombol roadmap ----------
    min-height 44px wajib: ini <a>, dan check-overflow.mjs mengukur tiap
    <a>/<button> di dalam .app terhadap ambang target sentuh 44px. */
-.roadmapBtn{display:inline-flex;align-items:center;gap:9px;flex:none;padding:11px 18px;min-height:44px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--pink-text);font:700 13.5px 'DM Sans';box-shadow:var(--shadow-pink);text-decoration:none}
+.roadmapBtn{display:inline-flex;align-items:center;gap:9px;flex:none;padding:11px 18px;min-height:44px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--pink-text);font:700 13.5px 'Nunito';box-shadow:var(--shadow-pink);text-decoration:none}
 
 /* ---------- ringkasan progres ---------- */
 .progressSummary{position:relative;overflow:hidden;margin:0 20px 30px;padding:20px 24px;border-radius:var(--radius-lg);background:linear-gradient(135deg,var(--card),var(--pink-paler));border:1px solid var(--line);box-shadow:var(--shadow-pink)}
@@ -626,13 +626,13 @@ a.homeCard .homeCardArt{background:var(--lavender)}
 .railCard{padding:16px;border-radius:var(--radius-md);background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow-pink)}
 .railHead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px}
 .railHead b{font:600 15px Fredoka;color:var(--ink)}
-.railHead a{font:700 12px 'DM Sans';color:var(--pink-text);text-decoration:none}
+.railHead a{font:700 12px 'Nunito';color:var(--pink-text);text-decoration:none}
 .railGoal{display:flex;align-items:center;gap:10px;margin-bottom:9px}
 /* min-width tetap: tanpa itu bilah progres tiap baris mulai di titik berbeda
    begitu angkanya naik dari 1 ke 2 digit, dan dua barisnya terlihat miring. */
-.railGoal span{flex:none;min-width:76px;font:700 12px 'DM Sans';color:var(--muted)}
+.railGoal span{flex:none;min-width:76px;font:700 12px 'Nunito';color:var(--muted)}
 .railBig{display:flex;align-items:baseline;gap:8px;margin:0;font:700 30px Fredoka;color:var(--pink-text);line-height:1.1}
-.railBig small{font:600 12px 'DM Sans';color:var(--muted)}
+.railBig small{font:600 12px 'Nunito';color:var(--muted)}
 .railNote{margin:2px 0 0;font-size:11.5px;line-height:1.5;color:var(--muted)}
 /* Batang aktivitas 7 hari. Tiap hari punya TALANG setinggi penuh (.railDayBar) dan
    isian yang tingginya dari inline style — tanpa talang, hari tanpa XP hilang sama
@@ -682,7 +682,7 @@ a.homeCard .homeCardArt{background:var(--lavender)}
 .sideCharGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .sideChar{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:44px;padding:9px 3px 7px;border-radius:14px;background:none;border:1px solid transparent;cursor:pointer}
 .sideChar img{display:block;width:40px;height:auto;transition:transform .18s cubic-bezier(.34,1.56,.64,1)}
-.sideChar b{font:700 11px 'DM Sans';color:var(--ink)}
+.sideChar b{font:700 11px 'Nunito';color:var(--ink)}
 .sideChar small{font-size:9px;font-weight:600;line-height:1.25;text-align:center;color:var(--muted)}
 /* Ubin AKTIF: cincin di kotaknya, bukan sekadar gambar membesar — di tema gelap
    perbedaan ukuran saja nyaris tak terbaca (pola sama titik tema lama). */

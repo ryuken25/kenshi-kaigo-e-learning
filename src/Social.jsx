@@ -2,7 +2,8 @@ import React,{useEffect,useState} from 'react';
 import {Navigate,Link} from 'react-router-dom';
 import {ChevronRight,Search,UserPlus,Check,X,Users,Trophy,Medal,Sparkles} from 'lucide-react';
 import {useAuth} from './context/AuthContext.jsx';
-import {GENDERS,CHARACTERS,PICKABLE_CHARS,GENDER_PAIRS,COMING_SOON,charPath,applyCharTheme,charThemeOf,useDarkMode,CATEGORY_META,FRAME_META,HANDLE_RE,patchProfile,friendsAction,Avatar,useAchToast} from './lib/social.jsx';
+import {sfx} from './lib/sfx.js';
+import {GENDERS,CHARACTERS,PICKABLE_CHARS,GENDER_PAIRS,COMING_SOON,charPath,applyCharTheme,charThemeOf,useDarkMode,useSfxToggle,skinOf,CATEGORY_META,FRAME_META,HANDLE_RE,patchProfile,friendsAction,Avatar,useAchToast} from './lib/social.jsx';
 
 /* ============================================================================
    KOMPONEN SOSIAL — onboarding, teman, papan peringkat, achievement, editor profil.
@@ -39,6 +40,7 @@ export function OnboardingWizard({onDone}){
   };
   const pickChar = (id)=>{
     setCharId(id);
+    sfx('pick',skinOf(id));
     applyCharTheme(id); // skin + palet tema ganti instan bahkan sebelum disimpan
   };
 
@@ -100,7 +102,7 @@ export function OnboardingWizard({onDone}){
     </div>
     {gender && <>
       <p className="obHint">Pilih karaktermu:</p>
-      <div className="obCharGrid">
+      <div className="obCharGrid" data-sfx="own">
         {(GENDER_PAIRS[gender]||['momo']).map(id=><button key={id} type="button" className={`obChar tap ${charId===id?'on':''}`} onClick={()=>pickChar(id)}>
           <img src={charPath(id,'idle')} alt={CHARACTERS[id].name}/>
           <b>{CHARACTERS[id].name}</b>
@@ -188,6 +190,7 @@ export function ThemePage(){
   const {user,refresh,isAuthenticated} = useAuth();
   const toast = useAchToast();
   const [dark,setDark] = useDarkMode();
+  const [suara,setSuara] = useSfxToggle();
   const [busy,setBusy] = useState(false);
   const [msg,setMsg] = useState('');
   const [lokal,setLokal] = useState(null); // karakter pilihan optimistis
@@ -196,6 +199,7 @@ export function ThemePage(){
   const terbuka = user?.charactersUnlocked || ['momo'];
   const pilih = async (id)=>{
     if(id===aktif) return;
+    sfx('pick',skinOf(id));
     setLokal(id); applyCharTheme(id); setBusy(true); setMsg('');
     const r = await patchProfile({characterId:id, theme:charThemeOf(id)});
     setBusy(false);
@@ -207,7 +211,7 @@ export function ThemePage(){
   return <main className="page themePage">
     <h1 className="pageTitle">Tema</h1>
     <p className="muted">Pilih karakter yang menemani kamu. Warna tombol, kartu, dan ikon bab ikut karakter ini.</p>
-    <div className="themeCharGrid">{PICKABLE_CHARS.map(id=>{
+    <div className="themeCharGrid" data-sfx="own">{PICKABLE_CHARS.map(id=>{
       const unlocked = terbuka.includes(id), soon = COMING_SOON.includes(id);
       return <button key={id} type="button" disabled={!unlocked||busy} aria-pressed={aktif===id}
         className={`themeCharCard tap ${aktif===id?'on':''} ${!unlocked?'locked':''}`} onClick={()=>unlocked&&pilih(id)}>
@@ -220,12 +224,19 @@ export function ThemePage(){
     </div>
     {msg&&<p className="themeMsg">{msg}</p>}
     <h2 className="themeSubHead">Tampilan</h2>
-    <button type="button" className={dark?'darkRow tap on':'darkRow tap'} onClick={()=>setDark(!dark)} aria-pressed={dark}>
-      <span className="darkRowIcon">{dark?'☀︎':'☾︎'}</span>
-      <span className="darkRowLabel">Mode gelap</span>
-      <span className="darkSwitch" aria-hidden="true"><i/></span>
-    </button>
-    <p className="cooldownNote">Mode gelap cuma berlaku di perangkat ini, jadi HP bisa gelap sementara laptop tetap terang. Karakter tersimpan di akun dan ikut ke semua perangkat.</p>
+    <div className="themeToggles" data-sfx="own">
+      <button type="button" className={dark?'darkRow tap on':'darkRow tap'} onClick={()=>{sfx(dark?'off':'on');setDark(!dark)}} aria-pressed={dark}>
+        <span className="darkRowIcon">{dark?'☀︎':'☾︎'}</span>
+        <span className="darkRowLabel">Mode gelap</span>
+        <span className="darkSwitch" aria-hidden="true"><i/></span>
+      </button>
+      <button type="button" className={suara?'darkRow tap on':'darkRow tap'} onClick={()=>{if(suara)sfx('off');setSuara(!suara)}} aria-pressed={suara}>
+        <span className="darkRowIcon">♪</span>
+        <span className="darkRowLabel">Efek suara</span>
+        <span className="darkSwitch" aria-hidden="true"><i/></span>
+      </button>
+    </div>
+    <p className="cooldownNote">Mode gelap dan efek suara cuma berlaku di perangkat ini. Tiap karakter punya bunyinya sendiri: Momo marimba, Yuki lonceng kaca, Luna kalimba. Karakter tersimpan di akun dan ikut ke semua perangkat.</p>
   </main>;
 }
 

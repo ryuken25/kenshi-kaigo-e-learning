@@ -71,7 +71,7 @@ npm run validate      # runs the nine gates below, in order — use before pushi
 | `validate:final` | 6 years × 125 questions, 5 options each, answer in range, 5 parts of 25 |
 | `validate:sections` | Level counts agree across `src/data.js`, `api/_sections.mjs`, and `005_*.sql` |
 | `validate:jsx` | Every `<Capitalized/>` used in JSX is declared in that file |
-| `validate:css-classes` | Every `className` in JSX has a matching rule in the six CSS files |
+| `validate:css-classes` | Every `className` in JSX has a matching rule in the seven CSS files |
 | `validate:ruby` | No leaked bracket annotations (three failure classes, documented in the script) |
 | `validate:romaji` | Glossary romaji fields agree with `kanaToRomaji(reading)` — hand-typed romaji is banned (pack v8 found `shicchoushou` vs the correct `shitchoushou`); fix with `node scripts/regen-glossary-romaji.mjs --write` |
 | `validate:translation` | Indonesian translation quality — no boilerplate skeletons, no kanji leaks into ID fields, length/paragraph/sentence parity; also runs as a `prebuild` hook |

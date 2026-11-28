@@ -1,4 +1,5 @@
 import React,{createContext,useContext,useEffect,useState} from 'react';
+import {sfx,sfxEnabled,setSfxEnabled,onSfxChange} from './sfx.js';
 
 /* ===== Mode bahasa global (kanji / furigana / id) — PERSIST ke localStorage.
    Bug lama: semua useState('kanji') reset ke kanji tiap ganti kartu/soal/navigasi,
@@ -180,8 +181,10 @@ let toastSeq = 0;
 
 export function ToastProvider({children}){
   const [items,setItems] = useState([]);
-  const push = (list)=>{
+  const push = (list,delay=0)=>{
     if(!Array.isArray(list) || !list.length) return;
+    if(delay>0){ setTimeout(()=>push(list),delay); return; }
+    sfx('achieve');
     const stamped = list.map(a=>({...a,_k:++toastSeq}));
     setItems(prev=>[...prev,...stamped]);
     setTimeout(()=>setItems(prev=>prev.filter(p=>!stamped.includes(p))),4600);
@@ -230,4 +233,12 @@ export async function friendsAction(action,handle){
   const r = await fetch('/api/friends',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({action,handle})});
   const d = await r.json().catch(()=>({}));
   return {ok:r.ok, status:r.status, data:d};
+}
+
+/* Sakelar efek suara: state hidup di lib/sfx.js (localStorage kk_sfx), hook ini cuma
+   menyambungkannya ke React supaya dua sakelar di layar berbeda tetap sinkron. */
+export function useSfxToggle(){
+  const [on,setOn]=useState(sfxEnabled);
+  useEffect(()=>onSfxChange(setOn),[]);
+  return [on,(v)=>{setSfxEnabled(v);if(v)sfx('on')}];
 }

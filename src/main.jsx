@@ -15,7 +15,8 @@ import {ProgressProvider, useProgress} from './context/ProgressContext.jsx';
 import {dailyQuote} from './data/quotes.js';
 import {useTTS,toKana} from './lib/tts.js';
 import {kanaToRomaji} from './lib/kana.js';
-import './styles.css';import './translation.css';import './routing.css';import './auth.css';import './themes.css';import './social.css';
+import {sfx,installTapSfx} from './lib/sfx.js';
+import './styles.css';import './translation.css';import './routing.css';import './auth.css';import './themes.css';import './social.css';import './polish.css';
 /* Deploy MENGHAPUS chunk lama. Nama berkasnya ber-hash isi, jadi tiap rilis bikin
    nama baru dan yang lama hilang dari deployment. Tab yang sudah terbuka masih
    memegang index.html lama, dan begitu user pindah rute ia meminta chunk yang
@@ -38,6 +39,7 @@ function lazyReload(load){
 }
 // Rilis yang berhasil dimuat menghapus tandanya, jadi kejadian berikutnya boleh reload lagi.
 try{sessionStorage.removeItem(RELOAD_KEY)}catch{}
+installTapSfx();
 
 // Route-level code-splitting: FinalTest, Glossary, Social, Login di-lazy supaya chunk
 // utama (data.js + furigana.generated.js ~1MB source) tidak memuat halaman yang jarang
@@ -233,7 +235,7 @@ function Shell({children}){
       {navItems.map(n=><Link key={n.label} className={`tap ${n.cls||''} ${n.match(loc.pathname)?'active':''}`} to={n.to}><span className="navEmoji"><NavIcon kind={n.kind}/></span><span>{n.label}</span></Link>)}
       <span className="sideSpacer"/>
       <div className="sideCheer"><span className="sideCheerArt"><img src={cheerSrc} alt=""/></span><small className="sideCheerText">Cicil sedikit<br/>tiap hari.</small></div>
-      <div className="sideDark"><button type="button" className={dark?"darkRow tap on":"darkRow tap"} onClick={()=>setDark(!dark)} aria-pressed={dark}><span className="darkRowIcon">{dark?"☀︎":"☾︎"}</span><span className="darkRowLabel">Mode gelap</span><span className="darkSwitch" aria-hidden="true"><i/></span></button></div>
+      <div className="sideDark" data-sfx="own"><button type="button" className={dark?"darkRow tap on":"darkRow tap"} onClick={()=>{sfx(dark?'off':'on');setDark(!dark)}} aria-pressed={dark}><span className="darkRowIcon">{dark?"☀︎":"☾︎"}</span><span className="darkRowLabel">Mode gelap</span><span className="darkSwitch" aria-hidden="true"><i/></span></button></div>
     </nav>
   </div>;
 }
@@ -276,23 +278,35 @@ function Home(){
   const doneSections = sections.filter(x=>(unlockMap[x.id]?.completedLevels||0)>=x.levelCount).length;
   const streak = streakCurrent ?? 0;
   if(loading) return <main><KawaiiLoader label="Memuat materi…"/></main>;
-  return <main>
+  // Perhentian berikutnya: level pertama yang belum selesai di bab pertama yang belum tuntas.
+  const stop = nextStop(unlockMap);
+  const jam = new Date().getHours();
+  const salam = jam<11?'Ohayō':jam<18?'Konnichiwa':'Konbanwa';
+  const nama = user?.displayName || user?.name || 'Kenshi';
+  return <main className="homePage">
     <NightSky/>
     <div className="homeTop"><span className="streakPill"><Flame size={16} fill="currentColor"/> {streak} hari berturut-turut</span></div>
-    <section className="welcome"><div>
-      <p className="eyebrow">OHAYŌ, KENSHI</p>
-      <h1 className="quoteJa" lang={quote.note?'ja':undefined}>{quote.text}</h1>
-      {quote.note&&<p className="quoteNote">{quote.note}</p>}
-      <p className="muted">13 bab, {totalLevels} level. Dicicil satu per satu.</p>
-    </div><span className="homeHeroArt"><img src={heroSrc} alt=""/></span></section>
+    <section className="hello">
+      <p className="eyebrow">{salam}, {nama}</p>
+      <h1>{completedCount?'Lanjut dari yang terakhir':'Mulai dari level pertama'}</h1>
+    </section>
+    {stop ? <section className="goCard" style={{['--accent']:stop.s.accent}}>
+      <span className="goArt"><img src={heroSrc} alt=""/></span>
+      <div className="goBody">
+        <p className="goMeta">Bab {stop.s.id} · Level {stop.l.id} dari {stop.s.levelCount}</p>
+        <h2 className="goTitle" lang="ja">{stop.l.titleJa}</h2>
+        <p className="goSub">{stop.l.titleId}</p>
+        <div className="sectionRow"><div className="homeBar"><i style={{width:Math.round(stop.done/stop.s.levelCount*100)+'%'}}/></div><b className="homeBarPct">{stop.done}/{stop.s.levelCount}</b></div>
+      </div>
+      <Link className="primary big tap goBtn" to={`/section/${stop.s.id}/level/${stop.l.id}`}>{completedCount?'Lanjut belajar':'Mulai belajar'} <ChevronRight/></Link>
+    </section> : <section className="goCard">
+      <span className="goArt"><img src={heroSrc} alt=""/></span>
+      <div className="goBody"><p className="goMeta">152 dari 152 level</p><h2 className="goTitle">Semua level selesai</h2><p className="goSub">Tinggal latihan soal ujian asli.</p></div>
+      <Link className="primary big tap goBtn" to="/ujian">Buka ujian <ChevronRight/></Link>
+    </section>}
     <div className="homeCards">
-      <div className="homeCard">
-        <span className="homeCardArt"><Icon name="catatan" size={30} fill="var(--pink-deep)" tint="var(--card)"/></span>
-        <div className="homeCardBody"><b>Hari ini</b><p>Satu level sekali duduk sudah cukup.</p>
-          {/* sectionRow dipakai ulang di sini: bar + persen sebaris, sama seperti kartu bab. */}
-          <div className="sectionRow"><div className="homeBar"><i style={{width:donePct+'%'}}/></div><b className="homeBarPct">{donePct}%</b></div>
-        </div>
-        <span className="homeCardBadge"><Star size={18} fill="currentColor"/><b>{completedCount} selesai</b></span>
+      <div className="homeCard quoteCard">
+        <div className="homeCardBody"><small className="quoteLabel">Kutipan hari ini</small><b lang={quote.note?'ja':undefined}>{quote.text}</b>{quote.note&&<p>{quote.note}</p>}</div>
       </div>
       <Link className="homeCard tap" to="/ujian">
         <span className="homeCardArt"><Icon name="stetoskop" size={30} fill="var(--pink-deep)" tint="var(--card)"/></span>
@@ -301,12 +315,12 @@ function Home(){
       </Link>
     </div>
     <div className="sectionHead">
-      <div><h2>Urutan belajar <Icon name="kilau" size={19} fill="var(--gold)" tint="var(--gold-deep)"/></h2><p>Dari martabat manusia sampai studi kasus</p></div>
+      <div><h2>Semua bab</h2><p>Dari martabat manusia sampai studi kasus</p></div>
       <Link className="roadmapBtn tap" to="/glossary"><BookOpen size={17}/> Daftar istilah</Link>
     </div>
     <div className="sectionGrid">{sections.map((x)=><SectionCard key={x.id} section={x} official={unlockMap[x.id]?.official ?? (x.id===1)} completedLevels={unlockMap[x.id]?.completedLevels||0}/>)}</div>
     <section className="progressSummary">
-      <h3 className="summaryHead">Ringkasan progres <Icon name="kilau" size={16} fill="var(--gold)" tint="var(--gold-deep)"/></h3>
+      <h3 className="summaryHead">Ringkasan progres</h3>
       <div className="statRow">
         <div className="statTile"><span className="statTileArt" style={{['--accent']:sections[0].accent}}><Icon name="catatan" size={26} fill="var(--accent)" tint="transparent"/></span><div><p className="statTileNum">{doneSections}<span className="statTileOf">/ 13</span></p><small className="statTileLabel">Bab selesai</small></div></div>
         <div className="statTile"><span className="statTileArt" style={{['--accent']:sections[1].accent}}><Icon name="gelembung" size={26} fill="var(--accent)" tint="transparent"/></span><div><p className="statTileNum">{completedCount}<span className="statTileOf">/ {totalLevels}</span></p><small className="statTileLabel">Level selesai</small></div></div>
@@ -317,10 +331,19 @@ function Home(){
     </section>
   </main>;
 }
+function nextStop(unlockMap){
+  for(const s of sections){
+    const info=unlockMap[s.id], done=info?.completedLevels||0;
+    if(done>=s.levelCount) continue;
+    const l=info?.levels ? s.levels.find(x=>info.levels.find(v=>v.levelId===x.id)?.status!=='completed') : s.levels[Math.min(done,s.levelCount-1)];
+    return {s,l:l||s.levels[0],done};
+  }
+  return null;
+}
 function SectionCard({section,official,completedLevels}){
   const pct = section.levelCount ? Math.round((completedLevels/section.levelCount)*100) : 0;
   return <Link to={'/section/'+section.id} className={'sectionCard tap '+(official?'':'preview-only')} style={{['--accent']:section.accent}}>
-    {!official && <span className="previewPill"><Lock size={10}/> preview</span>}
+    {!official && <span className="previewPill"><Lock size={10}/> pratinjau</span>}
     <span className="sectionIcon"><Icon name={section.iconName} size={54} fill="var(--accent)" tint="var(--card)"/></span>
     <div className="sectionCopy">
       <small className="sectionBadge">BAB {String(section.id).padStart(2,'0')}</small>
@@ -451,7 +474,7 @@ function Materi(){
     <article className={`richMateriCard rich-${card.type||'lesson'}`} key={card.id||i}><RichCardBody card={card} mode={mode} glossary={glossaryKanji} onTerm={openTerm}/></article>
     {termSheet&&<div className="termSheetBackdrop" role="presentation" onClick={()=>setTermSheet(null)}><section className="termSheet" role="dialog" aria-modal="true" aria-label={`Istilah ${termSheet.kanji}`} onClick={e=>e.stopPropagation()}><button className="termSheetClose" onClick={()=>setTermSheet(null)} aria-label="Tutup">×</button>{mode==='kanji'?<small>{termSheet.reading} · {kanaToRomaji(termSheet.reading)}</small>:<small>{kanaToRomaji(termSheet.reading)}</small>}<Furigana field={termField(termSheet)} mode={mode} as="h2" variant="xl"/><p className="termSheetShort">{termSheet.id.short}</p><p>{termSheet.id.long}</p><Link className="termSheetMore" to={`/glossary/${termSheet.slug}`}>Buka halaman lengkapnya →</Link></section></div>}
     {(()=>{const terms=cardGlossaryTerms(card,glossaryData.terms);return terms.length>0&&<section className="materiTerms"><h3>Istilah di kartu ini</h3><div className="materiTermChips">{terms.map(t=><button type="button" key={t.slug} onClick={()=>setTermSheet(t)} className="materiTermChip"><b>{t.kanji}</b><small>{kanaToRomaji(t.reading)}</small></button>)}</div></section>})()}
-    <div className="richMateriNav">{i>0&&<button type="button" className="secondary tap" onClick={()=>setI(v=>v-1)}>Kembali</button>}<button type="button" className="primary tap" onClick={()=>i<cards.length-1?setI(i+1):nav(`/section/${s.id}/level/${l.id}/quiz`)}>{i<cards.length-1?'Lanjut':'Mulai kuis'} <ChevronRight/></button></div>
+    <div className="richMateriNav" data-sfx="own">{i>0&&<button type="button" className="secondary tap" onClick={()=>{sfx('flip');setI(v=>v-1)}}>Kembali</button>}<button type="button" className="primary tap" onClick={()=>{sfx('flip');i<cards.length-1?setI(i+1):nav(`/section/${s.id}/level/${l.id}/quiz`)}}>{i<cards.length-1?'Lanjut':'Mulai kuis'} <ChevronRight/></button></div>
     <button type="button" className="materiSkip" onClick={()=>nav(`/section/${s.id}/level/${l.id}/quiz`)}>Lewati, langsung kuis</button>
   </main>;
 }
@@ -504,7 +527,7 @@ function ChoiceCard({choice,choiceId,index,selected,correctIndex,onAnswer,mode,s
   const answered = selected!==null;
   const isCorrect = answered && index===correctIndex;
   const isWrong = answered && index===selected && index!==correctIndex;
-  return <div className={`choiceCard tap ${answered?'answered':''} ${isCorrect?'isCorrect':''} ${isWrong?'isWrong':''}`} onClick={()=>onAnswer(index)}>
+  return <div data-sfx="own" className={`choiceCard tap ${answered?'answered':''} ${isCorrect?'isCorrect':''} ${isWrong?'isWrong':''}`} onClick={()=>onAnswer(index)}>
     <div className="choiceRow">
       <LangText as="span" ja={choice} id={choiceId} mode={activeMode} className="choiceText" glossary={glossary} onTerm={onTerm}/>
       {setMode ? null : <LangSwitch mode={activeMode} setMode={setLocalMode} className="mini"/>}
@@ -597,6 +620,7 @@ function Quiz(){
     if(selected!==null) return;
     setSelected(i);
     const isCorrect = i===q.correctIndex;
+    sfx(isCorrect?'correct':'wrong');
     setPopup(isCorrect);
     if(phase==='main' && isCorrect) setCorrectFirstTry(prev=>new Set(prev).add(q.id));
     if(!isCorrect) setWrongThisRound(prev=>[...prev, q]);
@@ -666,6 +690,7 @@ function Practice(){
     setSelected(i);
     setAnswered(a=>a+1);
     const isCorrect = i===q.correctIndex;
+    sfx(isCorrect?'correct':'wrong');
     setPopup(isCorrect);
     if(isCorrect) setCorrect(c=>c+1);
   };
@@ -690,7 +715,13 @@ function Result(){
   const {sectionId,levelId}=useParams();const {state}=useLocation();const s=getSection(sectionId),l=getLevel(sectionId,levelId);
   const toast=useAchToast();
   // Unlock karakter + achievement dari submit ini — tampil toast di Result.
-  useEffect(()=>{toast([...(state?.newCharacters||[]).map(id=>({_kind:'char',id})),...(state?.newAchievements||[])])},[]);
+  useEffect(()=>{
+    if(!state) return;
+    const lulus=(state.total?(state.score||0)/state.total*100:0)>=60;
+    sfx(state.isPreview?'select':state.score===state.total?'perfect':lulus?'complete':'fail');
+    // Toast dimundurkan supaya bunyinya tidak menimpa melodi level selesai.
+    toast([...(state.newCharacters||[]).map(id=>({_kind:'char',id})),...(state.newAchievements||[])],1400);
+  },[]);
   // Guard wajib: baris flowButtons di bawah deref s.levelCount & s.id tanpa optional chaining,
   // jadi /section/99/level/99/result (atau param non-numerik) bikin TypeError -> layar putih.
   // Lima komponen ber-param lain sudah pakai pola yang sama; Result ketinggalan.

@@ -14,7 +14,7 @@ const ROOT = process.cwd();
 // themes.css & social.css ikut dibaca: sejak port kanvas v9 beranda memakai token
 // --card/--accent (themes.css) dan sakelar .darkRow di sidebar (social.css). Tanpa
 // keduanya elemen baru terukur dengan nilai fallback, bukan yang benar-benar tampil.
-const CSS = ['src/styles.css', 'src/routing.css', 'src/translation.css', 'src/auth.css', 'src/themes.css', 'src/social.css']
+const CSS = ['src/styles.css', 'src/routing.css', 'src/translation.css', 'src/auth.css', 'src/themes.css', 'src/social.css', 'src/polish.css']
   .filter(f => fs.existsSync(path.join(ROOT, f)))
   .map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
 

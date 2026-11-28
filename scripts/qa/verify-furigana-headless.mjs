@@ -38,7 +38,7 @@ const notes = [];
 const fail = (layer, msg) => fails.push(`[${layer}] ${msg}`);
 
 // ---------------------------------------------------------------- LAPIS 1: CSS statis
-const cssFiles = ['src/routing.css', 'src/styles.css', 'src/translation.css', 'src/themes.css', 'src/social.css', 'src/auth.css'].filter(f => fs.existsSync(path.join(ROOT, f)));
+const cssFiles = ['src/routing.css', 'src/styles.css', 'src/translation.css', 'src/themes.css', 'src/social.css', 'src/auth.css', 'src/polish.css'].filter(f => fs.existsSync(path.join(ROOT, f)));
 if (!cssFiles.length) fail('css', 'tidak ada file CSS yang ditemukan — path berubah?');
 
 // Kumpulkan semua deklarasi jadi daftar {selector, prop, value, file, line} biar bisa di-query.

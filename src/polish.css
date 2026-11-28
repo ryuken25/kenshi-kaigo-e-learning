@@ -1,0 +1,199 @@
+/* ============================================================================
+   LAPIS DESAIN v11 — diimpor PALING AKHIR, jadi menang cascade atas lima berkas lain.
+   Tujuannya satu: tampilan yang tegas dan rapi tapi tetap imut.
+
+   Yang diubah dari tampilan lama, dan kenapa:
+   - Latar gradasi + bayangan kabur merah muda dibuang. Semua permukaan sekarang
+     datar: kartu putih, garis tepi 2px, dan "tepian" padat 4px di bawahnya.
+     Kedalaman datang dari tepian itu, bukan dari blur.
+   - Tombol utama punya tepian gelap dan benar-benar turun saat ditekan.
+   - Satu ukuran radius per kelas benda (kartu 18, kontrol 14, pil 999).
+   - Huruf UI: Nunito tebal. Fredoka hanya untuk judul.
+   - Hiasan yang tidak membawa informasi (kilau, kelopak di mode terang) dibuang.
+
+   Berkas ini HANYA menimpa. Tata letak dan aturan furigana tetap di berkas asalnya.
+   validate:css-classes, check-overflow, dan verify-furigana ikut membaca berkas ini.
+   ========================================================================== */
+
+/* ---------- token ---------- */
+:root{
+  --radius-lg:20px;--radius-md:16px;--radius-sm:12px;
+  --btn-ledge:color-mix(in srgb,var(--btn-bg) 68%,#000);
+  --ledge:var(--line);
+  --shadow-pink:0 4px 0 0 var(--ledge);
+  --shadow-pink-lg:0 5px 0 0 var(--ledge);
+}
+:root,:root[data-theme=momo]{--ink:#4a2e40;--muted:#7b6070;--line:#f4d3e2;--soft:#fffafc}
+:root[data-theme=yuki]{--ink:#1f3d57;--muted:#56758f;--line:#cfe3f3;--soft:#f7fbff}
+:root[data-theme=luna]{--ink:#33284f;--muted:#675c8c;--line:#ddd3f5;--soft:#fbf9ff}
+:root[data-mode=dark],:root[data-mode=dark][data-theme=momo]{--ink:#f7eaf4;--muted:#b09ac0;--line:#3b2a48;--soft:#120d1a}
+:root[data-mode=dark][data-theme=yuki]{--ink:#e8f4fe;--muted:#8fadc8;--line:#263d56;--soft:#0b131d}
+:root[data-mode=dark][data-theme=luna]{--ink:#ece4fd;--muted:#a195c6;--line:#352a55;--soft:#0e0a18}
+:root,:root[data-theme],:root[data-mode=dark],:root[data-mode=dark][data-theme]{
+  --shadow-pink:0 4px 0 0 var(--ledge);
+  --shadow-pink-lg:0 5px 0 0 var(--ledge);
+}
+html:root body{background:var(--soft);font-family:'Nunito',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-weight:600}
+
+/* ---------- gerak: ditekan = turun, bukan mengecil ---------- */
+button:active,.tap:active{transform:translateY(2px)}
+@media(hover:hover){button:not(:disabled):hover,.tap:not(:disabled):hover{transform:none;filter:brightness(1.03)}}
+
+/* ---------- tombol ---------- */
+.primary,.secondary{border-radius:var(--radius-md);font:800 15px/1.2 'Nunito',sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.primary{box-shadow:0 4px 0 0 var(--btn-ledge)}
+.primary:hover{transform:none;box-shadow:0 4px 0 0 var(--btn-ledge);filter:brightness(1.05)}
+.primary:active{transform:translateY(4px);box-shadow:0 0 0 0 var(--btn-ledge);filter:none}
+.primary:disabled{background:var(--line);color:var(--muted);box-shadow:0 4px 0 0 color-mix(in srgb,var(--line) 80%,#000);opacity:1}
+.secondary{border:2px solid var(--line);box-shadow:0 4px 0 0 var(--ledge);color:var(--pink-text)}
+.secondary:hover{transform:none;border-color:var(--line);background:var(--pink-paler)}
+.secondary:active{transform:translateY(4px);box-shadow:0 0 0 0 var(--ledge)}
+.big{padding:16px 18px}
+
+/* ---------- kartu: satu resep untuk semuanya ---------- */
+.homeCard,.sectionCard,.railCard,.qCard,.richMateriCard,.examAction,.finalYearCard,.landingCard,.authForm,
+.progressSummary,.goCard,.glossaryCard,.profileCard,.themeCharCard,.resultCard,.friendRow,.lbRow,.achCard,
+.finalQuestion,.finalReview,.detailHero,.detailSection,.resultStats,.preview,.obChar,.obChoice,.lbMe,.achHeader{
+  border:2px solid var(--line);box-shadow:0 4px 0 0 var(--ledge);
+}
+.sectionCard:hover{transform:none;box-shadow:0 4px 0 0 var(--ledge);border-color:color-mix(in srgb,var(--accent,var(--pink)) 55%,var(--line))}
+.sectionCard:active,.homeCard.tap:active,.examAction:active,.finalYearCard:active,.glossaryCard:active{transform:translateY(4px);box-shadow:0 0 0 0 var(--ledge)}
+.sectionCard.preview-only{border-style:solid;background:var(--soft)}
+.progressSummary{background:var(--card)}
+.landingCard{border-radius:var(--radius-lg)}
+
+/* ---------- beranda ---------- */
+.hello{padding:18px 20px 12px}
+.hello .eyebrow{margin:0 0 6px}
+.hello h1{font:600 clamp(24px,5.4vw,32px)/1.15 Fredoka,sans-serif;margin:0;color:var(--ink);letter-spacing:-.3px}
+.goCard{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 16px;align-items:center;margin:0 20px 16px;padding:18px;border-radius:var(--radius-lg);background:var(--card);position:relative}
+.goArt{display:grid;place-items:center;width:84px;height:84px;border-radius:22px;background:var(--pink-pale);overflow:hidden}
+.goArt img{display:block;width:72px;height:auto}
+.goBody{min-width:0}
+.goMeta{margin:0 0 4px;font:800 11.5px/1.3 'Nunito',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--pink-text)}
+.goTitle{margin:0;font:700 clamp(19px,4.6vw,24px)/1.3 var(--font-jp);color:var(--ink);overflow-wrap:anywhere}
+.goSub{margin:2px 0 0;font-size:13.5px;color:var(--muted)}
+.goCard .sectionRow{margin-top:10px}
+.goBtn{grid-column:1/-1}
+.quoteCard .homeCardBody b{font-family:var(--font-jp);font-size:17px;line-height:1.4}
+.homeCard{border-radius:var(--radius-lg);padding:16px 18px}
+.homeCardArt{border-radius:16px}
+.homeBar,.miniProgress{height:12px;background:color-mix(in srgb,var(--accent,var(--pink)) 16%,var(--card))}
+.homeBar i{background:var(--accent,var(--pink));box-shadow:inset 0 3px 0 0 rgba(255,255,255,.28)}
+.miniProgress i{box-shadow:inset 0 3px 0 0 rgba(255,255,255,.28)}
+.homeBarPct,.sectionPct{font:800 13px 'Nunito',sans-serif}
+.sectionHead h2{font:600 22px Fredoka,sans-serif}
+.roadmapBtn,.streakPill{border:2px solid var(--line);box-shadow:0 3px 0 0 var(--ledge);font:800 13px 'Nunito',sans-serif}
+.sectionCard{border-radius:var(--radius-lg)}
+.sectionIcon{border-radius:18px;background:color-mix(in srgb,var(--accent,var(--pink)) 16%,var(--card))}
+.sectionBadge{font:800 11px 'Nunito',sans-serif;letter-spacing:.08em;border-radius:8px}
+.sectionGo{border:2px solid var(--line);color:var(--accent,var(--pink-deep))}
+.previewPill{text-transform:uppercase;font-weight:800;letter-spacing:.06em;border-width:1.5px}
+.eyebrow{font-weight:800;letter-spacing:.1em}
+.sparkle,.loaderBow{display:none}
+:root:not([data-mode=dark]) .nightSky{display:none}
+@media (min-width:768px){
+  .hello{padding:26px 32px 14px}
+  .goCard{grid-template-columns:auto minmax(0,1fr) auto;margin:0 32px 18px;padding:22px 24px;gap:20px}
+  .goArt{width:104px;height:104px;border-radius:26px}
+  .goArt img{width:90px}
+  .goBtn{grid-column:auto;width:auto;min-width:210px}
+}
+
+/* ---------- navigasi ---------- */
+header{background:var(--card);border-bottom:2px solid var(--line);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+nav{background:var(--card);border-top:2px solid var(--line);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+nav a{font-weight:800;letter-spacing:.02em}
+nav a.active .navEmoji{box-shadow:none;transform:none;animation:none;background:var(--pink-pale);color:var(--pink-text)}
+.topStats span,.railStat{background:var(--card);border:2px solid var(--line);font-weight:800}
+@media (min-width:960px){
+  nav{border-top:0;border-right:2px solid var(--line)}
+  nav a{font:800 14px 'Nunito',sans-serif;letter-spacing:.06em;text-transform:uppercase;border:2px solid transparent;border-radius:var(--radius-md)}
+  nav a:hover{transform:none;background:var(--pink-paler)}
+  nav a.active{background:var(--pink-paler);border-color:color-mix(in srgb,var(--pink) 45%,var(--line));color:var(--pink-text)}
+  nav a.sideBrand,nav a.sideBrand:hover{border-color:transparent;background:none;text-transform:none;letter-spacing:0}
+  .navEmoji{background:transparent}
+  nav a.active .navEmoji{background:transparent}
+  .sideCheer{border:2px solid var(--line);background:var(--card)}
+  .railBar{border-left:2px solid var(--line)}
+}
+.darkRow{border:2px solid var(--line);box-shadow:0 3px 0 0 var(--ledge)}
+.darkRow.on{border-color:color-mix(in srgb,var(--pink) 55%,var(--line))}
+.darkRow:active{transform:translateY(3px);box-shadow:0 0 0 0 var(--ledge)}
+.darkSwitch i{box-shadow:0 2px 0 0 rgba(0,0,0,.18)}
+.themeToggles{display:grid;gap:10px}
+.railHead a{font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:11.5px}
+
+/* ---------- kuis ---------- */
+.choiceCard{border:2px solid var(--line);box-shadow:0 4px 0 0 var(--ledge);border-radius:var(--radius-md)}
+.choiceCard:not(.answered):active{transform:translateY(4px);box-shadow:0 0 0 0 var(--ledge)}
+.choiceCard.answered{box-shadow:0 2px 0 0 var(--ledge)}
+.choiceCard.answered.isCorrect{box-shadow:0 4px 0 0 var(--ok-line)}
+.choiceCard.answered.isWrong{box-shadow:0 4px 0 0 var(--bad-line)}
+.qCard{border-radius:var(--radius-lg)}
+.quizProgress{height:14px;border-radius:999px;background:var(--line);overflow:hidden}
+.quizProgress i{border-radius:999px;background:var(--btn-bg);box-shadow:inset 0 4px 0 0 rgba(255,255,255,.3)}
+.answerPopup{border-radius:var(--radius-md);box-shadow:0 5px 0 0 rgba(0,0,0,.18)}
+.answerPopup.good{background:var(--ok-strong)}
+.answerPopup.bad{background:var(--bad-strong)}
+.explainBox{border-width:2px;box-shadow:none;border-radius:var(--radius-md)}
+.listen{border:2px solid var(--line);box-shadow:0 3px 0 0 var(--ledge)}
+.langSwitch{background:var(--card);border:2px solid var(--line);padding:2px}
+.langSwitch button.active{background:var(--pink-pale);box-shadow:none}
+.finalOptions button{border:2px solid var(--line);box-shadow:0 4px 0 0 var(--ledge);background:var(--card);border-radius:var(--radius-md);font-weight:600}
+.finalOptions button:active{transform:translateY(4px);box-shadow:0 0 0 0 var(--ledge)}
+.finalOptions button.selected{border-color:var(--pink-text);box-shadow:0 4px 0 0 var(--pink-text);background:var(--pink-paler)}
+.finalPart{border:2px solid var(--line);border-left:6px solid var(--kk-pink-300);box-shadow:0 4px 0 0 var(--ledge);background:var(--card);border-radius:var(--radius-md)}
+.finalPart:active{transform:translateY(4px);box-shadow:0 0 0 0 var(--ledge)}
+.finalQuizNav button{border:2px solid var(--line);box-shadow:0 4px 0 0 var(--ledge);font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.finalQuizNav button:active{transform:translateY(4px);box-shadow:0 0 0 0 var(--ledge)}
+.examModeBtn{border-width:2px;box-shadow:0 4px 0 0 var(--ledge)}
+.examModeBtn.on{box-shadow:0 4px 0 0 var(--pink-text)}
+.examActionMain{border-color:var(--btn-ledge);box-shadow:0 4px 0 0 var(--btn-ledge)}
+.examActionMain:active{box-shadow:0 0 0 0 var(--btn-ledge)}
+
+/* ---------- jalur level ---------- */
+.skillNode,.skillNode.completed,.skillNode.locked,.skillNode.milestone{background-image:none}
+.skillNode{background:var(--node-todo-2);box-shadow:0 7px 0 0 var(--node-todo-sh)}
+.skillNode.completed,.skillNode.milestone.completed{background:var(--node-2);box-shadow:0 7px 0 0 var(--node-sh)}
+.skillNode.locked{background:var(--node-lock-2);box-shadow:0 7px 0 0 var(--node-lock-sh)}
+.skillNode.milestone{background:var(--node-ms-2);box-shadow:0 8px 0 0 var(--node-ms-sh)}
+.skillNode:active{transform:translateY(5px);box-shadow:0 2px 0 0 var(--node-todo-sh)}
+.objective,.previewBanner,.tip{border-width:2px;border-style:solid;border-radius:var(--radius-md)}
+
+/* ---------- form ---------- */
+.authForm input,.handleForm input,.editRow input,.friendSearchRow input,.search{border-width:2px;border-radius:var(--radius-sm);box-shadow:none}
+.loginPerks span{font-weight:700}
+.landingPoints li{font-weight:700}
+.homePage{padding-bottom:8px}
+
+/* ---------- daftar bab: satu baris per bab, bukan kisi kartu ----------
+   Kisi 2-3 kolom membuat judul Jepang patah tiap 3 huruf dan deskripsi terpotong
+   di semua lebar. Satu kolom memberi judul ruang penuh dan terbaca seperti daftar isi. */
+.app .sectionGrid{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto;gap:12px}
+.app .sectionGrid .sectionCard{min-height:0;padding:14px 16px;gap:14px;align-items:center;background:var(--card)}
+.app .sectionGrid .sectionIcon{width:56px;height:56px;border-radius:16px;box-shadow:none}
+.app .sectionGrid .sectionIcon svg{width:32px;height:32px}
+.app .sectionGrid .sectionCopy{padding-right:0}
+.app .sectionGrid .sectionCopy b{font-size:17px;line-height:1.35}
+.app .sectionGrid .sectionCopy span{font-size:13px;-webkit-line-clamp:1}
+.app .sectionGrid .sectionCopy em.sectionDesc{display:none}
+.app .sectionGrid .sectionBadge{margin-bottom:4px}
+.app .sectionGrid .sectionRow{margin-top:8px}
+.app .sectionGrid .sectionPct{font-size:13px;min-width:34px;text-align:right}
+.app .sectionGrid .sectionGo{position:static;transform:none}
+.app .sectionCard.preview-only{background:var(--soft)}
+:root[data-mode=dark] .app .sectionGrid .sectionCard,:root[data-mode=dark] .app .sectionGrid .sectionIcon{box-shadow:0 4px 0 0 var(--ledge)}
+:root[data-mode=dark] .app .sectionGrid .sectionIcon{box-shadow:none}
+@media (min-width:1500px){.app .sectionGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.homeCard{flex-wrap:nowrap}
+.homeCardBody{flex:1 1 0}
+.homeCardGo{border:2px solid var(--line)}
+.quoteLabel{display:block;margin:0 0 3px;font:800 11px/1.3 'Nunito',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--pink-text)}
+.quoteCard .homeCardBody b{font-size:16px}
+.nightMoon,.nightPagoda,.nightPetal{display:none}
+.editRow input{min-width:0;flex:1 1 0}.editRow button{flex:0 0 auto}
+.profileEdit a,.muted a{color:var(--pink-text);font-weight:800}
+.result h1{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:var(--pink-text)}
+.result .sectionHero h1{font-size:28px;color:var(--ink)}
+.profileEdit{grid-template-columns:minmax(0,1fr)}.editRow{min-width:0}.editRow input{width:0}

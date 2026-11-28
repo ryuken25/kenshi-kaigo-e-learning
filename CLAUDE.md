@@ -15,7 +15,7 @@ npm run validate:glossary    # slug/kanji uniqueness, reading is pure hiragana, 
 npm run validate:final       # 6 years x 125 questions, 5 options, answer in 1..5, 5 parts of 25
 npm run validate:sections    # level counts agree: src/data.js == api/_sections.mjs == 005_*.sql
 npm run validate:jsx         # every <Capitalized/> in JSX is declared in that file (a bare one blanks the app)
-npm run validate:css-classes # every className in JSX has a rule in one of the six CSS files
+npm run validate:css-classes # every className in JSX has a rule in one of the seven CSS files
 npm run validate:ruby        # static gate: no leaked bracket annotations (3 classes)
 npm run validate:romaji      # glossary romaji == kanaToRomaji(reading); --write to fix
 npm run validate:translation # Indonesian translation quality (also runs as a prebuild hook)
@@ -62,12 +62,12 @@ The build was green the entire time production was white. This is also why the l
 written as `React.lazy(()=>import('./FinalTest.jsx').then(m=>({default:m.FinalHome})))` assigned to
 a local `const` — the gate must still see `<FinalHome/>` declared in the file.
 
-`validate:css-classes` — a class used in JSX with **no matching rule in any of the six CSS files**
+`validate:css-classes` — a class used in JSX with **no matching rule in any of the seven CSS files**
 falls back to `display:inline`, so `<b>`/`<span>`/`<small>` fuse into one line (this shipped as
 "Ujian AkhirSimulasi 2021-2026…"; the same bug hit `.termSheetBackdrop`, `.sr-only`,
 `.finalHomeBanner`). The build never fails on this — an unstyled class is valid CSS. The script
 scrapes selectors from `styles.css` / `routing.css` / `translation.css` / `auth.css` /
-`themes.css` / `social.css` and cross-checks every `className=` in `src/*.jsx`, boundary-anchored
+`themes.css` / `social.css` / `polish.css` and cross-checks every `className=` in `src/*.jsx`, boundary-anchored
 so `.finalHomeBannerXX` cannot satisfy a lookup for `finalHomeBanner`, with an allowlist for
 template-literal fragments and intentionally unstyled page-scope markers.
 
@@ -401,12 +401,28 @@ stiff, generic "AI" phrasing: write short, casual Indonesian ("kamu", "kuis", "b
 The owner asked for this explicitly on 2026-11-28.
 
 Comments and all user-facing copy are Indonesian; identifiers are English; content is Japanese. UI
-is mobile-first and kawaii. CSS is six hand-maintained plain files (`styles.css`, `routing.css`,
-`translation.css`, `auth.css`, `themes.css`, `social.css`) with no preprocessor or utility
-framework, also minified-dense.
+is mobile-first and kawaii. CSS is seven hand-maintained plain files (`styles.css`, `routing.css`,
+`translation.css`, `auth.css`, `themes.css`, `social.css`, `polish.css`) with no preprocessor or
+utility framework, also minified-dense.
+
+`src/polish.css` is imported **last** and is the v11 visual layer: flat surfaces, 2px borders with
+a solid 4px bottom ledge (`--ledge`, `--btn-ledge`) instead of blurred shadows, chunky uppercase
+buttons that press down, Nunito for UI and Fredoka for headings. It overrides the older files by
+file order, so a visual change usually belongs there, not in `styles.css`.
+
+### Sound effects
+
+`src/lib/sfx.js` synthesizes every sound with Web Audio, there are no audio files. Each character
+skin has its own instrument (momo marimba, yuki glass bell with echo, luna FM kalimba) and the same
+12 names (`tap select flip on off correct wrong complete perfect fail achieve pick`).
+`installTapSfx()` plays `tap` for any button or link; an element that plays its own sound must sit
+inside `data-sfx="own"` or it double-fires. The switch lives on `/tema` (localStorage `kk_sfx`,
+default on). Every gain node sets `.value` before scheduling ramps: without it the first sample
+can pass at gain 1 and you get a click. `renderSfx()` takes any context, so all 36 sounds can be
+rendered in an `OfflineAudioContext` to check peak and length.
 
 Client-side keys: `kaigoKittyProgress`, `kaigoKittyClientId`, `kk_final_progress`, `kk_final_mode`,
-`kk_final_merged`, `kk_lang_mode`, `kk_unlimited_count` (localStorage); `kk_materi_pos_<s>_<l>`,
+`kk_final_merged`, `kk_lang_mode`, `kk_unlimited_count`, `kk_sfx` (localStorage); `kk_materi_pos_<s>_<l>`,
 `kk_glossary_state` (sessionStorage, for scroll/position restore). The `kaigoKitty*` names survive
 the rebrand deliberately — renaming them would be a data migration, not a rename.
 
