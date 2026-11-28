@@ -1,4 +1,5 @@
 import { db } from '../_db.mjs';
+import { runBackup } from './_backup.mjs';
 
 // GET /api/cron/keepalive — satu query sepele supaya database tidak dianggap nganggur.
 //
@@ -34,7 +35,9 @@ export default async function handler(req, res) {
       await sql`DELETE FROM app_sessions WHERE expires_at < now() - interval '30 days' OR revoked_at < now() - interval '30 days'`;
       await sql`DELETE FROM rate_limits WHERE window_start < now() - interval '1 day'`;
     } catch (e) { console.error('sapu harian gagal:', e.message); }
-    return res.status(200).json({ ok: r[0]?.ok === 1, at: new Date().toISOString() });
+    // Cadangan harian ikut di sini; gagalnya dilaporkan tapi tidak menggagalkan keepalive.
+    const backup = await runBackup();
+    return res.status(200).json({ ok: r[0]?.ok === 1, backup, at: new Date().toISOString() });
   } catch (e) {
     // Sengaja 503, bukan 500: kalau database sedang di-pause atau baru bangun, ini
     // bukan bug aplikasi — dan status itu yang membedakannya di log Vercel.

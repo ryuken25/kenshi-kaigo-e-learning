@@ -254,7 +254,8 @@ Three layers, added 2026-11-28 because the owner asked for the site to be hard t
   Magic links: 3 per email and 20 per IP per 10 minutes, 300 per hour globally.
 - Vercel Firewall has one custom rule (set through the API, not in the repo): 300 requests per
   minute per IP on `/api/`. Trainees often share one dorm IP, so do not tighten it casually.
-- `api/cron/backup.mjs` runs daily and creates a Neon branch `backup-YYYY-MM-DD` (no compute
+- `api/cron/_backup.mjs` (`runBackup()`, called from the daily `keepalive` cron because the Hobby
+  plan caps a deployment at **12 functions** and the repo is exactly at 12) creates a Neon branch `backup-YYYY-MM-DD` (no compute
   endpoint), keeping 7. Neon free keeps only 6 hours of history, so these branches are the real
   backup. It may delete **only** branches matching that exact name pattern. Needs `NEON_API_KEY`
   and `NEON_PROJECT_ID` in Vercel env. `keepalive` also sweeps expired tokens, sessions and

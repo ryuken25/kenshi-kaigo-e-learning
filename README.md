@@ -459,8 +459,8 @@ UI is mobile-first and kawaii, with original characters from `public/assets/char
 
 ## Cadangan harian dan cara memulihkan
 
-Neon paket gratis cuma menyimpan riwayat 6 jam. Karena itu `api/cron/backup.mjs` jalan tiap hari
-(00.30 WIB) dan membuat branch Neon `backup-YYYY-MM-DD`, lalu menyisakan 7 yang terbaru.
+Neon paket gratis cuma menyimpan riwayat 6 jam. Karena itu cron harian `keepalive` (10.00 WIB) juga
+memanggil `api/cron/_backup.mjs`, yang membuat branch Neon `backup-YYYY-MM-DD`, lalu menyisakan 7 yang terbaru.
 
 Memulihkan data dari cadangan:
 
@@ -469,5 +469,5 @@ Memulihkan data dari cadangan:
 3. Di branch `main` pilih "Restore" lalu ambil dari branch cadangan itu. Neon menyimpan keadaan
    `main` sebelum dipulihkan sebagai branch baru, jadi langkah ini bisa dibatalkan.
 
-Env yang dibutuhkan di Vercel: `NEON_API_KEY`, `NEON_PROJECT_ID`. Tanpa keduanya endpoint menjawab
-503 dan tidak melakukan apa-apa.
+Env yang dibutuhkan di Vercel: `NEON_API_KEY`, `NEON_PROJECT_ID`. Tanpa keduanya cadangan dilewati
+dan keepalive tetap jalan.
