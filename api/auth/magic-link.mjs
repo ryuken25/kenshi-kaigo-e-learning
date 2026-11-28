@@ -36,11 +36,11 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return json(res, { error: 'Method not allowed' }, 405);
   try {
     const email = String(req.body?.email || '').trim().toLowerCase();
-    if (!emailRe.test(email)) return json(res, { error: 'Valid email required' }, 400);
+    if (!emailRe.test(email)) return json(res, { error: 'Alamat email belum benar.' }, 400);
 
     const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim() || 'unknown';
     if (!rlTake(`e:${email}`, 3, 10 * 60 * 1000) || !rlTake(`i:${ip}`, 20, 10 * 60 * 1000)) {
-      return json(res, { error: 'Too many sign-in requests. Try again in a few minutes.' }, 429);
+      return json(res, { error: 'Terlalu sering minta tautan. Tunggu beberapa menit, lalu coba lagi.' }, 429);
     }
 
     // v8: tujuan asal (dari /login?next=...) dibawa lewat link. Hanya terima path
@@ -64,14 +64,14 @@ export default async function handler(req, res) {
     await transporter.sendMail({
       from: process.env.SMTP_FROM || process.env.SMTP_USER,
       to: email,
-      subject: 'Your Kenshi Kaigo E-Learning sign-in link',
-      text: `Open this link within 20 minutes to sign in: ${link}`,
-      html: `<p>Open this link within 20 minutes to sign in to Kenshi Kaigo E-Learning:</p><p><a href="${link}">Sign in to Kenshi Kaigo E-Learning</a></p>`,
+      subject: 'Tautan masuk Kenshi Kaigo E-Learning',
+      text: `Halo! Buka tautan ini dalam 20 menit untuk masuk ke Kenshi Kaigo E-Learning:\n\n${link}\n\nTautan ini cuma bisa dipakai sekali. Kalau kamu tidak merasa minta tautan ini, abaikan saja email ini.`,
+      html: `<p>Halo!</p><p>Buka tautan ini dalam 20 menit untuk masuk ke Kenshi Kaigo E-Learning:</p><p><a href="${link}">Masuk ke Kenshi Kaigo</a></p><p>Tautan ini cuma bisa dipakai sekali. Kalau kamu tidak merasa minta tautan ini, abaikan saja email ini.</p>`,
     });
 
-    return json(res, { ok: true, message: 'If the address is eligible, a sign-in link has been sent.' });
+    return json(res, { ok: true, message: 'Tautan masuk sudah dikirim.' });
   } catch (e) {
     console.error(e);
-    return json(res, { error: 'Unable to send sign-in link' }, 500);
+    return json(res, { error: 'Tautan gagal dikirim. Coba lagi sebentar lagi.' }, 500);
   }
 }

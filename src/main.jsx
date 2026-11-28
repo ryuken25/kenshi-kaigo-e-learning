@@ -177,13 +177,13 @@ function SideRail(){
       <div className="railHead"><b>Target harian</b><Link to="/belajar">Belajar</Link></div>
       <div className="railGoal"><span>{todayXp} / {RAIL_XP_GOAL} XP</span><div className="miniProgress"><i style={{width:bar(todayXp,RAIL_XP_GOAL)}}/></div></div>
       <div className="railGoal"><span>{todayLv} / {RAIL_LEVEL_GOAL} level</span><div className="miniProgress"><i style={{width:bar(todayLv,RAIL_LEVEL_GOAL)}}/></div></div>
-      <p className="railNote">{todayXp>=RAIL_XP_GOAL?'Target hari ini sudah tercapai — mantap!':'Sedikit setiap hari, hasil luar biasa.'}</p>
+      <p className="railNote">{todayXp>=RAIL_XP_GOAL?'Target hari ini sudah kekejar. Mantap!':'Cicil sedikit tiap hari.'}</p>
     </section>
     <section className="railCard">
       <div className="railHead"><b>Minggu ini</b><Link to="/leaderboard">Peringkat</Link></div>
       <p className="railBig">{wait?'…':weekXp}<small>XP sejak Senin</small></p>
       <div className="railWeek">{pekan.map(d=><span key={d.k} className={d.k===today?'railDay railDayNow':'railDay'} title={d.k+' · '+d.xp+' XP'}><span className="railDayBar"><i style={{height:d.xp?Math.max(5,Math.round(d.xp/puncak*38))+'px':0}}/></span><small>{d.lbl}</small></span>)}</div>
-      <p className="railNote">Angka yang sama dipakai papan peringkat mingguan.</p>
+      <p className="railNote">Angka ini juga yang dipakai di papan peringkat.</p>
     </section>
   </aside>;
 }
@@ -232,7 +232,7 @@ function Shell({children}){
       <Link to="/belajar" className="sideBrand"><span className="sideBrandArt"><img src={brandSrc} alt=""/></span><span><b className="sideBrandName">kenshi</b><small className="sideBrandSub">kaigo e-learning</small></span></Link>
       {navItems.map(n=><Link key={n.label} className={`tap ${n.cls||''} ${n.match(loc.pathname)?'active':''}`} to={n.to}><span className="navEmoji"><NavIcon kind={n.kind}/></span><span>{n.label}</span></Link>)}
       <span className="sideSpacer"/>
-      <div className="sideCheer"><span className="sideCheerArt"><img src={cheerSrc} alt=""/></span><small className="sideCheerText">Sedikit setiap hari,<br/>hasil luar biasa!</small></div>
+      <div className="sideCheer"><span className="sideCheerArt"><img src={cheerSrc} alt=""/></span><small className="sideCheerText">Cicil sedikit<br/>tiap hari.</small></div>
       <div className="sideDark"><button type="button" className={dark?"darkRow tap on":"darkRow tap"} onClick={()=>setDark(!dark)} aria-pressed={dark}><span className="darkRowIcon">{dark?"☀︎":"☾︎"}</span><span className="darkRowLabel">Mode gelap</span><span className="darkSwitch" aria-hidden="true"><i/></span></button></div>
     </nav>
   </div>;
@@ -275,7 +275,7 @@ function Home(){
   const donePct = totalLevels ? Math.round((completedCount/totalLevels)*100) : 0;
   const doneSections = sections.filter(x=>(unlockMap[x.id]?.completedLevels||0)>=x.levelCount).length;
   const streak = streakCurrent ?? 0;
-  if(loading) return <main><KawaiiLoader label="Menyiapkan materi…"/></main>;
+  if(loading) return <main><KawaiiLoader label="Memuat materi…"/></main>;
   return <main>
     <NightSky/>
     <div className="homeTop"><span className="streakPill"><Flame size={16} fill="currentColor"/> {streak} hari berturut-turut</span></div>
@@ -283,12 +283,12 @@ function Home(){
       <p className="eyebrow">OHAYŌ, KENSHI</p>
       <h1 className="quoteJa" lang={quote.note?'ja':undefined}>{quote.text}</h1>
       {quote.note&&<p className="quoteNote">{quote.note}</p>}
-      <p className="muted">13 bab · {totalLevels} level · dikerjakan sedikit demi sedikit.</p>
+      <p className="muted">13 bab, {totalLevels} level. Dicicil satu per satu.</p>
     </div><span className="homeHeroArt"><img src={heroSrc} alt=""/></span></section>
     <div className="homeCards">
       <div className="homeCard">
         <span className="homeCardArt"><Icon name="catatan" size={30} fill="var(--pink-deep)" tint="var(--card)"/></span>
-        <div className="homeCardBody"><b>Hari ini</b><p>Satu kartu sekali duduk sudah cukup.</p>
+        <div className="homeCardBody"><b>Hari ini</b><p>Satu level sekali duduk sudah cukup.</p>
           {/* sectionRow dipakai ulang di sini: bar + persen sebaris, sama seperti kartu bab. */}
           <div className="sectionRow"><div className="homeBar"><i style={{width:donePct+'%'}}/></div><b className="homeBarPct">{donePct}%</b></div>
         </div>
@@ -296,13 +296,13 @@ function Home(){
       </div>
       <Link className="homeCard tap" to="/ujian">
         <span className="homeCardArt"><Icon name="stetoskop" size={30} fill="var(--pink-deep)" tint="var(--card)"/></span>
-        <div className="homeCardBody"><b>Ujian Akhir</b><p>Soal asli 2021–2026 · 125 butir tiap tahun</p></div>
+        <div className="homeCardBody"><b>Ujian Akhir</b><p>Soal asli 2021–2026, 125 soal per tahun</p></div>
         <span className="homeCardGo"><ChevronRight size={18}/></span>
       </Link>
     </div>
     <div className="sectionHead">
-      <div><h2>Urutan belajar <Icon name="kilau" size={19} fill="var(--gold)" tint="var(--gold-deep)"/></h2><p>Mulai dari martabat, berakhir di studi kasus</p></div>
-      <Link className="roadmapBtn tap" to="/glossary"><BookOpen size={17}/> Lihat roadmap</Link>
+      <div><h2>Urutan belajar <Icon name="kilau" size={19} fill="var(--gold)" tint="var(--gold-deep)"/></h2><p>Dari martabat manusia sampai studi kasus</p></div>
+      <Link className="roadmapBtn tap" to="/glossary"><BookOpen size={17}/> Daftar istilah</Link>
     </div>
     <div className="sectionGrid">{sections.map((x)=><SectionCard key={x.id} section={x} official={unlockMap[x.id]?.official ?? (x.id===1)} completedLevels={unlockMap[x.id]?.completedLevels||0}/>)}</div>
     <section className="progressSummary">
@@ -310,7 +310,7 @@ function Home(){
       <div className="statRow">
         <div className="statTile"><span className="statTileArt" style={{['--accent']:sections[0].accent}}><Icon name="catatan" size={26} fill="var(--accent)" tint="transparent"/></span><div><p className="statTileNum">{doneSections}<span className="statTileOf">/ 13</span></p><small className="statTileLabel">Bab selesai</small></div></div>
         <div className="statTile"><span className="statTileArt" style={{['--accent']:sections[1].accent}}><Icon name="gelembung" size={26} fill="var(--accent)" tint="transparent"/></span><div><p className="statTileNum">{completedCount}<span className="statTileOf">/ {totalLevels}</span></p><small className="statTileLabel">Level selesai</small></div></div>
-        <div className="statTile"><span className="statTileArt" style={{['--accent']:'var(--gold-deep)'}}><Icon name="pita" size={26} fill="var(--accent)" tint="transparent"/></span><div><p className="statTileNum">{donePct}<span className="statTileOf">%</span></p><small className="statTileLabel">Kurikulum tercakup</small></div></div>
+        <div className="statTile"><span className="statTileArt" style={{['--accent']:'var(--gold-deep)'}}><Icon name="pita" size={26} fill="var(--accent)" tint="transparent"/></span><div><p className="statTileNum">{donePct}<span className="statTileOf">%</span></p><small className="statTileLabel">Materi selesai</small></div></div>
         <div className="statTile"><span className="statTileArt" style={{['--accent']:sections[3].accent}}><Icon name="jantung" size={26} fill="var(--accent)" tint="transparent"/></span><div><p className="statTileNum">{streak}</p><small className="statTileLabel">Hari berturut-turut</small></div></div>
       </div>
       <span className="summaryArt"><img src={napSrc} alt=""/></span>
@@ -363,7 +363,7 @@ function SectionOverview(){
   return <main className="page skillPage"><Link to="/belajar" className="back"><ArrowLeft size={16}/> Urutan belajar</Link>
     <div className="sectionHero" style={{['--accent']:s.accent}}><span className="sectionHeroIcon"><Icon name={s.iconName} size={44} fill="var(--accent)" tint="var(--card)"/></span><div><small>BAB {s.id}</small><h1>{s.titleJa}</h1><p>{s.titleId}</p></div></div>
     <p className="muted">{s.descriptionId||s.description}</p>
-    {!sectionOfficial && <div className="previewBanner"><Lock size={16}/><span>Section ini belum resmi terbuka — kamu tetap bisa preview materi & coba quiz, tapi progress tidak dihitung completed sampai section sebelumnya selesai.</span></div>}
+    {!sectionOfficial && <div className="previewBanner"><Lock size={16}/><span>Bab ini belum terbuka resmi. Materi dan kuisnya tetap bisa kamu coba, tapi belum dihitung selesai sampai 80% bab sebelumnya beres.</span></div>}
     <div className="skillPath">
       {levelStates.map(({l,i,levelUnlocked,completed,previewOnly})=>{
         const isMilestone = Boolean(l.isReview);
@@ -377,12 +377,12 @@ function SectionOverview(){
               {completed ? <Check size={isMilestone?26:20}/> : previewOnly ? <Lock size={isMilestone?22:16}/> : isMilestone ? <Star size={24} fill="currentColor"/> : l.id}
               {isCurrent && <span className="currentPing"/>}
             </Link>
-            <span className="skillNodeLabel">{isMilestone ? '✿ Ulasan' : l.titleId}</span>
+            <span className="skillNodeLabel">{isMilestone ? 'Ulasan' : l.titleId}</span>
           </div>
         </div>;
       })}
     </div>
-    <div className="recapLink"><Link to={`/section/${s.id}/recap`}><Star fill="var(--gold-deep)"/> Section recap <span>{s.levelCount} level review</span><ChevronRight/></Link></div>
+    <div className="recapLink"><Link to={`/section/${s.id}/recap`}><Star fill="var(--gold-deep)"/> Ulang bab ini <span>{s.levelCount} level</span><ChevronRight/></Link></div>
   </main>;
 }
 
@@ -396,10 +396,10 @@ function LevelHub(){
   const levelUnlocked = isAuthenticated ? (lv?.levelUnlocked ?? (l.id===1)) : true;
   return <main className="page"><Link to={`/section/${s.id}`} className="back"><ArrowLeft size={16}/> {s.titleJa}</Link>
     <div className="levelHero"><CharArt variant="level" size="md"/><div><small>LEVEL {l.id}</small><h1>{l.titleJa}</h1><p>{l.titleId}</p></div></div>
-    {!levelUnlocked && <div className="previewBanner"><Lock size={16}/><span>Level ini belum resmi terbuka. Kamu tetap bisa coba — tapi XP-nya kecil & belum dihitung completed resmi.</span></div>}
+    {!levelUnlocked && <div className="previewBanner"><Lock size={16}/><span>Level ini belum terbuka resmi. Tetap bisa dicoba, tapi XP-nya kecil dan belum dihitung selesai.</span></div>}
     <div className="objective"><Info/><div><b>今日の目標</b><p>{l.objectiveId}</p></div></div>
-    <div className="flowButtons"><Link className="primary big tap" to={`/section/${s.id}/level/${l.id}/materi`}><BookOpen/> Baca materi dulu <ChevronRight/></Link><Link className="secondary big tap" to={`/section/${s.id}/level/${l.id}/quiz`}><Star/> Langsung quiz <ChevronRight/></Link></div>
-    <div className="preview"><b>{l.materi.length} kartu materi · {l.questions.length} soal</b><p>Materi bisa di-next atau langsung di-skip kapan saja.</p></div>
+    <div className="flowButtons"><Link className="primary big tap" to={`/section/${s.id}/level/${l.id}/materi`}><BookOpen/> Baca materi dulu <ChevronRight/></Link><Link className="secondary big tap" to={`/section/${s.id}/level/${l.id}/quiz`}><Star/> Langsung kuis <ChevronRight/></Link></div>
+    <div className="preview"><b>{l.materi.length} kartu materi · {l.questions.length} soal</b><p>Materinya boleh dilewati kapan saja.</p></div>
   </main>;
 }
 
@@ -450,9 +450,9 @@ function Materi(){
     <div className="materiTop"><Link to={`/section/${s.id}/level/${l.id}`} className="back">× Tutup</Link><div className="materiDots" aria-label={`Kartu ${i+1} dari ${cards.length}`}>{cards.map((c,n)=><button type="button" key={c.id||n} className={`${n===i?'active':''} ${n<i?'done':''}`} disabled={n>i} aria-label={`Kartu ${n+1}`} onClick={()=>setI(n)}/>)}</div><LangSwitch mode={mode} setMode={setMode}/></div>
     <article className={`richMateriCard rich-${card.type||'lesson'}`} key={card.id||i}><RichCardBody card={card} mode={mode} glossary={glossaryKanji} onTerm={openTerm}/></article>
     {termSheet&&<div className="termSheetBackdrop" role="presentation" onClick={()=>setTermSheet(null)}><section className="termSheet" role="dialog" aria-modal="true" aria-label={`Istilah ${termSheet.kanji}`} onClick={e=>e.stopPropagation()}><button className="termSheetClose" onClick={()=>setTermSheet(null)} aria-label="Tutup">×</button>{mode==='kanji'?<small>{termSheet.reading} · {kanaToRomaji(termSheet.reading)}</small>:<small>{kanaToRomaji(termSheet.reading)}</small>}<Furigana field={termField(termSheet)} mode={mode} as="h2" variant="xl"/><p className="termSheetShort">{termSheet.id.short}</p><p>{termSheet.id.long}</p><Link className="termSheetMore" to={`/glossary/${termSheet.slug}`}>Buka halaman lengkapnya →</Link></section></div>}
-    {(()=>{const terms=cardGlossaryTerms(card,glossaryData.terms);return terms.length>0&&<section className="materiTerms"><h3>⌕ Istilah di kartu ini</h3><div className="materiTermChips">{terms.map(t=><button type="button" key={t.slug} onClick={()=>setTermSheet(t)} className="materiTermChip"><b>{t.kanji}</b><small>{kanaToRomaji(t.reading)}</small></button>)}</div></section>})()}
-    <div className="richMateriNav">{i>0&&<button type="button" className="secondary tap" onClick={()=>setI(v=>v-1)}>Kembali</button>}<button type="button" className="primary tap" onClick={()=>i<cards.length-1?setI(i+1):nav(`/section/${s.id}/level/${l.id}/quiz`)}>{i<cards.length-1?'Lanjut':'Mulai quiz'} <ChevronRight/></button></div>
-    <button type="button" className="materiSkip" onClick={()=>nav(`/section/${s.id}/level/${l.id}/quiz`)}>Lewati ke quiz</button>
+    {(()=>{const terms=cardGlossaryTerms(card,glossaryData.terms);return terms.length>0&&<section className="materiTerms"><h3>Istilah di kartu ini</h3><div className="materiTermChips">{terms.map(t=><button type="button" key={t.slug} onClick={()=>setTermSheet(t)} className="materiTermChip"><b>{t.kanji}</b><small>{kanaToRomaji(t.reading)}</small></button>)}</div></section>})()}
+    <div className="richMateriNav">{i>0&&<button type="button" className="secondary tap" onClick={()=>setI(v=>v-1)}>Kembali</button>}<button type="button" className="primary tap" onClick={()=>i<cards.length-1?setI(i+1):nav(`/section/${s.id}/level/${l.id}/quiz`)}>{i<cards.length-1?'Lanjut':'Mulai kuis'} <ChevronRight/></button></div>
+    <button type="button" className="materiSkip" onClick={()=>nav(`/section/${s.id}/level/${l.id}/quiz`)}>Lewati, langsung kuis</button>
   </main>;
 }
 
@@ -472,9 +472,9 @@ function RichCardBody({card,mode,glossary,onTerm}){
   if(card.type==='term'){const t=card.term;const rom=t.romaji||(t.reading?kanaToRomaji(t.reading):'');return <div className="richTerm"><JapaneseTerm term={t} mode={mode} onTerm={onTerm}/><div className="termRoman">{rom}{t.meaning?` / ${t.meaning}`:''}</div><div className="termExample">{t.example&&mode==='id'&&<><p lang="ja" className="termExampleJa">{stripRuby(t.example.ja||'')}</p><p>{t.example.id}</p></>}{t.example&&mode!=='id'&&<Furigana field={t.example} mode={mode} glossary={glossary} onTerm={onTerm}/>}</div></div>}
   if(card.type==='explain') return <><Furigana field={heading} mode={mode} as="h2" glossary={glossary} onTerm={onTerm}/><Furigana field={body} mode={mode} className="richBody" glossary={glossary} onTerm={onTerm}/></>;
   if(card.type==='compare') return <><Furigana field={card.heading||heading} mode={mode} as="h2" glossary={glossary} onTerm={onTerm}/><div className="compareGrid">{card.rows.map(r=><div className="compareRow" key={r.term.kanji}><CompareTerm term={r.term} mode={mode} glossary={glossary} onTerm={onTerm}/><Furigana field={r.meaning} mode={mode} glossary={glossary} onTerm={onTerm}/><Furigana field={r.when} mode={mode} glossary={glossary} onTerm={onTerm}/></div>)}</div>{(card.note||heading)&&<Furigana field={card.note||heading} mode={mode} className="richNote" glossary={glossary} onTerm={onTerm}/>}</>;
-  if(card.type==='checkpoint') return <><span className="richTag">Cek cepat · tidak dinilai</span><Furigana field={card.question?.prompt} mode={mode} className="richQuestion" glossary={glossary} onTerm={onTerm}/><div className="checkpointOpts">{card.question.options.map(o=><div key={o.key} className="checkpointOption"><Furigana field={o.text} mode={mode} glossary={glossary} onTerm={onTerm}/></div>)}</div><p className="richNote">Jawabannya akan dibahas setelah kamu lanjut membaca materi.</p></>;
+  if(card.type==='checkpoint') return <><span className="richTag">Cek cepat · tidak dinilai</span><Furigana field={card.question?.prompt} mode={mode} className="richQuestion" glossary={glossary} onTerm={onTerm}/><div className="checkpointOpts">{card.question.options.map(o=><div key={o.key} className="checkpointOption"><Furigana field={o.text} mode={mode} glossary={glossary} onTerm={onTerm}/></div>)}</div><p className="richNote">Jawabannya dibahas setelah kamu lanjut baca.</p></>;
   if(card.type==='case') return <><span className="richTag">Kasus lapangan</span><Furigana field={heading} mode={mode} as="h2" glossary={glossary} onTerm={onTerm}/><Furigana field={card.scenario} mode={mode} className="richBody" glossary={glossary} onTerm={onTerm}/><Furigana field={card.prompt} mode={mode} className="richPrompt" glossary={glossary} onTerm={onTerm}/><Furigana field={card.reveal} mode={mode} className="richReveal" glossary={glossary} onTerm={onTerm}/></>;
-  if(card.type==='exam-tip') return <><span className="richTag">Sudut pandang ujian</span><Furigana field={heading} mode={mode} as="h2" glossary={glossary} onTerm={onTerm}/><Furigana field={body} mode={mode} className="richBody" glossary={glossary} onTerm={onTerm}/></>;
+  if(card.type==='exam-tip') return <><span className="richTag">Tips ujian</span><Furigana field={heading} mode={mode} as="h2" glossary={glossary} onTerm={onTerm}/><Furigana field={body} mode={mode} className="richBody" glossary={glossary} onTerm={onTerm}/></>;
   if(card.type==='recap') return <><Furigana field={heading} mode={mode} as="h2" glossary={glossary} onTerm={onTerm}/><ul className="richRecap">{card.points.map((p,n)=><li key={n}><Furigana field={p} mode={mode} glossary={glossary} onTerm={onTerm}/></li>)}</ul></>;
   // Kartu istilah terkait — 60 istilah glossary yang dulu tak pernah muncul di konten
   // (audit 2026-08). Term tampil apa adanya (kanji/katakana), artinya selalu Indonesia.
@@ -517,13 +517,13 @@ function ChoiceCard({choice,choiceId,index,selected,correctIndex,onAnswer,mode,s
 function ExplanationBox({q}){
   const [mode,setMode]=useLangMode();
   return <div className="explainBox">
-    <div className="explainHead"><Info size={16}/> <span>Kenapa jawaban ini benar?</span><LangSwitch mode={mode} setMode={setMode} className="mini"/></div>
+    <div className="explainHead"><Info size={16}/> <span>Pembahasan</span><LangSwitch mode={mode} setMode={setMode} className="mini"/></div>
     <LangText as="p" ja={q.explanationJa} id={q.explanationId} mode={mode} className={mode==='kanji'?'ja':''}/>
   </div>;
 }
 
-const CORRECT_LINES = ['Yeayy! ✦','Perfect! ✿','完璧！','Sugoi! ♥','Betul banget! ✿'];
-const WRONG_LINES = ['Zannen... ⊘','Hampir! ✚','Coba lagi ya~','惜しい！','Yuk cek lagi ✦️'];
+const CORRECT_LINES = ['Benar!','Tepat.','完璧！','Sugoi!','Betul.'];
+const WRONG_LINES = ['Zannen...','Belum tepat.','Hampir.','惜しい！','Cek pembahasannya.'];
 
 function AnswerPopup({correct,onClose}){
   const line = useMemo(()=> correct
@@ -614,7 +614,7 @@ function Quiz(){
     // nav dengan XP fallback palsu sementara attempt cuma nyangkut di pending localStorage
     // tanpa feedback = success screen bohong + data hilang diam-diam. attemptId stabil
     // (useState) jadi retry aman idempoten di server.
-    if(!result?.ok){ setSubmitErr(result?.error==='not_signed_in'?'Sesi kamu habis — masuk lagi dulu biar nilainya tersimpan.':'Gagal menyimpan nilai — cek koneksi lalu coba lagi.'); return; }
+    if(!result?.ok){ setSubmitErr(result?.error==='not_signed_in'?'Sesi kamu habis. Masuk lagi dulu supaya nilainya tersimpan.':'Nilai gagal disimpan. Cek koneksi, lalu coba lagi.'); return; }
     const xpDelta = result?.data?.xpDelta ?? (correctCount*10+30);
     const isPreview = Boolean(result?.data?.isPreview);
     nav(`/section/${s.id}/level/${l.id}/result`,{state:{score:correctCount,total:totalCount,xpDelta,isPreview,newAchievements:result?.data?.newAchievements||[],newCharacters:result?.data?.newCharacters||[]}});
@@ -635,14 +635,14 @@ function Quiz(){
     }
   };
 
-  const nextLabel = saving ? 'Menyimpan…' : !isLastInRound ? 'Lanjut' : (wrongThisRound.length>0 ? 'Ulangi soal yang salah ↻' : 'Selesai');
+  const nextLabel = saving ? 'Menyimpan…' : !isLastInRound ? 'Lanjut' : (wrongThisRound.length>0 ? 'Ulangi yang salah' : 'Selesai');
 
   return <main className="page quizPage">
     {termSheetEl}
     {popup!==null && <AnswerPopup correct={popup} onClose={()=>setPopup(null)}/>}
-    <div className="quizTop"><Link to={`/section/${s.id}/level/${l.id}`} className="back">‹ Exit</Link><span>{phase==='retry'?'RETRY · ':''}{qi+1} / {roundQuestions.length}</span></div>
+    <div className="quizTop"><Link to={`/section/${s.id}/level/${l.id}`} className="back">‹ Keluar</Link><span>{phase==='retry'?'ULANG · ':''}{qi+1} / {roundQuestions.length}</span></div>
     <div className="quizProgress"><i style={{width:`${(qi+1)/roundQuestions.length*100}%`}}/></div>
-    {phase==='retry' && <div className="retryBanner"><RotateCcw/><div><b>Yuk ulangi soal yang belum tepat!</b><span>Ronde retry #{retryRound} · {roundQuestions.length} soal tersisa</span></div><div className="retryDots">{roundQuestions.map((rq,idx)=><i key={rq.id+idx} className={idx<qi?'done':''}/>)}</div></div>}
+    {phase==='retry' && <div className="retryBanner"><RotateCcw/><div><b>Ulangi soal yang tadi salah</b><span>Putaran ulang ke-{retryRound} · sisa {roundQuestions.length} soal</span></div><div className="retryDots">{roundQuestions.map((rq,idx)=><i key={rq.id+idx} className={idx<qi?'done':''}/>)}</div></div>}
     <QuestionFlipCard q={q} mode={quizMode} setMode={setQuizMode} glossary={gloss} onTerm={openTerm} key={`qc-${q.id}-${phase}-${qi}`}/>
     {available&&<button className="listen tap" type="button" onClick={()=>play(toKana(q.questionJa))}><Volume2 size={17}/> {speaking?'止める · Berhenti':'聞く · Dengarkan soal'}</button>}
     <div className="choices">{q.choices.map((c,i)=><ChoiceCard key={`${q.id}-${i}-${phase}-${qi}`} choice={c} choiceId={q.choiceIds?.[i]||''} index={i} selected={selected} correctIndex={q.correctIndex} onAnswer={answer} mode={quizMode} setMode={setQuizMode} glossary={gloss} onTerm={openTerm}/>)}</div>
@@ -674,8 +674,8 @@ function Practice(){
     {popup!==null && <AnswerPopup correct={popup} onClose={()=>setPopup(null)}/>}
     <div className="practiceHero">
       <CharArt variant="practice" size="sm"/>
-      <span className="quizModeBadge"><Shuffle size={12}/> Practice · unlimited</span>
-      <p className="muted">Soal acak dari semua section — {answered} dijawab, {correct} benar. XP tidak resmi & tidak memengaruhi unlock.</p>
+      <span className="quizModeBadge"><Shuffle size={12}/> Latihan acak</span>
+      <p className="muted">Soal acak dari semua bab. {answered} dijawab, {correct} benar. Tidak menambah XP dan tidak membuka level.</p>
     </div>
     <div className="quizTop"><span>{q.sectionTitleId} · {q.levelTitleId}</span></div>
     <QuestionFlipCard q={q} mode={quizMode} setMode={setQuizMode} key={`pq-${q.id}`}/>
@@ -703,15 +703,15 @@ function Result(){
   return <main className="page result">
     {isPerfect && !isPreview && <Confetti/>}
     <CharArt variant={isPerfect?'perfect':'good'} size="lg"/>
-    <p className="eyebrow">{isPreview?'PREVIEW ATTEMPT':'LEVEL COMPLETE ✦'}</p>
+    <p className="eyebrow">{isPreview?'PERCOBAAN':'LEVEL SELESAI'}</p>
     <h1>{state?.score||0} / {state?.total||5}</h1>
-    <p className="muted">{isPreview?'Latihan preview — belum resmi completed sampai prasyarat sebelumnya selesai.':(isPerfect?'完璧！Perfect!':'Bagus, terus latihan sedikit lagi.')}</p>
+    <p className="muted">{isPreview?'Ini masih percobaan. Level baru dihitung selesai setelah level atau bab sebelumnya beres.':(isPerfect?'完璧！Semua benar.':'Lumayan. Ulangi sekali lagi biar makin nempel.')}</p>
     <div className="resultStats"><b>+{xp} XP</b><span>Materi: {l?.titleId}</span></div>
     <div className="flowButtons"><Link className="primary big tap" to={Number(levelId)<s.levelCount?`/section/${s.id}/level/${Number(levelId)+1}`:`/section/${s.id}/recap`}>Level berikutnya <ChevronRight/></Link><Link className="secondary big tap" to={`/section/${s.id}/level/${levelId}/quiz`}><RotateCcw/> Ulangi</Link></div>
   </main>;
 }
 
-function Recap(){const {sectionId}=useParams(),s=getSection(sectionId);if(!s)return <Navigate to="/belajar"/>;return <main className="page result"><div className="sectionHero" style={{['--accent']:s.accent}}><span className="sectionHeroIcon"><Icon name={s.iconName} size={44} fill="var(--accent)" tint="var(--card)"/></span><div><small>RECAP</small><h1>{s.titleJa}</h1><p>Section review · {s.titleId}</p></div></div><CharArt variant="recap" size="md"/><h2>Siap diuji?</h2><p className="muted">Soal campuran dari semua level di section ini.</p><Link className="primary big tap" to={`/section/${s.id}/level/1/quiz`}>Mulai recap <Star/></Link></main>;}
+function Recap(){const {sectionId}=useParams(),s=getSection(sectionId);if(!s)return <Navigate to="/belajar"/>;return <main className="page result"><div className="sectionHero" style={{['--accent']:s.accent}}><span className="sectionHeroIcon"><Icon name={s.iconName} size={44} fill="var(--accent)" tint="var(--card)"/></span><div><small>ULANG BAB</small><h1>{s.titleJa}</h1><p>{s.titleId}</p></div></div><CharArt variant="recap" size="md"/><h2>Siap mengulang?</h2><p className="muted">Mulai lagi dari kuis level 1, lalu lanjut level demi level.</p><Link className="primary big tap" to={`/section/${s.id}/level/1/quiz`}>Mulai dari level 1 <Star/></Link></main>;}
 
 function Glossary(){return <GlossaryPage/>;}
 
@@ -728,27 +728,27 @@ function Profile(){
   return <main className="page profile">
     <div className="profileCard">
       {isAuthenticated ? <Avatar characterId={user?.characterId} frame={user?.avatarFrame} size={84}/> : <CharArt variant="profile" size="md"/>}
-      <h1>{isAuthenticated ? `Halo, ${user?.displayName || user?.name || user?.email}` : "Kenshi's care journey"}</h1>
+      <h1>{isAuthenticated ? `Halo, ${user?.displayName || user?.name || user?.email}` : 'Kenshi Kaigo'}</h1>
       {isAuthenticated && user?.handle && <span className="handleChip">@{user.handle}</span>}
-      <p className="muted">{isAuthenticated ? 'Progress kamu tersimpan otomatis di akun.' : 'Login biar progress kamu tersimpan permanen.'}</p>
+      <p className="muted">{isAuthenticated ? 'Progres kamu otomatis tersimpan di akun.' : 'Masuk supaya progres kamu tersimpan.'}</p>
       <div className="stats">
-        <div><b>{totalXp}</b><small>total XP</small></div>
-        <div><b>{streakCurrent}</b><small>day streak</small></div>
-        <div><b>{completedCount}</b><small>levels</small></div>
+        <div><b>{totalXp}</b><small>XP</small></div>
+        <div><b>{streakCurrent}</b><small>hari beruntun</small></div>
+        <div><b>{completedCount}</b><small>level</small></div>
       </div>
     </div>
     <div className="socialLinks">
       <Link className="tap" to="/friends"><Users size={21}/> Teman</Link>
       <Link className="tap" to="/leaderboard"><Trophy size={21}/> Peringkat</Link>
-      <Link className="tap" to="/achievements"><Medal size={21}/> Achievement</Link>
+      <Link className="tap" to="/achievements"><Medal size={21}/> Pencapaian</Link>
     </div>
     {isAuthenticated ? <>
       <ProfileEditor/>
-      <div className="tip" style={{marginTop:16}}><Star fill="var(--gold-deep)"/> <span><b>Pelan saja</b><br/>Tidak harus sempurna. Yang penting jalan terus.</span></div>
-      <button className="secondary big tap" style={{marginTop:16}} onClick={doLogout}>Logout</button>
+      <div className="tip" style={{marginTop:16}}><Star fill="var(--gold-deep)"/> <span><b>Pelan-pelan saja</b><br/>Tidak harus sempurna, yang penting rutin.</span></div>
+      <button className="secondary big tap" style={{marginTop:16}} onClick={doLogout}>Keluar</button>
     </> : <>
-      <div className="tip"><Star fill="var(--gold-deep)"/> <span><b>Pelan saja</b><br/>Tidak harus sempurna. Yang penting jalan terus.</span></div>
-      <Link className="primary big tap" style={{marginTop:16}} to="/login">Login dengan email</Link>
+      <div className="tip"><Star fill="var(--gold-deep)"/> <span><b>Pelan-pelan saja</b><br/>Tidak harus sempurna, yang penting rutin.</span></div>
+      <Link className="primary big tap" style={{marginTop:16}} to="/login">Masuk dengan email</Link>
     </>}
   </main>;
 }
@@ -824,7 +824,7 @@ function Landing(){
       <li>Gratis</li>
     </ul>
     <Link className="primary big tap" to="/login">Masuk dengan email</Link>
-    <p className="landingNote">Tanpa password — kami kirim tautan sekali pakai ke email kamu.</p>
+    <p className="landingNote">Tidak pakai password. Kami kirim tautan masuk ke email kamu.</p>
   </div></main>;
 }
 

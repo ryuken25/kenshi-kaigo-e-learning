@@ -83,11 +83,10 @@ probe; it throws `tamper anchor tidak ditemukan` rather than silently passing.
 ### Database and generator scripts
 
 All DB scripts read `DATABASE_URL` from the ambient environment and hit the live database
-directly — there is no dotenv loader, so export it first. **Since 2026-08-28 that database is
-Supabase in Singapore** (`kenshi-kaigo-sg`, `ap-southeast-1`), not Neon — see README "Pindah ke
-Supabase". `.env.supabase.local` (gitignored) points at it. There are **two** rollback layers,
-both deliberately left running and untouched: Supabase Sydney (`.env.rollback-supabase-syd.local`)
-and Neon (`.env.rollback-neon.local`). Use those files, not `.env.neon.local`.
+directly, there is no dotenv loader, so export it first. **Since 2026-11-28 that database is
+Neon again**: project `soft-lab-69366258` (Singapore), database `kaigo` (not `neondb`, which
+holds the stale August copy). Supabase `kenshi-kaigo-sg` is left intact as the rollback; see
+README "Balik ke Neon".
 
 ```bash
 node scripts/run-migration.mjs scripts/001_init.sql   # apply a migration (README: use DATABASE_URL_UNPOOLED)
@@ -124,12 +123,11 @@ routes rewritten to `index.html` (`vercel.json`; Vercel matches `api/` before th
 nothing — run `npx vercel deploy --prod --yes --token "$VERCEL_TOKEN"`. See README.md.
 Persistence is Postgres. **`api/_db.mjs` picks the driver from the host in `DATABASE_URL`**:
 `*.neon.tech` → `@neondatabase/serverless` (HTTP), anything else → `postgres` (postgres.js, TCP).
-Production runs the **postgres.js** branch now: Supabase's transaction pooler on
-`aws-0-ap-southeast-1.pooler.supabase.com:6543` (project `kenshi-kaigo-sg`, Singapore), which
-is why `prepare:false` in that file is load-bearing and must not be turned back on.
-`vercel.json` pins functions to `sin1` so they sit **in the same region as the database** — the
-default `iad1` put every query half a world away and cost ~420ms each, ~1.26s on a three-query
-`GET /api/final`. If either region ever moves, move both; see README "Region dan latensi".
+Production runs the **Neon HTTP** branch (host `*-pooler.c-3.ap-southeast-1.aws.neon.tech`,
+database `kaigo`). The postgres.js branch stays for the Supabase rollback, which is why
+`prepare:false` in that file must not be turned back on.
+`vercel.json` pins functions to `sin1` so they sit **in the same region as the database**,
+both Singapore. If either region ever moves, move both; see README "Region dan latensi".
 The call surface is identical either way (tagged template + `.query(text, params)`, both returning
 plain arrays), so no other call site knows which driver is live. `DB_DRIVER=postgres|neon`
 overrides the host check — needed because Neon's unpooled host is still `*.neon.tech`, so the
@@ -397,6 +395,10 @@ verified in agreement across all 61,836 progression states.
 Code is written in an extremely dense style: single-line components, chained ternaries in JSX,
 minimal whitespace, near-zero destructuring. `main.jsx` holds ~20 components in ~640 lines. Match
 it — do not reformat existing lines while editing nearby code, as it destroys the diff.
+
+User-facing copy (UI and the Indonesian side of content) has **no em dashes** and avoids
+stiff, generic "AI" phrasing: write short, casual Indonesian ("kamu", "kuis", "bab", "pencapaian").
+The owner asked for this explicitly on 2026-11-28.
 
 Comments and all user-facing copy are Indonesian; identifiers are English; content is Japanese. UI
 is mobile-first and kawaii. CSS is six hand-maintained plain files (`styles.css`, `routing.css`,

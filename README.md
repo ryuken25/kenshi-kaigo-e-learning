@@ -256,7 +256,40 @@ casually.
 
 ---
 
-## Pindah ke Supabase — SUDAH DILAKUKAN (2026-08-28)
+## Balik ke Neon (2026-11-28)
+
+Produksi sekarang jalan lagi di **Neon**: project `kenshi-kaigo-e-learning`
+(`soft-lab-69366258`, region `aws-ap-southeast-1`, Singapura, PG 18), database
+**`kaigo`** di branch `main`. Database `neondb` di branch yang sama adalah salinan lama
+dari cutover pertama (Agustus) dan sengaja tidak disentuh.
+
+Alasan pindah: Supabase gratis mem-pause project yang sepi (sudah kejadian 2026-09-16,
+login mati). Neon gratis tidak mem-pause project; compute-nya tidur saat sepi dan bangun
+sendiri di query berikutnya (beberapa ratus milidetik di request pertama).
+
+Yang dilakukan:
+
+1. Migrasi `001`–`008` diterapkan ke database `kaigo`, plus bagian `ENABLE ROW LEVEL
+   SECURITY` dari `009` (bagian `REVOKE ... FROM anon/authenticated` khusus Supabase dan
+   role itu tidak ada di Neon).
+2. Skema dibandingkan dengan Supabase SG: kolom 126=126, constraint 49=49 (tanpa
+   `contype='n'`), index 38=38, RLS 14=14, trigger 3=3. Satu-satunya beda: fungsi
+   `pgcrypto` di Neon tinggal di schema `public`, di Supabase di schema `extensions`.
+3. Data disalin per tabel lewat Supabase Management API (`json_agg` per tabel), lalu
+   dipulihkan dengan `scripts/restore-db.mjs`. Isi tabel `achievements` ditimpa dari dump
+   karena seed di `007` lebih tua dari isi produksi (ikon sudah diganti). Lalu dicek:
+   `md5(string_agg(row::text))` per tabel identik untuk ke-14 tabel, dan
+   `verify-consistency.mjs` mencetak `[]`.
+4. `DATABASE_URL` di Vercel diganti ke URL pooled Neon (`-pooler`), lalu redeploy.
+   `api/_db.mjs` otomatis memakai driver Neon HTTP karena host-nya `*.neon.tech`.
+
+Jalan mundur: Supabase `kenshi-kaigo-sg` dibiarkan utuh. Kembalikan `DATABASE_URL` ke
+URL pooler Supabase lalu redeploy. Ingat, project Supabase yang sepi bisa ter-pause dan
+harus di-restore dulu.
+
+`api/cron/keepalive` masih jalan harian. Di Neon tidak wajib, tapi juga tidak merugikan.
+
+## Pindah ke Supabase (2026-08-28, sudah dibalik ke Neon)
 
 Produksi jalan di **Supabase**: project `kenshi-kaigo-sg`, region `ap-southeast-1`
 (Singapura), PostgreSQL 17.6, transaction pooler

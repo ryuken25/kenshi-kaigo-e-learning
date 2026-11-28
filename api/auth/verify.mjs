@@ -5,7 +5,7 @@ import { hash, cookieHeader } from '../_auth.mjs';
 export default async function handler(req, res) {
   try {
     const token = String(req.query?.token || '');
-    if (!token) return res.status(400).send('Missing sign-in token');
+    if (!token) return res.status(400).send('Tautan masuk tidak lengkap.');
 
     const sql = db();
     // Single-use atomik: satu UPDATE ... RETURNING menandai token terpakai SEKALIGUS
@@ -16,7 +16,7 @@ export default async function handler(req, res) {
       WHERE token_hash = ${hash(token)} AND used_at IS NULL AND expires_at > now()
       RETURNING email
     `;
-    if (!rows[0]) return res.status(400).send('This sign-in link is invalid or expired. Request a new one.');
+    if (!rows[0]) return res.status(400).send('Tautan ini sudah kedaluwarsa atau sudah pernah dipakai. Minta tautan baru di halaman masuk.');
 
     const email = rows[0].email;
     const users = await sql`
@@ -49,9 +49,9 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Set-Cookie', cookieHeader('kaigo_session', session, 60 * 60 * 24 * 30));
     res.setHeader('Location', process.env.APP_URL ? `${process.env.APP_URL}${next}` : next);
-    return res.status(302).send('Signed in. Redirecting…');
+    return res.status(302).send('Berhasil masuk. Mengalihkan…');
   } catch (e) {
     console.error(e);
-    return res.status(500).send('Auth service unavailable');
+    return res.status(500).send('Layanan masuk sedang bermasalah. Coba lagi sebentar lagi.');
   }
 }

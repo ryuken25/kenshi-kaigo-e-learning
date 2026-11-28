@@ -61,12 +61,12 @@ export function applyCharTheme(id){
   applyChar(id);
 }
 export const CHARACTERS={
-  momo:   {name:'Momo',   species:'Kucing putih',  desc:'Hangat & telaten',    btnText:'#3a2a33'},
-  sora:   {name:'Yuki',   species:'Anjing awan',   desc:'Tenang & penyabar',   btnText:'#ffffff'},
-  kurumi: {name:'Luna',   species:'Kelinci malam', desc:'Jenaka & penuh akal', btnText:'#ffffff'},
-  kinako: {name:'Momo',   species:'Kucing putih',  desc:'Hangat & telaten',    btnText:'#3a2a33'},
-  nagi:   {name:'Yuki',   species:'Anjing awan',   desc:'Tenang & penyabar',   btnText:'#ffffff'},
-  beni:   {name:'Luna',   species:'Kelinci malam', desc:'Jenaka & penuh akal', btnText:'#ffffff'},
+  momo:   {name:'Momo',   species:'Kucing putih',  desc:'Hangat dan telaten',    btnText:'#3a2a33'},
+  sora:   {name:'Yuki',   species:'Anjing awan',   desc:'Tenang dan sabar',   btnText:'#ffffff'},
+  kurumi: {name:'Luna',   species:'Kelinci malam', desc:'Jahil tapi cerdik', btnText:'#ffffff'},
+  kinako: {name:'Momo',   species:'Kucing putih',  desc:'Hangat dan telaten',    btnText:'#3a2a33'},
+  nagi:   {name:'Yuki',   species:'Anjing awan',   desc:'Tenang dan sabar',   btnText:'#ffffff'},
+  beni:   {name:'Luna',   species:'Kelinci malam', desc:'Jahil tapi cerdik', btnText:'#ffffff'},
 };
 // Pasangan awal onboarding (doc 49): perempuan → Momo+Kurumi, laki-laki →
 // Momo+Sora, lainnya → ketiganya, tidak isi → Momo saja.
@@ -143,9 +143,9 @@ export function useCharExpr(expr='idle'){
    migrasi 007), cuma nama & paletnya. matcha/yozora tidak ditawarkan lagi tapi akun
    lama yang memakainya tetap dapat palet yang benar lewat THEME_SKIN. */
 export const THEMES = [
-  {key:'kitty',  name:'Momo', ja:'もも',   desc:'Merah muda — hangat & ceria'},
-  {key:'sora',   name:'Yuki', ja:'ゆき',   desc:'Biru langit — tenang & sejuk'},
-  {key:'yozora', name:'Luna', ja:'るな',   desc:'Ungu malam — teduh untuk belajar'},
+  {key:'kitty',  name:'Momo', ja:'もも',   desc:'Merah muda, hangat dan ceria'},
+  {key:'sora',   name:'Yuki', ja:'ゆき',   desc:'Biru langit, tenang dan sejuk'},
+  {key:'yozora', name:'Luna', ja:'るな',   desc:'Ungu malam, teduh di mata'},
 ];
 export const THEME_SKIN={kitty:'momo',sakura:'momo',sora:'yuki',matcha:'luna',yozora:'luna'};
 export const themeSkinOf=(k)=>THEME_SKIN[k]||'momo';
@@ -161,7 +161,7 @@ export const GENDERS = [
   // DB (CHECK 007 mengizinkannya) dan THEME_SKIN tetap memetakannya ke palet luna,
   // jadi akun lama yang terlanjur memakainya tidak terganggu sama sekali.
   {value:'other',       label:'Lainnya',      emoji:'❃', theme:'yozora'},
-  {value:'prefer_not',  label:'Rahasia dong', emoji:'◌', theme:'kitty'},
+  {value:'prefer_not',  label:'Tidak mau sebut', emoji:'◌', theme:'kitty'},
 ];
 
 /* Avatar = karakter aktif (doc 49: karakter menentukan tampilan). Key lama
@@ -190,8 +190,8 @@ export function ToastProvider({children}){
     {children}
     <div className="achToastLayer" aria-live="polite">
       {items.map(a=>a._kind==='char'
-        ? <div className="achToast charToast" key={a._k}><img className="achToastChar" src={charPath(a.id,'happy')} alt=""/><div className="achToastCopy"><small>KARAKTER BARU TERBUKA ✿</small><b>{CHARACTERS[a.id]?.name||a.id} sekarang bisa dipakai!</b><p>{CHARACTERS[a.id]?.desc||''}</p></div></div>
-        : <div className="achToast" key={a._k}><span className="achToastIcon">{a.icon}</span><div className="achToastCopy"><small>ACHIEVEMENT TERBUKA ✦</small><b>{a.nameId}</b><p>{a.descId}</p></div></div>)}
+        ? <div className="achToast charToast" key={a._k}><img className="achToastChar" src={charPath(a.id,'happy')} alt=""/><div className="achToastCopy"><small>KARAKTER BARU</small><b>{CHARACTERS[a.id]?.name||a.id} sekarang bisa dipakai!</b><p>{CHARACTERS[a.id]?.desc||''}</p></div></div>
+        : <div className="achToast" key={a._k}><span className="achToastIcon">{a.icon}</span><div className="achToastCopy"><small>PENCAPAIAN BARU</small><b>{a.nameId}</b><p>{a.descId}</p></div></div>)}
     </div>
   </ToastCtx.Provider>;
 }

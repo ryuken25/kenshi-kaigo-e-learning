@@ -229,7 +229,7 @@ export default async function handler(req, res) {
           unlocked: { nextLevel: null, nextSection: null },
           isNewCompletion: false,
           isPreview: true,
-          message: 'Level/section ini belum resmi terbuka — attempt kamu dicatat sebagai latihan preview, bukan completion resmi.',
+          message: 'Level atau bab ini belum terbuka resmi, jadi percobaan kamu dicatat sebagai latihan.',
         };
         await sql`INSERT INTO level_attempts(attempt_id, user_id, section_id, level_id, response, is_preview) VALUES (${attemptId}, ${user.id}, ${sectionId}, ${levelId}, ${JSON.stringify(responseBody)}, true)`;
         return res.status(200).json(responseBody);

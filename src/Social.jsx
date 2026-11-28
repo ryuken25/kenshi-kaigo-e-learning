@@ -49,7 +49,7 @@ export function OnboardingWizard({onDone}){
     // memang tanggung jawab client, lihat komentar gender di api/profile.mjs.
     const r = await patchProfile({gender,characterId:charId,theme:charThemeOf(charId),onboardedStep:'handle'});
     setSaving(false);
-    if(!r.ok) return setError(r.data?.message || 'Gagal menyimpan — coba lagi.');
+    if(!r.ok) return setError(r.data?.message || 'Gagal menyimpan. Coba lagi.');
     toast(r.data.newAchievements);
     await refresh();
   };
@@ -81,20 +81,20 @@ export function OnboardingWizard({onDone}){
 
   if(step==='handle') return <main className="page onboarding">
     <p className="obStep">Langkah 2 dari 2</p>
-    <h1>Buat handle-mu ▧️</h1>
-    <p className="muted">ID unik ini dipakai teman untuk mencari & menambah kamu. Huruf kecil saja, 4-14 karakter. Bisa diganti tiap 7 hari.</p>
+    <h1>Bikin handle</h1>
+    <p className="muted">Teman bisa mencari kamu lewat handle ini. Pakai huruf kecil, angka, atau garis bawah, 4 sampai 14 karakter. Bisa diganti seminggu sekali.</p>
     <form className="handleForm" onSubmit={e=>{e.preventDefault();submitHandle();}}>
       <label>Handle<input value={handle} onChange={e=>setHandle(e.target.value.toLowerCase())} placeholder="cth: kenshi_satu" maxLength={14} autoFocus/></label>
       {error && <small className="obError">{error}</small>}
-      <button className="primary big tap" disabled={saving}>{saving?'Menyimpan…':'Simpan & mulai'} <ChevronRight/></button>
+      <button className="primary big tap" disabled={saving}>{saving?'Menyimpan…':'Simpan dan mulai'} <ChevronRight/></button>
     </form>
-    <button className="obSkip" onClick={skipHandle} disabled={saving}>Lewati dulu — atur nanti di profil</button>
+    <button className="obSkip" onClick={skipHandle} disabled={saving}>Nanti saja, atur di profil</button>
   </main>;
 
   return <main className="page onboarding">
     <p className="obStep">Langkah 1 dari 2</p>
-    <h1>Kenalan dulu yuk ☞</h1>
-    <p className="muted">Pilih teman belajarmu — karakter menentukan warna tema aplikasimu.</p>
+    <h1>Kenalan dulu</h1>
+    <p className="muted">Pilih karakter yang menemani kamu belajar. Warna aplikasi ikut karakter yang kamu pilih.</p>
     <div className="obChoices">
       {GENDERS.map(g=><button key={g.value} type="button" className={`obChoice tap ${gender===g.value?'on':''}`} onClick={()=>pickGender(g)}><span>{g.emoji}</span>{g.label}</button>)}
     </div>
@@ -170,8 +170,8 @@ export function ProfileEditor(){
     <p className="cooldownNote">Karakter dan tampilan gelap diatur di halaman <Link to="/tema">Tema</Link>.</p>
     <div><p className="muted" style={{margin:'4px 0 8px'}}>Visibilitas di papan peringkat global</p>
       <div className="visibilityToggle">
-        <button className={p.visibility==='public'?'on':''} onClick={()=>p.visibility!=='public'&&save({visibility:'public'},'Visibilitas')}>◉ Publik</button>
-        <button className={p.visibility==='private'?'on':''} onClick={()=>p.visibility!=='private'&&save({visibility:'private'},'Visibilitas')}>▬ Privat</button>
+        <button className={p.visibility==='public'?'on':''} onClick={()=>p.visibility!=='public'&&save({visibility:'public'},'Visibilitas')}>Publik</button>
+        <button className={p.visibility==='private'?'on':''} onClick={()=>p.visibility!=='private'&&save({visibility:'private'},'Visibilitas')}>Privat</button>
       </div>
     </div>
     {msg && <p className="cooldownNote" style={{color:msg.includes('✓')?'var(--ok)':'var(--bad)',fontWeight:600}}>{msg}</p>}
@@ -206,7 +206,7 @@ export function ThemePage(){
   };
   return <main className="page themePage">
     <h1 className="pageTitle">Tema</h1>
-    <p className="muted">Pilih teman belajarmu. Warna seluruh aplikasi — tombol, kartu, ikon bab — mengikuti karakter yang kamu pakai.</p>
+    <p className="muted">Pilih karakter yang menemani kamu. Warna tombol, kartu, dan ikon bab ikut karakter ini.</p>
     <div className="themeCharGrid">{PICKABLE_CHARS.map(id=>{
       const unlocked = terbuka.includes(id), soon = COMING_SOON.includes(id);
       return <button key={id} type="button" disabled={!unlocked||busy} aria-pressed={aktif===id}
@@ -225,7 +225,7 @@ export function ThemePage(){
       <span className="darkRowLabel">Mode gelap</span>
       <span className="darkSwitch" aria-hidden="true"><i/></span>
     </button>
-    <p className="cooldownNote">Mode gelap tersimpan di perangkat ini saja — ponsel bisa gelap tanpa mengubah tampilan di laptop. Pilihan karakter tersimpan di akun, jadi ikut ke perangkat mana pun.</p>
+    <p className="cooldownNote">Mode gelap cuma berlaku di perangkat ini, jadi HP bisa gelap sementara laptop tetap terang. Karakter tersimpan di akun dan ikut ke semua perangkat.</p>
   </main>;
 }
 
@@ -246,7 +246,7 @@ export function FriendsPage(){
     }catch{}
   };
   useEffect(()=>{load()},[]);
-  if(status!=='authenticated') return <main className="page"><div className="emptyState"><span>▬</span>Login dulu untuk memakai fitur teman.<br/><a className="primary tap" style={{display:'inline-flex',marginTop:12}} href="/login">Masuk</a></div></main>;
+  if(status!=='authenticated') return <main className="page"><div className="emptyState"><span>▬</span>Masuk dulu untuk pakai fitur teman.<br/><a className="primary tap" style={{display:'inline-flex',marginTop:12}} href="/login">Masuk</a></div></main>;
 
   const act = async (action,handle,after)=>{
     setBusy(true);
@@ -301,7 +301,7 @@ export function FriendsPage(){
       <button className={tab==='outgoing'?'on':''} onClick={()=>setTab('outgoing')}>Keluar ({data.outgoing.length})</button>
     </div>
     {list.length===0
-      ? <div className="emptyState"><span>{tab==='friends'?'✿':'✉'}</span>{tab==='friends'?'Belum ada teman. Cari seseorang lewat handle di kotak atas!':tab==='incoming'?'Belum ada permintaan masuk.':'Belum ada permintaan keluar.'}</div>
+      ? <div className="emptyState"><span>{tab==='friends'?'✿':'✉'}</span>{tab==='friends'?'Belum ada teman. Cari lewat handle di kotak atas.':tab==='incoming'?'Belum ada permintaan masuk.':'Belum ada permintaan keluar.'}</div>
       : list.map(u=><div className="friendRow" key={u.handle}>
           <Avatar characterId={u.characterId} frame={u.avatarFrame} size={44}/>
           <div className="friendInfo"><b>{u.displayName}</b><small>@{u.handle} · {u.totalXp} XP · streak {u.streak}</small></div>
@@ -334,18 +334,18 @@ export function LeaderboardPage(){
     return ()=>{live=false};
   },[tab]);
 
-  if(status!=='authenticated') return <main className="page"><div className="emptyState"><span>▬</span>Login dulu untuk melihat papan peringkat.<br/><a className="primary tap" style={{display:'inline-flex',marginTop:12}} href="/login">Masuk</a></div></main>;
+  if(status!=='authenticated') return <main className="page"><div className="emptyState"><span>▬</span>Masuk dulu untuk melihat papan peringkat.<br/><a className="primary tap" style={{display:'inline-flex',marginTop:12}} href="/login">Masuk</a></div></main>;
 
   return <main className="page">
     <h1 className="pageTitle">Papan Peringkat <span>· XP minggu ini</span></h1>
     <div className="lbTabs">
       <button className={tab==='friends'?'on':''} onClick={()=>{setTab('friends');setData(null)}}><Users size={13} style={{display:'inline',verticalAlign:'-2px'}}/> Teman</button>
-      <button className={tab==='global'?'on':''} onClick={()=>{setTab('global');setData(null)}}><Trophy size={13} style={{display:'inline',verticalAlign:'-2px'}}/> Global Top 100</button>
+      <button className={tab==='global'?'on':''} onClick={()=>{setTab('global');setData(null)}}><Trophy size={13} style={{display:'inline',verticalAlign:'-2px'}}/> 100 Teratas</button>
     </div>
-    <div className="lbMeta"><span>{tab==='friends'?'Lingkaran temanmu + kamu':'Hanya profil publik · top 100'}</span><span>Reset tiap Senin 00.00 (Jepang) ◴</span></div>
+    <div className="lbMeta"><span>{tab==='friends'?'Kamu dan teman-temanmu':'Profil publik, 100 teratas'}</span><span>Direset tiap Senin 00.00 waktu Jepang</span></div>
     {!data ? <div className="emptyState"><span>✦</span>Memuat papan…</div> : <>
       {data.rows.length===0
-        ? <div className="emptyState"><span>{tab==='friends'?'✿':'⚑'}</span>{tab==='friends'?'Belum ada yang tampil. Tambah teman dulu!':'Belum ada XP mingguan dari profil publik.'}</div>
+        ? <div className="emptyState"><span>{tab==='friends'?'✿':'⚑'}</span>{tab==='friends'?'Masih kosong. Tambah teman dulu.':'Belum ada XP mingguan dari profil publik.'}</div>
         : data.rows.map(r=><div className={`lbRow ${r.isMe?'isMe':''} ${r.rank===1?'top1':''}`} key={r.handle}>
             <span className="lbRank">{r.rank===1?'★':r.rank}</span>
             <Avatar characterId={r.characterId} frame={r.avatarFrame} size={40}/>
@@ -355,10 +355,10 @@ export function LeaderboardPage(){
       {tab==='global' && data.me && <div className="lbMe">
         <Avatar characterId={user?.characterId} frame={user?.avatarFrame} size={40}/>
         <div><b>{data.me.rank===null?'Belum masuk papan minggu ini':`Posisimu: #${data.me.rank}`}{data.me.delta!==null && data.me.delta!==0 && <span className={`lbDelta ${data.me.delta>0?'up':'down'}`}> {data.me.delta>0?'▲':'▼'}{Math.abs(data.me.delta)}</span>}</b>
-        <small>{data.me.weeklyXp} XP minggu ini{!data.me.inTop?' · di luar top 100, terus kejar!':''}{data.me.handle===null?'':' · @'+data.me.handle}</small></div>
+        <small>{data.me.weeklyXp} XP minggu ini{!data.me.inTop?' · belum masuk 100 besar':''}{data.me.handle===null?'':' · @'+data.me.handle}</small></div>
         <Medal size={18} style={{color:'var(--gold-deep)',marginLeft:'auto'}}/>
       </div>}
-      {tab==='global' && data.me===null && <p className="cooldownNote">Set handle & pilih visibilitas "Publik" di profil untuk ikut papan global.</p>}
+      {tab==='global' && data.me===null && <p className="cooldownNote">Supaya masuk papan global, isi handle dan pilih "Publik" di profil.</p>}
     </>}
   </main>;
 }
@@ -377,16 +377,16 @@ export function AchievementsPage(){
     })();
   },[]);
 
-  if(status!=='authenticated') return <main className="page"><div className="emptyState"><span>▬</span>Login dulu untuk mengumpulkan achievement.<br/><a className="primary tap" style={{display:'inline-flex',marginTop:12}} href="/login">Masuk</a></div></main>;
+  if(status!=='authenticated') return <main className="page"><div className="emptyState"><span>▬</span>Masuk dulu untuk mengumpulkan pencapaian.<br/><a className="primary tap" style={{display:'inline-flex',marginTop:12}} href="/login">Masuk</a></div></main>;
   if(!data) return <main className="page"><div className="emptyState"><span>✦</span>Memuat…</div></main>;
 
   const groups = Object.entries(CATEGORY_META).map(([cat,meta])=>({cat,meta,items:data.achievements.filter(a=>a.category===cat)})).filter(g=>g.items.length);
 
   return <main className="page">
-    <h1 className="pageTitle">Achievement <span>· {data.unlockedCount}/{data.achievements.length}</span></h1>
+    <h1 className="pageTitle">Pencapaian <span>· {data.unlockedCount}/{data.achievements.length}</span></h1>
     <div className="achHeader">
       <Avatar characterId={user?.characterId} frame={data.currentFrame} size={76}/>
-      <p className="achCount">{data.unlockedCount} terbuka <small>· bingkai: {FRAME_META[data.currentFrame]?.emoji||'—'} {FRAME_META[data.currentFrame]?.label||'Polos'}</small></p>
+      <p className="achCount">{data.unlockedCount} terbuka <small>· bingkai: {FRAME_META[data.currentFrame]?.emoji||''} {FRAME_META[data.currentFrame]?.label||'Polos'}</small></p>
       <div className="frameLadder">
         {data.frameTiers.map((t,i)=>{
           const on = data.unlockedCount >= t.min;
@@ -394,7 +394,7 @@ export function AchievementsPage(){
           return <span key={t.frame} className={on?'on':next?'next':''}>{FRAME_META[t.frame]?.emoji} {t.min} → {FRAME_META[t.frame]?.label}</span>;
         })}
       </div>
-      <p className="cooldownNote">Bingkai otomatis terpasang di avatar, papan peringkat & daftar teman.</p>
+      <p className="cooldownNote">Bingkai otomatis muncul di avatar, papan peringkat, dan daftar teman.</p>
     </div>
     {groups.map(g=><React.Fragment key={g.cat}>
       <h2 className="achCategory">{g.meta.emoji} {g.meta.label} <small>{g.items.filter(a=>a.unlocked).length}/{g.items.length}</small></h2>
@@ -406,6 +406,6 @@ export function AchievementsPage(){
         </div>)}
       </div>
     </React.Fragment>)}
-    <p className="cooldownNote" style={{margin:'18px 0 8px'}}><Sparkles size={11} style={{display:'inline',verticalAlign:'-1px'}}/> XP dari achievement akan dibayarkan di update berikutnya — badge-nya sudah aktif sekarang.</p>
+    <p className="cooldownNote" style={{margin:'18px 0 8px'}}><Sparkles size={11} style={{display:'inline',verticalAlign:'-1px'}}/> Untuk sekarang pencapaian belum menambah XP.</p>
   </main>;
 }

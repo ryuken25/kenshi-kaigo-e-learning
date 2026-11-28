@@ -1441,7 +1441,7 @@
       "romaji": "jikoyobou",
       "id": {
         "short": "pencegahan kecelakaan",
-        "long": "Mencegah jatuh, tersedak, luka bakar, dan kesalahan obat melalui penataan lingkungan dan observasi. Konsep penting: ヒヤリハット, yaitu kejadian nyaris celaka yang tidak menimbulkan cedera namun tetap wajib dicatat dan dibagikan ke tim, karena di situlah pola bahaya terlihat sebelum kecelakaan sungguhan terjadi. Menghilangkan semua risiko dengan melarang pengguna bergerak bukan jawaban yang benar — itu justru melanggar prinsip kemandirian."
+        "long": "Mencegah jatuh, tersedak, luka bakar, dan kesalahan obat melalui penataan lingkungan dan observasi. Konsep penting: ヒヤリハット, yaitu kejadian nyaris celaka yang tidak menimbulkan cedera namun tetap wajib dicatat dan dibagikan ke tim, karena di situlah pola bahaya terlihat sebelum kecelakaan sungguhan terjadi. Menghilangkan semua risiko dengan melarang pengguna bergerak bukan jawaban yang benar, itu justru melanggar prinsip kemandirian."
       },
       "type": "kango",
       "sections": [
@@ -1607,7 +1607,7 @@
       "romaji": "jokusouyobou",
       "id": {
         "short": "pencegahan luka baring",
-        "long": "Luka akibat tekanan terus-menerus pada jaringan di atas tonjolan tulang, paling sering di sakrum, tumit, dan trokanter. Pencegahan bertumpu pada mengurangi tekanan (ubah posisi berkala, kasur dekubitus), menjaga kulit tetap bersih dan kering, serta nutrisi dan cairan yang cukup. Tanda awal berupa kemerahan yang tidak hilang saat ditekan — pada tahap ini tindakan masih sangat efektif, jadi observasi kulit saat memandikan atau mengganti pakaian termasuk tugas inti."
+        "long": "Luka akibat tekanan terus-menerus pada jaringan di atas tonjolan tulang, paling sering di sakrum, tumit, dan trokanter. Pencegahan bertumpu pada mengurangi tekanan (ubah posisi berkala, kasur dekubitus), menjaga kulit tetap bersih dan kering, serta nutrisi dan cairan yang cukup. Tanda awal berupa kemerahan yang tidak hilang saat ditekan: pada tahap ini tindakan masih sangat efektif, jadi observasi kulit saat memandikan atau mengganti pakaian termasuk tugas inti."
       },
       "type": "kango",
       "sections": [
@@ -2043,7 +2043,7 @@
       "romaji": "keichougihou",
       "id": {
         "short": "teknik mendengarkan aktif",
-        "long": "Mendengarkan secara aktif dengan menunjukkan bahwa isi pembicaraan benar-benar diterima: mengangguk, mengulang kata kunci pengguna, merangkum ulang, dan menahan diri untuk tidak memotong atau langsung memberi nasihat. Diam sejenak juga bagian dari teknik ini — memberi ruang bagi pengguna menyusun kata sering lebih efektif daripada mengajukan pertanyaan berikutnya."
+        "long": "Mendengarkan secara aktif dengan menunjukkan bahwa isi pembicaraan benar-benar diterima: mengangguk, mengulang kata kunci pengguna, merangkum ulang, dan menahan diri untuk tidak memotong atau langsung memberi nasihat. Diam sejenak juga bagian dari teknik ini, memberi ruang bagi pengguna menyusun kata sering lebih efektif daripada mengajukan pertanyaan berikutnya."
       },
       "type": "kango",
       "sections": [
@@ -2230,7 +2230,7 @@
       "romaji": "koui",
       "id": {
         "short": "berganti pakaian",
-        "long": "Prinsip praktis yang hampir selalu muncul di ujian: 脱健着患 — saat melepas pakaian mulai dari sisi yang sehat, saat memakai mulai dari sisi yang sakit atau lemah. Cara ini mengurangi nyeri dan risiko cedera pada sisi yang terbatas geraknya. Selain teknik, pilihan pakaian sebaiknya tetap ditanyakan kepada pengguna karena berpakaian termasuk ekspresi diri."
+        "long": "Prinsip praktis yang hampir selalu muncul di ujian: 脱健着患: saat melepas pakaian mulai dari sisi yang sehat, saat memakai mulai dari sisi yang sakit atau lemah. Cara ini mengurangi nyeri dan risiko cedera pada sisi yang terbatas geraknya. Selain teknik, pilihan pakaian sebaiknya tetap ditanyakan kepada pengguna karena berpakaian termasuk ekspresi diri."
       },
       "type": "kango",
       "sections": [
@@ -3285,7 +3285,7 @@
       "romaji": "seiketsuhoji",
       "id": {
         "short": "menjaga kebersihan diri",
-        "long": "Menjaga tubuh, pakaian, dan lingkungan tetap bersih — mandi, seka badan, perawatan mulut, kuku, dan rambut. Selain mencegah infeksi dan masalah kulit, kebersihan berkaitan langsung dengan harga diri dan kesediaan bersosialisasi. Perawatan mulut punya nilai ganda: menjaga kenyamanan makan sekaligus menurunkan risiko pneumonia aspirasi."
+        "long": "Menjaga tubuh, pakaian, dan lingkungan tetap bersih: mandi, seka badan, perawatan mulut, kuku, dan rambut. Selain mencegah infeksi dan masalah kulit, kebersihan berkaitan langsung dengan harga diri dan kesediaan bersosialisasi. Perawatan mulut punya nilai ganda: menjaga kenyamanan makan sekaligus menurunkan risiko pneumonia aspirasi."
       },
       "type": "kango",
       "sections": [
@@ -3577,7 +3577,7 @@
       "romaji": "shitsugoshou",
       "id": {
         "short": "afasia (gangguan berbahasa)",
-        "long": "Gangguan berbahasa akibat kerusakan otak, umumnya setelah stroke. Kemampuan berpikir dan kepribadian pengguna tetap utuh — yang terganggu adalah jalur bahasanya, jadi berbicara dengan nada seperti kepada anak kecil adalah kesalahan yang sering muncul sebagai opsi jebakan. Bantu dengan kalimat pendek, satu topik dalam satu waktu, beri waktu tunggu yang cukup, dan manfaatkan gambar, tulisan, atau gerakan sebagai pelengkap."
+        "long": "Gangguan berbahasa akibat kerusakan otak, umumnya setelah stroke. Kemampuan berpikir dan kepribadian pengguna tetap utuh, yang terganggu adalah jalur bahasanya, jadi berbicara dengan nada seperti kepada anak kecil adalah kesalahan yang sering muncul sebagai opsi jebakan. Bantu dengan kalimat pendek, satu topik dalam satu waktu, beri waktu tunggu yang cukup, dan manfaatkan gambar, tulisan, atau gerakan sebagai pelengkap."
       },
       "type": "kango",
       "sections": [

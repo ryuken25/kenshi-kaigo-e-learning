@@ -201,13 +201,13 @@ export const SECTION_ID_DESC = [
   'Membangun hubungan saling percaya lewat komunikasi yang menghargai pengguna dan keluarga.',
   'Menyelami sistem jaminan sosial, asuransi kaigo, dan kerangka hukum yang mengikat praktik di Jepang.',
   'Mengenal struktur tubuh, proses menua, serta mekanisme fisik dan mental yang memengaruhi kondisi lansia.',
-  'Menelusuri perubahan perkembangan dan penuaan — dari fisik dan kognitif sampai makna kehilangan.',
+  'Menelusuri perubahan perkembangan dan penuaan, dari fisik dan kognitif sampai makna kehilangan.',
   'Mengenali jenis dan gejala demensia, lalu mendampingi dengan pendekatan yang menjaga martabat.',
   'Memahami ragam disabilitas dan bentuk dukungan yang menghormati hak serta pilihan tiap orang.',
   'Dasar etika dan keterampilan medis tertentu perawat lansia: suction dahak dan nutrisi lewat selang.',
   'Etika profesi, keselamatan, pencegahan infeksi, dan kolaborasi tim sebagai tulang punggung praktik.',
   'Teknik komunikasi untuk situasi sulit: demensia, afasia, gangguan indera, sampai keluarga.',
-  'Teknik dukungan kehidupan sehari-hari — mobilitas, makan, mandi, sampai akhir hayat.',
+  'Teknik dukungan kehidupan sehari-hari: mobilitas, makan, mandi, sampai akhir hayat.',
   'Sistem kerja profesional: mengumpulkan informasi, menilai, merencanakan, melaksanakan, mengevaluasi.',
   'Menggabungkan semua materi lewat studi kasus dan simulasi ujian nasional.',
 ];
@@ -220,13 +220,13 @@ export const BODY_ID = [
   // padanan bodies[0] — 3 paragraf
   (t)=>`${t} adalah tema yang diujikan dalam ujian nasional kaigo fukushishi. Sebelum memulai dukungan, pastikan kehendak pengguna, riwayat hidupnya, kondisi tubuh, dan lingkungannya.
 
-Jangan memutuskan hanya berdasar keamanan atau efisiensi, dan jangan merebut hal yang masih bisa dilakukan sendiri. Dukung hanya bagian yang memang perlu, lalu tunggu ia menyelesaikan sisanya — menunggu seperti inilah inti dukungan kemandirian.
+Jangan memutuskan hanya berdasar keamanan atau efisiensi, dan jangan merebut hal yang masih bisa dilakukan sendiri. Dukung hanya bagian yang memang perlu, lalu tunggu ia menyelesaikan sisanya, menunggu seperti inilah inti dukungan kemandirian.
 
 Catat fakta yang kamu amati dan laporkan ke pihak yang perlu tahu. Pisahkan dugaan dari fakta, lalu tinjau ulang dukungan sambil berbagi informasi dengan tim.`,
   // padanan bodies[1] — 2 paragraf
   (t)=>`Saat memahami ${t}, berangkatlah dari martabat dan penentuan diri pengguna. Menentukan metode hanya dari kerepotan staf atau keluarga, tanpa memastikan harapan pengguna sendiri, tidak boleh dilakukan.
 
-Kalau pengguna menolak, jangan buru-buru melabelinya sebagai perilaku bermasalah. Amati kemungkinan alasannya — nyeri, cemas, lelah, lingkungan, atau waktu pelaksanaan — lalu sesuaikan cara dan lingkungannya.`,
+Kalau pengguna menolak, jangan buru-buru melabelinya sebagai perilaku bermasalah. Amati kemungkinan alasannya (nyeri, cemas, lelah, lingkungan, atau waktu pelaksanaan) lalu sesuaikan cara dan lingkungannya.`,
   // padanan bodies[2] — 1 paragraf (kartu kiat ujian). Menyebut topik supaya unik per level.
   (t)=>`Dalam ujian soal ${t}, pilihlah jawaban yang paling menghargai kehendak dan kemampuan tiap individu. Waspadai pilihan yang hanya mengutamakan efisiensi fasilitas, atau yang memulai bantuan tanpa penjelasan kepada pengguna.`,
 ];
@@ -235,7 +235,7 @@ export const HOOK_ID = [
   // padanan hooks[0]
   (t)=>`Mari pikirkan ${t} bersama. Dukungan yang baik selalu menaruh kehidupan dan perasaan pengguna sebagai pusatnya.`,
   // padanan hooks[1]
-  (t)=>`Di lapangan, menjalankan prosedur yang sudah ditentukan begitu saja tidak pernah cukup — sebelum mendalami ${t}, kondisi dan harapan pengguna harus dipastikan lebih dulu.`,
+  (t)=>`Di lapangan, menjalankan prosedur yang sudah ditentukan begitu saja tidak pernah cukup: sebelum mendalami ${t}, kondisi dan harapan pengguna harus dipastikan lebih dulu.`,
   // padanan hooks[2]
   (t)=>`Yang paling penting dalam ${t} adalah menghormati pengguna sebagai pribadi utuh dengan kehidupannya sendiri.`,
 ];

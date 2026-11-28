@@ -14,16 +14,16 @@ export default function Login(){
   // dan server 302 ke sana setelah verify, jadi user mendarat di halaman asalnya.
   const next=new URLSearchParams(window.location.search).get('next')||'';
   const submit=async e=>{e.preventDefault();setState('sending');try{const r=await fetch('/api/auth/magic-link',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,next})});const d=await r.json();if(!r.ok)throw Error(d.message||d.error);setState('sent')}catch(e){setState(e.message||'error')}};
-  return <main className="page authPage"><Mascot/><h1>Masuk dulu, yuk</h1><p className="muted">Kami kirim tautan ajaib ke emailmu. Tanpa password, 20 detik selesai.</p>
-    {state==='sent'?<div className="objective"><Check/><div><b>Link sudah dikirim ✦</b><p>Cek inbox {email}. Link berlaku 20 menit dan sekali pakai. Klik dari perangkat ini ya.</p></div></div>
-      :<form className="authForm" onSubmit={submit}><label>Email kamu<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label><button className="primary big tap" disabled={state==='sending'}>{state==='sending'?'Mengirim…':'Kirim magic link'} <ChevronRight/></button>{state!=='idle'&&state!=='sending'&&<small className="authError">{state}</small>}</form>}
+  return <main className="page authPage"><Mascot/><h1>Masuk dulu</h1><p className="muted">Tulis email kamu, nanti kami kirim tautan untuk masuk. Tidak perlu password.</p>
+    {state==='sent'?<div className="objective"><Check/><div><b>Tautan sudah dikirim</b><p>Cek inbox {email}, dan folder spam kalau belum ada. Buka tautannya di perangkat ini dalam 20 menit.</p></div></div>
+      :<form className="authForm" onSubmit={submit}><label>Email kamu<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="nama@email.com"/></label><button className="primary big tap" disabled={state==='sending'}>{state==='sending'?'Mengirim…':'Kirim tautan'} <ChevronRight/></button>{state!=='idle'&&state!=='sending'&&<small className="authError">{state}</small>}</form>}
     <div className="loginPerks">
-      <span><Heart/> Streak & XP tersimpan permanen di akunmu</span>
-      <span><Users/> Teman & papan peringkat mingguan</span>
-      <span><Trophy/> 35 achievement + bingkai avatar eksklusif</span>
+      <span><Heart/> Runtun hari dan XP tersimpan di akun</span>
+      <span><Users/> Teman dan papan peringkat mingguan</span>
+      <span><Trophy/> 35 pencapaian dan bingkai avatar</span>
       {/* Dulu: "4 tema tampilan: Kitty, Sora, Matcha, Yozora" — itu KEY DB mentah, bukan
           nama yang dilihat user, dan jumlahnya sudah tidak benar sejak v9. Tema sekarang
           mengikuti karakter (THEMES/PICKABLE_CHARS di lib/social.jsx = 3), plus mode gelap. */}
-      <span><Sparkles/> 3 karakter pendamping — Momo, Yuki, Luna — plus mode gelap</span>
+      <span><Sparkles/> 3 karakter (Momo, Yuki, Luna) dan mode gelap</span>
     </div>
-    <p className="authNote" style={{marginTop:14}}>Tautannya berlaku 20 menit dan sekali pakai.</p><Link className="back" to="/">‹ Kembali</Link></main>}
+    <p className="authNote" style={{marginTop:14}}>Satu tautan cuma bisa dipakai sekali.</p><Link className="back" to="/">‹ Kembali</Link></main>}
