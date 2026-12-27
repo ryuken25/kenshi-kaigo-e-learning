@@ -5,6 +5,8 @@ import React,{useEffect,useLayoutEffect,useRef} from 'react';
 import {Check,X,Volume2,Square} from 'lucide-react';
 import Furigana from './Furigana.jsx';
 import {MaskotAktif} from './lib/social.jsx';
+import {T} from './lib/bahasa.js';
+import {CatatanIsi} from './Kerangka.jsx';
 import {usePembaca,bacakan,hentikan} from './lib/suaraSoal.js';
 
 /** Angka 1-5 memilih, Enter lanjut. Mati selama ada dialog terbuka atau fokus di tombol lain. */
@@ -56,9 +58,9 @@ export function Soal({ja,id,mode,glossary,onTerm,gambar,info,opsi=[]}){
   const {bagian,gagal}=usePembaca(),bicara=bagian!==null;
   useEffect(()=>hentikan,[ja]); // pindah soal atau keluar layar: berhenti membaca
   return <section className="soal">
-    <div className="soalAtas">{info&&<p className="soalInfo">{info}</p>}<button type="button" className="soalDengar tap" data-sfx="own" aria-pressed={bicara} onClick={()=>bicara?hentikan():bacakan(ja,opsi.map(o=>o.ja))}>{bicara?<Square size={16} fill="currentColor"/>:<Volume2 size={19}/>} {bicara?'Berhenti':gagal?'Suara belum bisa diputar':'Dengarkan soal'}</button></div>
+    <div className="soalAtas">{info&&<p className="soalInfo">{info}</p>}<button type="button" className="soalDengar tap" data-sfx="own" aria-pressed={bicara} onClick={()=>bicara?hentikan():bacakan(ja,opsi.map(o=>o.ja))}>{bicara?<Square size={16} fill="currentColor"/>:<Volume2 size={19}/>} {bicara?T('Berhenti'):gagal?T('Suaranya gagal diputar'):T('Dengarkan soal')}</button></div>
     <Furigana field={{ja,id}} mode={mode} as="h1" className="soalTeks" glossary={glossary} onTerm={onTerm}/>
-    {gambar&&<img className="soalGambar" src={gambar} alt="Gambar soal"/>}
+    {gambar&&<img className="soalGambar" src={gambar} alt={T('Gambar soal')}/>}
   </section>;
 }
 
@@ -68,10 +70,10 @@ export function Pilihan({opsi,pilih,nilai=null,kunci=null,kunciTerkunci=false,on
   const {bagian}=usePembaca(),pilihIni=i=>{hentikan();onPilih(i)},ref=useRef(null);
   // Di HP pilihan yang sedang dibaca bisa di luar layar: ikut digulir.
   useEffect(()=>{if(bagian>=0&&bagian!==null)ref.current.children[bagian]?.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})},[bagian]);
-  return <div ref={ref} className="pilihan" data-sfx="own" role="group" aria-label="Pilihan jawaban">{opsi.map((o,i)=>{
+  return <div ref={ref} className="pilihan" data-sfx="own" role="group" aria-label={T('Pilihan jawaban')}>{opsi.map((o,i)=>{
     const ini=pilih===i,benar=nilai!==null&&(kunci===i||(ini&&nilai)),salah=nilai===false&&ini;
     return <div key={i} role="button" tabIndex={0} aria-pressed={ini} aria-disabled={kunciTerkunci||undefined} className={`opsi tap ${ini?'opsiPilih':''} ${benar?'opsiBenar':''} ${salah?'opsiSalah':''} ${kunciTerkunci&&!benar&&!salah?'opsiLewat':''} ${bagian===i?'opsiDibaca':''}`} onClick={()=>pilihIni(i)} onKeyDown={e=>{if(e.target===e.currentTarget&&(e.key==='Enter'||e.key===' ')&&!(kunciTerkunci&&e.key==='Enter')){e.preventDefault();pilihIni(i)}}}>
-      <span className="opsiNomor">{benar?<Check size={19} strokeWidth={3} aria-label="Benar"/>:salah?<X size={19} strokeWidth={3} aria-label="Salah"/>:i+1}</span>
+      <span className="opsiNomor">{benar?<Check size={19} strokeWidth={3} aria-label={T('Benar')}/>:salah?<X size={19} strokeWidth={3} aria-label={T('Salah')}/>:i+1}</span>
       <Furigana field={o} mode={mode} variant="opt" glossary={glossary} onTerm={onTerm}/>
     </div>})}</div>;
 }
@@ -82,7 +84,7 @@ const POSE_BENAR=['happy','clap','happy','happy'];
 export function Pembahasan({benar,urut=0,children}){
   return <section className={`bahas ${benar?'bahasBenar':'bahasSalah'}`} role="status">
     <span className="bahasMaskot"><MaskotAktif mood={benar?POSE_BENAR[urut%4]:urut%3===1?'surprised':'sad'} gaya={benar?urut:urut%3}/></span>
-    <div><b className="bahasJudul">{benar?'Benar!':'Belum tepat'}</b><div className="bahasIsi">{children}</div></div>
+    <div><b className="bahasJudul">{benar?T('Benar!'):T('Belum tepat')}</b><CatatanIsi/><div className="bahasIsi">{children}</div></div>
   </section>;
 }
 export const KakiKuis=({children})=><div className="kakiKuis">{children}</div>;

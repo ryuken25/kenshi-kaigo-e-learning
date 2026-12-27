@@ -77,13 +77,15 @@ button{background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
 button:disabled{cursor:default}
 img,svg{display:block;max-width:100%}
 [lang=ja]{font-family:var(--font-jp);word-break:auto-phrase}
+/* Antarmuka berbahasa Jepang: Latin tetap Zen Maru, kanji dan kana dari BIZ UDPGothic. */
+:root[lang=ja]{--font-latin:'Antarmuka','Jepang','Hiragino Maru Gothic ProN',system-ui,sans-serif}
 h1[lang=ja],h2[lang=ja],.istilahKeping b{overflow-wrap:anywhere}
 h1[lang=ja],h2[lang=ja],h1 [lang=ja]{font-family:var(--font-title)}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:8px}
 .tap{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .muted{color:var(--muted)}
-.teksKecil{color:var(--muted);font-size:14px;line-height:1.55}
+.teksKecil{text-wrap:pretty;color:var(--muted);font-size:14px;line-height:1.55}
 .teksKecil a{color:var(--accent);font-weight:700;text-decoration:underline;text-underline-offset:3px}
 
 /* ---------- tombol: rata, melesak sedikit waktu ditekan ---------- */
@@ -103,6 +105,8 @@ h1[lang=ja],h2[lang=ja],h1 [lang=ja]{font-family:var(--font-title)}
 .segmen button{min-height:44px;min-width:48px;padding:0 14px;border-radius:999px;font-weight:700;font-size:15px;color:var(--muted);white-space:nowrap;transition:background-color .18s,color .18s}
 .segmen button.on{background:var(--accent);color:var(--on-accent)}
 .segmen button em{font-style:normal;margin-left:6px}
+.segmenPenuh{display:flex}
+.segmenPenuh button{flex:1;padding:0 8px;text-align:center}
 
 /* ---------- sakelar ---------- */
 .sakelar{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 0;text-align:left}

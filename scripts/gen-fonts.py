@@ -6,7 +6,8 @@
 TTF asli dari github.com/google/fonts (lisensi OFL):
   MochiyPopOne-Regular, ZenMaruGothic-{Medium,Bold,Black}, BIZUDPGothic-{Regular,Bold}
 
-- Mochiy Pop One: judul pendek. Latin, kana, dan kanji yang dipakai judul bab & level.
+- Mochiy Pop One: judul pendek. Latin, kana, dan kanji yang dipakai judul bab & level,
+  plus berkas kecil untuk judul antarmuka berbahasa Jepang.
 - Zen Maru Gothic: tulisan antarmuka. Latin saja.
 - BIZ UDPGothic: teks Jepang materi & soal. Dipecah dua: huruf yang sering muncul (inti)
   dan sisanya (jarang). Browser cuma mengunduh pecahan yang hurufnya ada di layar.
@@ -18,6 +19,9 @@ latin=''.join(map(chr,range(0x20,0x7f)))+'éèàçñöüāīūēōĀĪŪĒŌ·�
 kana=''.join(map(chr,range(0x3041,0x3097)))+''.join(map(chr,range(0x30a0,0x3100)))+'、。・「」『』（）！？ー〜々〆％：；　'
 kode="import {sections} from './src/data.js';console.log(JSON.stringify(sections.map(s=>[s.titleJa,...s.levels.map(l=>l.titleJa)])))"
 judul=''.join(sum(json.loads(subprocess.check_output(['node','--input-type=module','-e',kode],cwd=root)),[]))+'介護福祉士剣士今日目標完璧惜受付済家'
+# Kanji menu dan judul berbahasa Jepang: berkas sendiri, cuma diunduh kalau hurufnya muncul.
+antar=set(''.join((root/'src/bahasa'/f).read_text() for f in('ja.js','pencapaian.js')))
+menu=''.join(sorted(c for c in antar if ord(c)>0x2e7f and c not in latin+kana+judul))
 teks=''.join(p.read_text() for p in [*root.glob('src/**/*.js*'),*root.glob('src/**/*.json')])
 def simpan(ttf,nama,huruf):
     o=subset.Options();o.flavor='woff2';o.layout_features=['kern','palt','liga','ccmp','locl','mark','mkmk'];o.hinting=False
@@ -31,12 +35,14 @@ def rentang(cs):
         else:r.append([c,c])
     return ','.join(f'U+{a:x}' if a==b else f'U+{a:x}-{b:x}' for a,b in r)
 simpan('MochiyPopOne-Regular.ttf','judul.woff2',latin+kana+judul)
+menu_cs=simpan('MochiyPopOne-Regular.ttf','judul-menu.woff2',menu)
 for w,n in(('Medium',500),('Bold',700),('Black',900)):simpan(f'ZenMaruGothic-{w}.ttf',f'antarmuka-{n}.woff2',latin)
 hit=collections.Counter(c for c in teks if '\u4e00'<=c<='\u9fff')
 kanji=[c for c,_ in hit.most_common()];wide=''.join(sorted({c for c in teks if '\u3000'<=c<='\u30ff' or '\u2000'<=c<='\u2bff' or '\uff00'<=c<='\uffef'}))
 inti=kana+wide+''.join(kanji[:420]);jarang=''.join(kanji[420:]);print(len(kanji),'kanji')
 css=["/* Dibuat oleh scripts/gen-fonts.py, jangan disunting langsung. */",
-"@font-face{font-family:'Judul';src:url(./fonts/judul.woff2) format('woff2');font-weight:400 900;font-display:swap}"]
+"@font-face{font-family:'Judul';src:url(./fonts/judul.woff2) format('woff2');font-weight:400 900;font-display:swap}",
+f"@font-face{{font-family:'Judul';src:url(./fonts/judul-menu.woff2) format('woff2');font-weight:400 900;font-display:swap;unicode-range:{rentang(menu_cs)}}}"]
 css+=[f"@font-face{{font-family:'Antarmuka';src:url(./fonts/antarmuka-{n}.woff2) format('woff2');font-weight:{n};font-display:swap}}" for n in(500,700,900)]
 for w,n in(('Regular','400 500'),('Bold','600 900')):
     for k,h in(('inti',inti),('jarang',jarang)):

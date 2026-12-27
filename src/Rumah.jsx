@@ -8,6 +8,7 @@
    lampu menyala dan padam. Mengganti lampu = mengganti kelas, dan warnanya bertransisi. */
 import React,{useEffect,useRef,useState} from 'react';
 import Maskot from './Maskot.jsx';
+import {T,kata} from './lib/bahasa.js';
 
 const c=(name)=>`var(--${name})`;
 const Lampu=({x=120,y=26})=><g className="rmLampu"><path d={`M${x} 0V${y}`} stroke={c('k2')} strokeWidth="2.5"/><path className="rmSinar" d={`M${x-15} ${y+13}L${x-62} 134H${x+62}L${x+15} ${y+13}Z`} fill={c('l')} opacity=".28"/><path d={`M${x-17} ${y+13}C${x-15} ${y+2} ${x-7} ${y-2} ${x} ${y-2}C${x+7} ${y-2} ${x+15} ${y+2} ${x+17} ${y+13}Z`} fill={c('a')}/><path d={`M${x-8} ${y+13}A8 8 0 0 0 ${x+8} ${y+13}Z`} fill={c('l')}/></g>;
@@ -60,7 +61,7 @@ export function Ruang({n,nyala=true,lebar=false,className=''}){
 }
 
 /** Nama ruangan pendek, tampil di papan nama tiap ruangan. */
-export const NAMA_RUANG=['Martabat','Hubungan','Aturan','Tubuh','Penuaan','Demensia','Disabilitas','Medis','Dasar kaigo','Komunikasi','Bantuan harian','Rencana','Studi kasus'];
+export const NAMA_RUANG=[kata('Martabat'),kata('Hubungan'),kata('Aturan'),kata('Tubuh'),kata('Penuaan'),kata('Demensia'),kata('Disabilitas'),kata('Medis'),kata('Dasar kaigo'),kata('Komunikasi'),kata('Bantuan harian'),kata('Rencana'),kata('Studi kasus')];
 
 /** Atap genteng. Lebarnya mengikuti rumah. */
 export function Atap(){
@@ -79,13 +80,13 @@ export default function Rumah({isi,kini,pilih,onPilih,skin,mood='idle',contoh=fa
   // Sekali per kunjungan: lampu bab yang sudah beres menyala satu per satu dari atap ke bawah.
   const [hidup,setHidup]=useState(()=>sudahNyala?99:0);
   useEffect(()=>{if(hidup>=13){sudahNyala=true;return}const t=setTimeout(()=>setHidup(h=>h+1),hidup?95:260);return ()=>clearTimeout(t)},[hidup]);
-  return <section className="rumah" aria-label="13 bab">
+  return <section className="rumah" aria-label={T('13 bab')}>
     <div className="rumahAtap"><Atap/><span className="rumahPapan" lang="ja">介護の家</span></div>
     <div className="rumahBadan">{isi.map(s=>{
       const beres=s.selesai>=s.levelCount,di=pilih===s.id,nyala=(beres||di||s.id===kini)&&s.id<=hidup;
-      return <button key={s.id} type="button" className={`kamar tap ${nyala?'kamarNyala':''} ${di?'kamarPilih':''} ${s.id===13?'kamarAula':''}`} data-sfx="own" aria-pressed={di} aria-label={`Bab ${s.id}, ${NAMA_RUANG[s.id-1]}, ${s.selesai} dari ${s.levelCount} level selesai${s.id===kini?', bab kamu sekarang':''}`} onClick={()=>onPilih(s.id)}>
+      return <button key={s.id} type="button" className={`kamar tap ${nyala?'kamarNyala':''} ${di?'kamarPilih':''} ${s.id===13?'kamarAula':''}`} data-sfx="own" aria-pressed={di} aria-label={`${T('Bab {n}',{n:s.id})}, ${T(NAMA_RUANG[s.id-1])}, ${T('{a} dari {n} level selesai',{a:s.selesai,n:s.levelCount})}`} onClick={()=>onPilih(s.id)}>
         <span className="kamarIsi"><Ruang n={s.id} nyala={nyala}/>{di&&s.id<=hidup&&<span className={`kamarMaskot ${arah?'mkJalan':''}`} style={{left:POS[s.id-1]+'%',['--dari']:arah*-34+'px'}}><Maskot skin={skin} mood={beres?'happy':mood}/></span>}</span>
-        <span className="kamarPapan"><b>{s.id}</b><span>{NAMA_RUANG[s.id-1]}</span>{beres?<i className="kamarCap" lang="ja">済</i>:!contoh&&s.selesai>0&&<small>{`${s.selesai}/${s.levelCount}`}</small>}</span>
+        <span className="kamarPapan"><b>{s.id}</b><span>{T(NAMA_RUANG[s.id-1])}</span>{beres?<i className="kamarCap" lang="ja">済</i>:!contoh&&s.selesai>0&&<small>{`${s.selesai}/${s.levelCount}`}</small>}</span>
       </button>})}</div>
     <div className="rumahTanah" aria-hidden="true"/>
   </section>;

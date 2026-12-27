@@ -3,6 +3,7 @@ import React,{createContext,useContext,useEffect,useRef,useState} from 'react';
 import {sfx,sfxEnabled,setSfxEnabled,onSfxChange} from './sfx.js';
 import {suaraAktif,setSuaraAktif,onSuaraChange,bicara} from './suara.js';
 import Maskot from '../Maskot.jsx';
+import {T,kata,capaian} from './bahasa.js';
 
 /* ===== Mode bahasa global (kanji / furigana / id) — PERSIST ke localStorage.
    Bug lama: semua useState('kanji') reset ke kanji tiap ganti kartu/soal/navigasi,
@@ -65,9 +66,9 @@ export function applyCharTheme(id){
   else document.documentElement.setAttribute('data-theme',skin);
   applyChar(id);
 }
-const MOMO={name:'Momo',species:'Kucing persik',desc:'Hangat dan telaten',asal:'Kepalanya sebulat buah persik.'};
-const YUKI={name:'Yuki',species:'Anjing salju',desc:'Tenang dan sabar',asal:'Ke mana-mana pakai syal kuning.'};
-const LUNA={name:'Luna',species:'Kelinci malam',desc:'Jahil tapi cerdik',asal:'Ada bulan sabit di dahinya.'};
+const MOMO={name:'Momo',desc:kata('Kucing, tema merah muda, suara cewek')};
+const YUKI={name:'Yuki',desc:kata('Anjing, tema biru, suara cowok')};
+const LUNA={name:'Luna',desc:kata('Kelinci, tema ungu, suara cewek')};
 export const CHARACTERS={momo:MOMO,sora:YUKI,kurumi:LUNA,kinako:MOMO,nagi:YUKI,beni:LUNA};
 // Pasangan awal onboarding (doc 49): perempuan → Momo+Kurumi, laki-laki →
 // Momo+Sora, lainnya → ketiganya, tidak isi → Momo saja.
@@ -126,7 +127,7 @@ export function MaskotAktif({mood='idle',className='',sapa=false,gaya=0}){
   useEffect(()=>{if(!balas)return;const t=setTimeout(()=>setBalas(0),2600);return ()=>clearTimeout(t)},[balas]);
   const art=<Maskot key={(balas?'balas':mood)+skin+balas} skin={skin} mood={balas?'happy':mood} gaya={balas?balas-1:gaya} className={sapa?'':className}/>;
   if(!sapa)return art;
-  return <button type="button" className={`maskotSapa tap ${className}`} data-sfx="own" aria-label="Sapa maskot" onClick={()=>{setBalas(++kali.current);sfx('select');bicara('halo')}}>{art}</button>;
+  return <button type="button" className={`maskotSapa tap ${className}`} data-sfx="own" aria-label={T('Sapa maskot')} onClick={()=>{setBalas(++kali.current);sfx('select');bicara('halo')}}>{art}</button>;
 }
 
 /* ===== Konstanta sosial — HARUS sinkron dengan api/profile.mjs & migrasi 006/007.
@@ -135,26 +136,21 @@ export function MaskotAktif({mood='idle',className='',sapa=false,gaya=0}){
 /* Tema mengikuti pola yang sama: key DB tidak diubah (semuanya sudah sah di CHECK
    migrasi 007), cuma nama & paletnya. matcha/yozora tidak ditawarkan lagi tapi akun
    lama yang memakainya tetap dapat palet yang benar lewat THEME_SKIN. */
-export const THEMES = [
-  {key:'kitty',  name:'Momo', ja:'もも',   desc:'Merah muda, hangat dan ceria'},
-  {key:'sora',   name:'Yuki', ja:'ゆき',   desc:'Biru langit, tenang dan sejuk'},
-  {key:'yozora', name:'Luna', ja:'るな',   desc:'Ungu malam, teduh di mata'},
-];
 export const THEME_SKIN={kitty:'momo',sakura:'momo',sora:'yuki',matcha:'luna',yozora:'luna'};
 export const themeSkinOf=(k)=>THEME_SKIN[k]||'momo';
 
 // Saran tema per gender (spec user: cowo → biru/sora, cewe → pink).
 // Cuma SARAN — user bebas pilih tema lain di step berikutnya.
 export const GENDERS = [
-  {value:'female',      label:'Cewek',        theme:'kitty'},
-  {value:'male',        label:'Cowok',        theme:'sora'},
+  {value:'female',      label:kata('Cewek'),        theme:'kitty'},
+  {value:'male',        label:kata('Cowok'),        theme:'sora'},
   // theme:'yozora', bukan 'matcha'. THEMES cuma menawarkan kitty/sora/yozora, jadi
   // user yang memilih "Lainnya" dulu mendapat nilai yang TIDAK ADA di pemilih tema
   // sidebar — tidak satu pun titik terlihat terpilih olehnya. 'matcha' tetap sah di
   // DB (CHECK 007 mengizinkannya) dan THEME_SKIN tetap memetakannya ke palet luna,
   // jadi akun lama yang terlanjur memakainya tidak terganggu sama sekali.
-  {value:'other',       label:'Lainnya',      theme:'yozora'},
-  {value:'prefer_not',  label:'Tidak mau sebut', theme:'kitty'},
+  {value:'other',       label:kata('Lainnya'),      theme:'yozora'},
+  {value:'prefer_not',  label:kata('Tidak mau jawab'), theme:'kitty'},
 ];
 
 /* Avatar = karakter aktif (doc 49: karakter menentukan tampilan). Key lama
@@ -185,8 +181,8 @@ export function ToastProvider({children}){
     {children}
     <div className="achToastLayer" aria-live="polite">
       {items.map(a=>a._kind==='char'
-        ? <div className="achToast charToast" key={a._k}><img className="achToastChar" src={charPath(a.id)} alt=""/><div className="achToastCopy"><small>Karakter baru</small><b>{CHARACTERS[a.id]?.name||a.id} sekarang bisa dipakai!</b><p>{CHARACTERS[a.id]?.desc||''}</p></div></div>
-        : <div className="achToast" key={a._k}><span className="medali"><Medal size={22}/></span><div className="achToastCopy"><small>Pencapaian baru</small><b>{a.nameId}</b><p>{a.descId}</p></div></div>)}
+        ? <div className="achToast charToast" key={a._k}><img className="achToastChar" src={charPath(a.id)} alt=""/><div className="achToastCopy"><small>{T('Teman baru')}</small><b>{T('{nama} sekarang bisa kamu pilih',{nama:CHARACTERS[a.id]?.name||a.id})}</b><p>{T(CHARACTERS[a.id]?.desc||'')}</p></div></div>
+        : <div className="achToast" key={a._k}><span className="medali"><Medal size={22}/></span><div className="achToastCopy"><small>{T('Pencapaian baru')}</small><b>{capaian(a)[0]}</b><p>{capaian(a)[1]}</p></div></div>)}
     </div>
   </ToastCtx.Provider>;
 }
@@ -194,21 +190,21 @@ export function ToastProvider({children}){
 export const useAchToast = ()=>useContext(ToastCtx);
 
 export const CATEGORY_META = {
-  learning: {label:'Belajar'},
-  exam:     {label:'Ujian'},
-  social:   {label:'Sosial'},
-  glossary: {label:'Glosarium'},
+  learning: {label:kata('Belajar')},
+  exam:     {label:kata('Ujian')},
+  social:   {label:kata('Sosial')},
+  glossary: {label:kata('Istilah')},
   meta:     {label:'XP'},
 };
 
 // Tingkatan bingkai avatar (hadiah achievement). min = jumlah achievement.
 export const FRAME_META = {
-  none:    {label:'Polos',   min:0},
-  bronze:  {label:'Perunggu',min:5},
-  silver:  {label:'Perak',   min:12},
-  gold:    {label:'Emas',    min:20},
-  sakura:  {label:'Sakura',  min:30},
-  rainbow: {label:'Pelangi', min:35},
+  none:    {label:kata('polos'),   min:0},
+  bronze:  {label:kata('perunggu'),min:5},
+  silver:  {label:kata('perak'),   min:12},
+  gold:    {label:kata('emas'),    min:20},
+  sakura:  {label:kata('sakura'),  min:30},
+  rainbow: {label:kata('pelangi'), min:35},
 };
 
 export const HANDLE_RE = /^[a-z0-9_]{4,14}$/;

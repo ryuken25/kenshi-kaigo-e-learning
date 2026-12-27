@@ -13,7 +13,8 @@ import {Link} from 'react-router-dom';
 import glossaryData from '../content/glossary.index.json' with { type: 'json' };
 import Furigana from '../Furigana.jsx';
 import {kanaToRomaji} from './kana.js';
-import {Lembar} from '../Kerangka.jsx';
+import {Lembar,CatatanIsi} from '../Kerangka.jsx';
+import {T} from './bahasa.js';
 
 const PURE_KANJI=/^[一-鿿々〆ヶ]+$/;
 // Judul lembar: kanji murni dianotasi supaya bacaannya ikut tampil; istilah bercampur
@@ -35,11 +36,12 @@ export function useTermSheet(mode='kanji'){
 }
 
 export function TermSheet({term,mode='kanji',onClose}){
-  return <Lembar onClose={onClose} label={`Istilah ${term.kanji}`} className="termSheet">
+  return <Lembar onClose={onClose} label={T('Istilah {kata}',{kata:term.kanji})} className="termSheet">
     <p className="muted">{mode==='kanji'?`${term.reading}, `:''}{kanaToRomaji(term.reading)}</p>
     <Furigana field={termField(term)} mode={mode} as="h2" variant="xl"/>
+    <CatatanIsi/>
     <p className="termSheetShort">{term.id.short}</p>
     <p>{term.id.long}</p>
-    <Link className="tautan" to={`/glossary/${term.slug}`}>Buka halaman lengkapnya</Link>
+    <Link className="tautan" to={`/glossary/${term.slug}`}>{T('Lihat penjelasan lengkap')}</Link>
   </Lembar>;
 }

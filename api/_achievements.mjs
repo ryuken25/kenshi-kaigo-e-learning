@@ -32,7 +32,7 @@ export const frameForCount = (n) => FRAME_TIERS.find(t => n >= t.min)?.frame || 
 const CLIENT_REPORTABLE = new Set(['exam-first','exam-pass','exam-gold','exam-all-years','perfect-part','unlimited-100','glossary-10','glossary-50','glossary-all']);
 
 async function fetchStats(sql, userId) {
-  const u = await sql`SELECT total_xp, streak_longest, handle, display_name, avatar_key, theme, timezone FROM app_users WHERE id=${userId}`;
+  const u = await sql`SELECT total_xp, streak_longest, handle, display_name, character_id, gender, theme, timezone FROM app_users WHERE id=${userId}`;
   if (!u[0]) return null;
   const agg = await sql`
     SELECT COUNT(*) FILTER (WHERE status='completed')::int AS completed,
@@ -87,8 +87,8 @@ function computeUnlocks(st) {
     'xp-500': u.total_xp >= 500,
     'xp-1000': u.total_xp >= 1000,
     'handle-set': Boolean(u.handle),
-    'profile-setup': Boolean(u.display_name) && u.avatar_key !== 'kitty-1',
-    'avatar-pick': u.avatar_key !== 'kitty-1',
+    'profile-setup': Boolean(u.display_name && u.gender),
+    'avatar-pick': Boolean(u.character_id) && u.character_id !== 'momo',
     'theme-switch': u.theme !== 'kitty',
     'first-friend': friendCount >= 1,
     'friend-5': friendCount >= 5,

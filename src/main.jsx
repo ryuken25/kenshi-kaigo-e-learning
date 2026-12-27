@@ -1,24 +1,25 @@
 import React,{useEffect,useMemo,useState,Suspense} from 'react';
 import {createRoot} from 'react-dom/client';
 import {BrowserRouter,Routes,Route,Link,useNavigate,useParams,useLocation,Navigate,Outlet} from 'react-router-dom';
-import {ChevronRight,RotateCcw,Users,Trophy,Medal,BookOpenText,Pencil,Palette,LogOut} from 'lucide-react';
+import {ChevronRight,RotateCcw,BookOpenText,Pencil} from 'lucide-react';
 import {sections,getSection,getLevel,randomQuestion} from './data.js';
 import Furigana,{CompareTerm,stripRuby} from './Furigana.jsx';
 import s1l1Content from './content/s1l1.json';
 import s1l1Ja from './content/s1l1-ja.json';
 import glossaryData from './content/glossary.index.json';
 import {useTermSheet} from './lib/termSheet.jsx';
-import {Avatar,ToastProvider,MaskotAktif,useLangMode,useSkin,applyChar,applyDark,readDark,themeSkinOf,useAchToast} from './lib/social.jsx';
+import {ToastProvider,MaskotAktif,useLangMode,useSkin,applyChar,applyDark,readDark,themeSkinOf,useAchToast} from './lib/social.jsx';
 import {AuthProvider,useAuth} from './context/AuthContext.jsx';
 import {ProgressProvider,useProgress} from './context/ProgressContext.jsx';
 import {useSectionUnlockMap} from './lib/buka.js';
 import {kanaToRomaji} from './lib/kana.js';
 import {sfx,installTapSfx} from './lib/sfx.js';
 import {bicara} from './lib/suara.js';
-import {Shell,Atas,BarFokus,LangSwitch,Memuat,patahJa} from './Kerangka.jsx';
+import {Shell,Atas,BarFokus,LangSwitch,Memuat,CatatanIsi,patahJa} from './Kerangka.jsx';
 import {Soal,Pilihan,Pembahasan,KakiKuis,IsiKuis,useTombolKuis} from './Kuis.jsx';
 import Rumah,{RuangMenyala} from './Rumah.jsx';
-import Beranda from './Beranda.jsx';
+import Beranda,{BelumResmi} from './Beranda.jsx';
+import {T,Tj,arti,nama,ketBab,useBahasa,BAHASA,setBahasa} from './lib/bahasa.js';
 import './huruf.css';import './dasar.css';import './furigana.css';import './maskot.css';import './rumah.css';import './layar.css';
 /* Deploy MENGHAPUS chunk lama. Nama berkasnya ber-hash isi, jadi tiap rilis bikin
    nama baru dan yang lama hilang dari deployment. Tab yang sudah terbuka masih
@@ -60,7 +61,8 @@ const FriendsPage=lazyReload(()=>import('./Social.jsx').then(m=>({default:m.Frie
 const LeaderboardPage=lazyReload(()=>import('./Social.jsx').then(m=>({default:m.LeaderboardPage})));
 const AchievementsPage=lazyReload(()=>import('./Social.jsx').then(m=>({default:m.AchievementsPage})));
 const OnboardingWizard=lazyReload(()=>import('./Social.jsx').then(m=>({default:m.OnboardingWizard})));
-const ProfileEditor=lazyReload(()=>import('./Social.jsx').then(m=>({default:m.ProfileEditor})));
+const Profile=lazyReload(()=>import('./Profil.jsx').then(m=>({default:m.Profile})));
+const UbahProfil=lazyReload(()=>import('./Profil.jsx').then(m=>({default:m.UbahProfil})));
 const ThemePage=lazyReload(()=>import('./Social.jsx').then(m=>({default:m.ThemePage})));
 
 /* ---------- satu bab: jadwal levelnya ---------- */
@@ -79,13 +81,13 @@ function SectionOverview(){
   const kini=level.findIndex(x=>!x.beres),selesai=level.filter(x=>x.beres).length,tuntas=selesai===s.levelCount;
   return <main className="page babPage"><Atas/>
     <div className="babKepala"><div className="babRuang"><RuangMenyala n={s.id}/><span className="babMaskot"><MaskotAktif sapa mood={tuntas?'happy':'idle'} key={skin}/></span></div>
-      <p className="kamarNomor">Bab {s.id}</p><h1 lang="ja">{patahJa(s.titleJa)}</h1><p className="babArti">{s.titleId}</p><p className="muted">{s.descriptionId||s.description}</p>
-      <div className="kamarMaju"><div className="batang"><i style={{['--p']:selesai/s.levelCount}}/></div><span>{selesai} dari {s.levelCount} level</span></div>
-      {!resmi&&<p className="teksKecil">Semua level boleh dicoba. Nilainya baru dihitung setelah 80% bab {s.id-1} selesai.</p>}
-      {tuntas&&<Link className="secondary tap" to={`/section/${s.id}/recap`}><RotateCcw/> Ulang bab ini</Link>}</div>
+      <p className="kamarNomor">{T('Bab {n}',{n:s.id})}</p><h1 lang="ja">{patahJa(s.titleJa)}</h1><p className="babArti">{arti(s)}</p><p className="muted">{ketBab(s)}</p>
+      <div className="kamarMaju"><div className="batang"><i style={{['--p']:selesai/s.levelCount}}/></div><span>{T('{a} dari {n} level selesai',{a:selesai,n:s.levelCount})}</span></div>
+      {!resmi&&<BelumResmi bab={s.id}/>}
+      {tuntas&&<Link className="secondary tap" to={`/section/${s.id}/recap`}><RotateCcw/> {T('Ulangi bab ini')}</Link>}</div>
     <ol className="daftar jadwal">{level.map(({l,beres,coba},i)=><li key={l.id} style={{['--i']:Math.min(i,10)}}><Link to={`/section/${s.id}/level/${l.id}`} className={`jadwalBaris tap ${i===kini&&!coba?'jadwalKini':''} ${coba?'jadwalCoba':''}`}>
-      <span className="jadwalNomor">{l.id}</span><span className="jadwalTeks"><b lang="ja">{l.titleJa}</b><small>{l.titleId}</small></span>
-      {beres?<i className="cap" lang="ja" aria-label="Selesai">済</i>:i===kini&&!coba?<span className="jadwalAjak">Kerjakan</span>:<ChevronRight size={20}/>}</Link></li>)}</ol>
+      <span className="jadwalNomor">{l.id}</span><span className="jadwalTeks"><b lang="ja">{l.titleJa}</b><small>{arti(l)}</small></span>
+      {beres?<i className="cap" lang="ja" aria-label={T('Selesai')}>済</i>:i===kini&&!coba?<span className="jadwalAjak">{T('Mulai')}</span>:<ChevronRight size={20}/>}</Link></li>)}</ol>
   </main>;
 }
 
@@ -93,14 +95,14 @@ function LevelHub(){
   const {sectionId,levelId}=useParams();const s=getSection(sectionId),l=getLevel(sectionId,levelId);
   const unlockMap=useSectionUnlockMap();const {isAuthenticated}=useProgress();
   if(!s||!l)return <Navigate to="/belajar"/>;
-  const lv=unlockMap[s.id]?.levels?.find(x=>x.levelId===l.id),buka=isAuthenticated?(lv?.levelUnlocked??(l.id===1)):true;
+  const resmi=unlockMap[s.id]?.official??(s.id===1),lv=unlockMap[s.id]?.levels?.find(x=>x.levelId===l.id),buka=isAuthenticated?(lv?.levelUnlocked??(l.id===1)):true;
   const dasar=`/section/${s.id}/level/${l.id}`;
-  return <main className="page levelPage"><Atas ke={`/section/${s.id}`} label={`Bab ${s.id}`}/>
+  return <main className="page levelPage"><Atas ke={`/section/${s.id}`} label={T('Bab {n}',{n:s.id})}/>
     <div className="levelIsi"><span className="levelMaskot"><MaskotAktif sapa/></span>
-      <div><p className="kamarNomor">Level {l.id} dari {s.levelCount}</p><h1 lang="ja">{patahJa(l.titleJa)}</h1><p className="babArti">{l.titleId}</p>
-        <p className="levelTujuan">{l.objectiveId}</p>
-        {!buka&&<p className="teksKecil">Level ini boleh dicoba. XP-nya masih kecil dan belum dihitung selesai sebelum level sebelumnya beres.</p>}
-        <div className="levelTombol"><Link className="primary big tap" to={`${dasar}/materi`}><BookOpenText/> Baca materi <small>{l.materi.length} kartu</small></Link><Link className="secondary big tap" to={`${dasar}/quiz`}><Pencil/> Langsung kuis <small>{l.questions.length} soal</small></Link></div></div></div>
+      <div><p className="kamarNomor">{T('Level {l} dari {n}',{l:l.id,n:s.levelCount})}</p><h1 lang="ja">{patahJa(l.titleJa)}</h1><p className="babArti">{arti(l)}</p>
+        <p className="levelTujuan">{l.isReview?T('Ulangi isi bab ini, lalu kerjakan 5 soal.'):T('Baca materinya dulu, lalu kerjakan 5 soal. Kalau sudah paham, boleh langsung kuis.')}</p>
+        {!buka&&(resmi?<p className="teksKecil">{T('Level {n} belum selesai. Kamu tetap boleh coba level ini, tapi belum dihitung selesai dan XP-nya cuma 3.',{n:l.id-1})}</p>:<BelumResmi bab={s.id}/>)}
+        <div className="levelTombol"><Link className="primary big tap" to={`${dasar}/materi`}><BookOpenText/> {T('Baca materi')} <small>{T('{n} kartu',{n:l.materi.length})}</small></Link><Link className="secondary big tap" to={`${dasar}/quiz`}><Pencil/> {T('Langsung kuis')} <small>{T('{n} soal',{n:l.questions.length})}</small></Link></div></div></div>
   </main>;
 }
 
@@ -147,13 +149,14 @@ function Materi(){
   useTombolKuis({jumlah:0,onPilih:()=>{},onLanjut:()=>geser(1),onMundur:()=>geser(-1)});
   if(!s||!l||!cards.length)return <Navigate to="/belajar"/>;
   const card=cards[i],terms=cardGlossaryTerms(card,glossaryData.terms);
-  return <main className="fokus materiPage"><h1 className="sr-only">Materi {l.titleId}</h1>
+  return <main className="fokus materiPage"><h1 className="sr-only">{T('Materi {judul}',{judul:nama(l)})}</h1>
     <BarFokus keluar={`/section/${s.id}/level/${l.id}`} maju={(i+1)/cards.length} teks={`${i+1}/${cards.length}`}/>
-    <div className="fokusAlat"><LangSwitch mode={mode} setMode={setMode}/><Link className="tautan" to={kuis}>Langsung kuis</Link></div>
+    <div className="fokusAlat"><LangSwitch mode={mode} setMode={setMode}/><Link className="tautan" to={kuis}>{T('Langsung kuis')}</Link></div>
+    {mode==='id'&&<CatatanIsi/>}
     <article className={`kartu rich-${card.type||'lesson'}`} key={card.id||i} style={{['--arah']:arah}}><RichCardBody card={card} mode={mode} glossary={glossary} onTerm={openTerm}/></article>
     {sheet}
-    {terms.length>0&&<section className="kartuIstilah"><h2>Istilah di kartu ini</h2><div>{terms.map(t=><button type="button" key={t.slug} onClick={()=>openTerm(t.kanji)} className="istilahKeping tap"><b lang="ja">{t.kanji}</b><small>{kanaToRomaji(t.reading)}</small></button>)}</div></section>}
-    <KakiKuis><div className="kakiTombol" data-sfx="own">{i>0&&<button type="button" className="secondary big tap" onClick={()=>geser(-1)}>Kembali</button>}<button type="button" className="primary big tap" onClick={()=>geser(1)}>{akhir?'Mulai kuis':'Lanjut'} <ChevronRight/></button></div></KakiKuis>
+    {terms.length>0&&<section className="kartuIstilah"><h2>{T('Istilah di kartu ini')}</h2><div>{terms.map(t=><button type="button" key={t.slug} onClick={()=>openTerm(t.kanji)} className="istilahKeping tap"><b lang="ja">{t.kanji}</b><small>{kanaToRomaji(t.reading)}</small></button>)}</div></section>}
+    <KakiKuis><div className="kakiTombol" data-sfx="own">{i>0&&<button type="button" className="secondary big tap" onClick={()=>geser(-1)}>{T('Kembali')}</button>}<button type="button" className="primary big tap" onClick={()=>geser(1)}>{akhir?T('Mulai kuis'):T('Lanjut')} <ChevronRight/></button></div></KakiKuis>
   </main>;
 }
 
@@ -173,9 +176,9 @@ function RichCardBody({card,mode,glossary,onTerm}){
   if(card.type==='term'){const t=card.term;const rom=t.romaji||(t.reading?kanaToRomaji(t.reading):'');return <div className="richTerm"><JapaneseTerm term={t} mode={mode} onTerm={onTerm}/><div className="termRoman">{rom}{t.meaning?` / ${t.meaning}`:''}</div><div className="termExample">{t.example&&mode==='id'&&<><p lang="ja" className="termExampleJa">{stripRuby(t.example.ja||'')}</p><p>{t.example.id}</p></>}{t.example&&mode!=='id'&&<Furigana field={t.example} mode={mode} glossary={glossary} onTerm={onTerm}/>}</div></div>}
   if(card.type==='explain') return <><Furigana field={heading} mode={mode} as="h2" glossary={glossary} onTerm={onTerm}/><Furigana field={body} mode={mode} className="richBody" glossary={glossary} onTerm={onTerm}/></>;
   if(card.type==='compare') return <><Furigana field={card.heading||heading} mode={mode} as="h2" glossary={glossary} onTerm={onTerm}/><div className="compareGrid">{card.rows.map(r=><div className="compareRow" key={r.term.kanji}><CompareTerm term={r.term} mode={mode} glossary={glossary} onTerm={onTerm}/><Furigana field={r.meaning} mode={mode} glossary={glossary} onTerm={onTerm}/><Furigana field={r.when} mode={mode} glossary={glossary} onTerm={onTerm}/></div>)}</div>{(card.note||heading)&&<Furigana field={card.note||heading} mode={mode} className="richNote" glossary={glossary} onTerm={onTerm}/>}</>;
-  if(card.type==='checkpoint') return <><span className="richTag">Cek cepat, tidak dinilai</span><Furigana field={card.question?.prompt} mode={mode} className="richQuestion" glossary={glossary} onTerm={onTerm}/><div className="checkpointOpts">{card.question.options.map(o=><div key={o.key} className="checkpointOption"><Furigana field={o.text} mode={mode} glossary={glossary} onTerm={onTerm}/></div>)}</div><p className="richNote">Jawabannya dibahas setelah kamu lanjut baca.</p></>;
-  if(card.type==='case') return <><span className="richTag">Kasus lapangan</span><Furigana field={heading} mode={mode} as="h2" glossary={glossary} onTerm={onTerm}/><Furigana field={card.scenario} mode={mode} className="richBody" glossary={glossary} onTerm={onTerm}/><Furigana field={card.prompt} mode={mode} className="richPrompt" glossary={glossary} onTerm={onTerm}/><Furigana field={card.reveal} mode={mode} className="richReveal" glossary={glossary} onTerm={onTerm}/></>;
-  if(card.type==='exam-tip') return <><span className="richTag">Tips ujian</span><Furigana field={heading} mode={mode} as="h2" glossary={glossary} onTerm={onTerm}/><Furigana field={body} mode={mode} className="richBody" glossary={glossary} onTerm={onTerm}/></>;
+  if(card.type==='checkpoint') return <><span className="richTag">{T('Coba jawab dulu, ini tidak dinilai')}</span><Furigana field={card.question?.prompt} mode={mode} className="richQuestion" glossary={glossary} onTerm={onTerm}/><ol className="checkpointOpts">{card.question.options.map(o=><li key={o.key} className="checkpointOption"><Furigana field={o.text} mode={mode} glossary={glossary} onTerm={onTerm}/></li>)}</ol>{card.question.explanation&&<details className="jawabCek"><summary className="tap">{T('Lihat jawaban')}</summary><p><b>{T('Jawabannya nomor {n}.',{n:card.question.options.findIndex(o=>o.key===card.question.answer)+1})}</b></p><Furigana field={card.question.explanation} mode={mode} glossary={glossary} onTerm={onTerm}/></details>}</>;
+  if(card.type==='case') return <><span className="richTag">{T('Contoh kasus')}</span><Furigana field={heading} mode={mode} as="h2" glossary={glossary} onTerm={onTerm}/><Furigana field={card.scenario} mode={mode} className="richBody" glossary={glossary} onTerm={onTerm}/><Furigana field={card.prompt} mode={mode} className="richPrompt" glossary={glossary} onTerm={onTerm}/><Furigana field={card.reveal} mode={mode} className="richReveal" glossary={glossary} onTerm={onTerm}/></>;
+  if(card.type==='exam-tip') return <><span className="richTag">{T('Tips ujian')}</span><Furigana field={heading} mode={mode} as="h2" glossary={glossary} onTerm={onTerm}/><Furigana field={body} mode={mode} className="richBody" glossary={glossary} onTerm={onTerm}/></>;
   if(card.type==='recap') return <><Furigana field={heading} mode={mode} as="h2" glossary={glossary} onTerm={onTerm}/><ul className="richRecap">{card.points.map((p,n)=><li key={n}><Furigana field={p} mode={mode} glossary={glossary} onTerm={onTerm}/></li>)}</ul></>;
   // Kartu istilah terkait — 60 istilah glossary yang dulu tak pernah muncul di konten
   // (audit 2026-08). Term tampil apa adanya (kanji/katakana), artinya selalu Indonesia.
@@ -235,7 +238,7 @@ function Quiz(){
   const q = roundQuestions[qi];
   // Tahan render sampai soal ujian selesai dimuat: menampilkan soal template dulu lalu
   // menukarnya di tengah jalan membuat soal berganti di depan mata user.
-  if(memuatSoal||!q) return <main className="page"><Memuat label="Menyiapkan soal…"/></main>;
+  if(memuatSoal||!q) return <main className="page"><Memuat label={T('Menyiapkan soal…')}/></main>;
 
   const answer=(i)=>{
     if(selected!==null||i>=q.choices.length) return;
@@ -259,7 +262,7 @@ function Quiz(){
     // nav dengan XP fallback palsu sementara attempt cuma nyangkut di pending localStorage
     // tanpa feedback = success screen bohong + data hilang diam-diam. attemptId stabil
     // (useState) jadi retry aman idempoten di server.
-    if(!result?.ok){ setSubmitErr(result?.error==='not_signed_in'?'Sesi kamu habis. Masuk lagi dulu supaya nilainya tersimpan.':'Nilai gagal disimpan. Cek koneksi, lalu coba lagi.'); return; }
+    if(!result?.ok){ setSubmitErr(result?.error==='not_signed_in'?T('Kamu perlu masuk lagi supaya nilainya tersimpan.'):T('Nilai gagal disimpan. Cek internetmu, lalu coba lagi.')); return; }
     const xpDelta = result?.data?.xpDelta ?? (correctCount*10+30);
     const isPreview = Boolean(result?.data?.isPreview);
     nav(`/section/${s.id}/level/${l.id}/result`,{state:{score:correctCount,total:totalCount,xpDelta,isPreview,newAchievements:result?.data?.newAchievements||[],newCharacters:result?.data?.newCharacters||[]}});
@@ -281,20 +284,20 @@ function Quiz(){
   };
 
   const sisaSalah=wrongThisRound.length>0;
-  const nextLabel=saving?'Menyimpan…':!isLastInRound?'Lanjut':sisaSalah?'Ulangi yang salah':'Lihat hasil';
+  const nextLabel=saving?T('Menyimpan…'):!isLastInRound?T('Lanjut'):sisaSalah?T('Ulangi yang salah'):T('Lihat hasil');
   aksi.jawab=answer;aksi.lanjut=()=>{if(selected!==null&&!saving)next()};
   const benar=selected===q.correctIndex;
 
   return <main className="fokus kuis">
     {termSheetEl}
     <BarFokus keluar={`/section/${s.id}/level/${l.id}`} maju={(qi+(selected!==null?1:0))/roundQuestions.length} teks={`${qi+1}/${roundQuestions.length}`} jaga={qi>0||selected!==null||phase==='retry'}/>
-    <div className="fokusAlat"><LangSwitch mode={quizMode} setMode={setQuizMode}/>{phase==='retry'&&<p className="ulangInfo"><RotateCcw size={17}/> Mengulang yang tadi salah</p>}</div>
+    <div className="fokusAlat"><LangSwitch mode={quizMode} setMode={setQuizMode}/>{phase==='retry'&&<p className="ulangInfo"><RotateCcw size={17}/> {T('Mengulang soal yang tadi salah')}</p>}</div>
     <IsiKuis key={`${q.id}-${phase}-${retryRound}-${qi}`}>
       <Soal ja={q.questionJa} id={q.questionId} opsi={q.choices.map((c,i)=>({ja:c,id:q.choiceIds?.[i]||''}))} mode={quizMode} glossary={gloss} onTerm={openTerm}/>
       <div className="kuisKanan"><Pilihan opsi={q.choices.map((c,i)=>({ja:c,id:q.choiceIds?.[i]||''}))} pilih={selected} nilai={selected===null?null:benar} kunci={selected===null?null:q.correctIndex} kunciTerkunci={selected!==null} onPilih={answer} mode={quizMode} glossary={gloss} onTerm={openTerm}/>
         <KakiKuis>{selected!==null&&<Pembahasan benar={benar} urut={qi}><Furigana field={{ja:q.explanationJa,id:q.explanationId}} mode={q.explanationJa?quizMode:'id'} as="p"/></Pembahasan>}
           {submitErr&&<p className="galat" role="alert">{submitErr}</p>}
-          <div className="kakiTombol"><button type="button" className="primary big tap" disabled={selected===null||saving} onClick={next}>{selected===null?'Pilih satu jawaban':nextLabel} {selected!==null&&<ChevronRight/>}</button></div></KakiKuis></div>
+          <div className="kakiTombol"><button type="button" className="primary big tap" disabled={selected===null||saving} onClick={next}>{selected===null?T('Pilih satu jawaban'):nextLabel} {selected!==null&&<ChevronRight/>}</button></div></KakiKuis></div>
     </IsiKuis>
   </main>;
 }
@@ -308,13 +311,13 @@ function Practice(){
   const lanjut=()=>{if(selected===null)return;setQ(randomQuestion(q.id));setSelected(null);window.scrollTo(0,0)};
   useTombolKuis({jumlah:5,onPilih:jawab,onLanjut:lanjut});
   return <main className="fokus kuis">{sheet}
-    <BarFokus keluar="/belajar" maju={hitung.n?hitung.b/hitung.n:0} teks={`${hitung.b} benar dari ${hitung.n}`}/>
+    <BarFokus keluar="/belajar" maju={hitung.n?hitung.b/hitung.n:0} teks={T('{b} benar dari {n}',{b:hitung.b,n:hitung.n})}/>
     <div className="fokusAlat"><LangSwitch mode={mode} setMode={setMode}/></div>
     <IsiKuis key={q.id+hitung.n*(selected===null?1:0)}>
-      <Soal ja={q.questionJa} id={q.questionId} opsi={q.choices.map((c,i)=>({ja:c,id:q.choiceIds?.[i]||''}))} mode={mode} glossary={glossary} onTerm={openTerm} info={`${q.sectionTitleId}, ${q.levelTitleId}`}/>
+      <Soal ja={q.questionJa} id={q.questionId} opsi={q.choices.map((c,i)=>({ja:c,id:q.choiceIds?.[i]||''}))} mode={mode} glossary={glossary} onTerm={openTerm} info={`${T('Bab {n}',{n:q.sectionId})}, ${nama(getLevel(q.sectionId,q.levelId))}`}/>
       <div className="kuisKanan"><Pilihan opsi={q.choices.map((c,i)=>({ja:c,id:q.choiceIds?.[i]||''}))} pilih={selected} nilai={selected===null?null:benar} kunci={selected===null?null:q.correctIndex} kunciTerkunci={selected!==null} onPilih={jawab} mode={mode} glossary={glossary} onTerm={openTerm}/>
         <KakiKuis>{selected!==null&&<Pembahasan benar={benar} urut={hitung.n}><Furigana field={{ja:q.explanationJa,id:q.explanationId}} mode={q.explanationJa?mode:'id'} as="p"/></Pembahasan>}
-          <div className="kakiTombol"><button type="button" className="primary big tap" disabled={selected===null} onClick={lanjut}>{selected===null?'Pilih satu jawaban':'Soal berikutnya'} {selected!==null&&<ChevronRight/>}</button></div></KakiKuis></div>
+          <div className="kakiTombol"><button type="button" className="primary big tap" disabled={selected===null} onClick={lanjut}>{selected===null?T('Pilih satu jawaban'):T('Soal berikutnya')} {selected!==null&&<ChevronRight/>}</button></div></KakiKuis></div>
     </IsiKuis>
   </main>;
 }
@@ -339,39 +342,16 @@ function Result(){
   const xp=state?.xpDelta??((state?.score||0)*10+30),sempurna=state?.score===state?.total,coba=Boolean(state?.isPreview);
   // Lulus = skor >= 60, sama dengan aturan server (api/progress.mjs).
   const lulus=(state?.total?(state.score||0)/state.total*100:0)>=60,terakhir=Number(levelId)>=s.levelCount;
-  return <main className="page hasilPage"><Atas ke={`/section/${s.id}`} label={`Bab ${s.id}`}/>
+  return <main className="page hasilPage"><Atas ke={`/section/${s.id}`} label={T('Bab {n}',{n:s.id})}/>
     <div className="hasilRuang"><RuangMenyala n={s.id} nyala={lulus}/><span className="babMaskot"><MaskotAktif mood={sempurna?'clap':lulus?'happy':'sad'}/></span></div>
-    <h1>{coba?'Percobaan selesai':sempurna?'Semua benar':lulus?'Level selesai':'Belum lulus'}</h1>
-    <p className="hasilAngka"><b>{state?.score||0}</b> dari {state?.total||5} benar<span>+{xp} XP</span></p>
-    <p className="muted hasilTeks">{coba?'Ini masih percobaan. Level baru dihitung selesai setelah level atau bab sebelumnya beres.':sempurna?`${l.titleId} sudah kamu kuasai.`:lulus?'Kalau mau lebih nempel, ulangi sekali lagi besok.':'Butuh minimal 60% benar supaya level ini selesai. Baca pembahasannya, lalu coba lagi.'}</p>
-    <div className="tombolBaris hasilTombol">{lulus||coba?<><Link className="primary big tap" to={terakhir?`/section/${s.id}/recap`:`/section/${s.id}/level/${Number(levelId)+1}`}>{terakhir?'Bab ini beres':'Level berikutnya'} <ChevronRight/></Link><Link className="secondary big tap" to={`/section/${s.id}/level/${levelId}/quiz`}><RotateCcw/> Ulangi</Link></>:<><Link className="primary big tap" to={`/section/${s.id}/level/${levelId}/quiz`}><RotateCcw/> Coba lagi</Link><Link className="secondary big tap" to={`/section/${s.id}/level/${levelId}/materi`}><BookOpenText/> Baca materinya</Link></>}</div>
+    <h1>{sempurna?T('Semua benar!'):coba?T('Kuis selesai'):lulus?T('Level selesai'):T('Belum lulus')}</h1>
+    <p className="hasilAngka">{Tj('{a} dari {n} benar',{a:<b>{state?.score||0}</b>,n:state?.total||5})}<span>+{xp} XP</span></p>
+    <p className="muted hasilTeks">{coba?T('Level ini belum dihitung selesai karena level atau bab sebelumnya belum beres. Nanti kerjakan sekali lagi ya.'):sempurna?T('Level ini sudah kamu selesaikan tanpa salah.'):lulus?T('Coba ulangi besok supaya kamu makin ingat.'):T('Level ini selesai kalau minimal 3 dari 5 jawabanmu benar. Baca materinya, lalu coba lagi.')}</p>
+    <div className="tombolBaris hasilTombol">{lulus||coba?<><Link className="primary big tap" to={terakhir?`/section/${s.id}/recap`:`/section/${s.id}/level/${Number(levelId)+1}`}>{terakhir?T('Lihat bab ini'):T('Level berikutnya')} <ChevronRight/></Link><Link className="secondary big tap" to={`/section/${s.id}/level/${levelId}/quiz`}><RotateCcw/> {T('Ulangi')}</Link></>:<><Link className="primary big tap" to={`/section/${s.id}/level/${levelId}/quiz`}><RotateCcw/> {T('Coba lagi')}</Link><Link className="secondary big tap" to={`/section/${s.id}/level/${levelId}/materi`}><BookOpenText/> {T('Baca materi')}</Link></>}</div>
   </main>;
 }
 
-function Recap(){const {sectionId}=useParams(),s=getSection(sectionId);if(!s)return <Navigate to="/belajar"/>;return <main className="page hasilPage"><Atas ke={`/section/${s.id}`} label={`Bab ${s.id}`}/><div className="hasilRuang"><RuangMenyala n={s.id}/><span className="babMaskot"><MaskotAktif sapa mood="happy"/></span></div><h1 lang="ja">{patahJa(s.titleJa)}</h1><p className="babArti">{s.titleId}</p><p className="muted hasilTeks">Mulai lagi dari kuis level 1, lalu lanjut level demi level.</p><div className="tombolBaris hasilTombol"><Link className="primary big tap" to={`/section/${s.id}/level/1/quiz`}>Ulang dari level 1 <ChevronRight/></Link>{s.id<13&&<Link className="secondary big tap" to={`/section/${s.id+1}`}>Ke bab {s.id+1}</Link>}</div></main>;}
-
-function Profile(){
-  const {user,isAuthenticated,logout}=useAuth();
-  const {totalXp,streakCurrent,completedCount,loading}=useProgress();
-  const nav=useNavigate();
-  // User baru (belum menyelesaikan onboarding) diarahkan ke wizard, sekali saja.
-  // Guard-nya cek gender+handle, bukan hanya onboarded_step, supaya user lama yang
-  // memang sudah lengkap tidak pernah diseret ke wizard.
-  if(isAuthenticated&&user&&user.onboardedStep!=='done'&&(!user.gender||!user.handle))return <Navigate to="/onboarding" replace/>;
-  const doLogout=async()=>{await logout();nav('/')};
-  if(loading)return <main className="page"><Memuat label="Membuka profil…"/></main>;
-  return <main className="page profilPage"><Atas/>
-    <div className="profilKepala"><Avatar characterId={user?.characterId} frame={user?.avatarFrame} size={92}/><div><h1>{user?.displayName||user?.name||'Kenshi'}</h1>{user?.handle&&<p className="muted">@{user.handle}</p>}</div></div>
-    <dl className="profilAngka"><div><dt>XP</dt><dd>{totalXp}</dd></div><div><dt>Hari beruntun</dt><dd>{streakCurrent}</dd></div><div><dt>Level selesai</dt><dd>{completedCount}</dd></div></dl>
-    <nav className="daftar" aria-label="Menu profil">
-      <Link className="pintu tap" to="/friends"><Users size={24}/><span><b>Teman</b></span><ChevronRight size={20}/></Link>
-      <Link className="pintu tap" to="/leaderboard"><Trophy size={24}/><span><b>Peringkat minggu ini</b></span><ChevronRight size={20}/></Link>
-      <Link className="pintu tap" to="/achievements"><Medal size={24}/><span><b>Pencapaian</b></span><ChevronRight size={20}/></Link>
-      <Link className="pintu tap" to="/tema"><Palette size={24}/><span><b>Tema dan suara</b></span><ChevronRight size={20}/></Link></nav>
-    <ProfileEditor/>
-    <button type="button" className="secondary tap" onClick={doLogout}><LogOut/> Keluar dari akun</button>
-  </main>;
-}
+function Recap(){const {sectionId}=useParams(),s=getSection(sectionId);if(!s)return <Navigate to="/belajar"/>;return <main className="page hasilPage"><Atas ke={`/section/${s.id}`} label={T('Bab {n}',{n:s.id})}/><div className="hasilRuang"><RuangMenyala n={s.id}/><span className="babMaskot"><MaskotAktif sapa mood="happy"/></span></div><h1 lang="ja">{patahJa(s.titleJa)}</h1><p className="babArti">{arti(s)}</p><p className="muted hasilTeks">{T('Ulangi kuisnya dari level 1 supaya kamu makin ingat.')}</p><div className="tombolBaris hasilTombol"><Link className="primary big tap" to={`/section/${s.id}/level/1/quiz`}>{T('Mulai dari level 1')} <ChevronRight/></Link>{s.id<13&&<Link className="secondary big tap" to={`/section/${s.id+1}`}>{T('Ke bab {n}',{n:s.id+1})}</Link>}</div></main>;}
 
 /* Terapkan karakter + tema pilihan user ke root (doc 49: karakter menentukan
    skin). Keluar/di-logout → atribut dicabut (momo default). */
@@ -423,7 +403,7 @@ function syncThemeColor(){
 function RequireAuth(){
   const {status}=useAuth();
   const loc=useLocation();
-  if(status==='loading')return <main className="page"><Memuat label="Memeriksa sesi…"/></main>;
+  if(status==='loading')return <main className="page"><Memuat/></main>;
   if(status!=='authenticated')return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname+loc.search)}`} replace/>;
   return <Outlet/>;
 }
@@ -432,20 +412,22 @@ function RequireAuth(){
    ini pintu masuk; harus jelas dalam 5 detik apa isinya dan kenapa perlu email. */
 const RUMAH_CONTOH=sections.map(s=>({id:s.id,titleJa:s.titleJa,levelCount:s.levelCount,selesai:0}));
 function Landing(){
-  const {status}=useAuth();const skin=useSkin();
+  const {status}=useAuth();const skin=useSkin(),kini=useBahasa();
   const [pilih,setPilih]=useState(1);
   if(status==='authenticated')return <Navigate to="/belajar" replace/>;
   return <main className="depan">
     <div className="depanTeks"><p className="depanMerek">Kenshi Kaigo</p>
-      <h1>Belajar ujian <span lang="ja">介護福祉士</span> dengan bahasa Indonesia</h1>
-      <p>13 bab dan 152 level, lengkap dengan furigana, terjemahan, dan soal ujian asli 2021 sampai 2026. Gratis.</p>
-      <Link className="primary big tap" to="/login">Masuk dengan email <ChevronRight/></Link>
-      <p className="teksKecil">Tidak perlu password. Kami kirim tautan masuk ke email kamu.</p></div>
+      <h1>{Tj('Belajar ujian {ujian} pakai bahasa Indonesia',{ujian:<span lang="ja">介護福祉士</span>})}</h1>
+      <p>{T('Ada 152 level dan soal ujian asli tahun 2021 sampai 2026, lengkap dengan furigana, terjemahan, dan suara. Semuanya gratis.')}</p>
+      <Link className="primary big tap" to="/login">{T('Masuk dengan email')} <ChevronRight/></Link>
+      <p className="teksKecil">{T('Tidak perlu password. Kami kirim tautan masuk ke email kamu.')}</p>
+      <div className="segmen depanBahasa" role="group" aria-label={T('Bahasa aplikasi')}>{BAHASA.map(([k,l])=><button key={k} type="button" lang={k} className={kini===k?'on':''} aria-pressed={kini===k} onClick={()=>setBahasa(k)}>{l}</button>)}</div></div>
     <div className="depanRumah"><Rumah isi={RUMAH_CONTOH} kini={1} pilih={pilih} onPilih={id=>{sfx('lampu');setPilih(id)}} skin={skin} mood="happy" contoh/></div>
   </main>;
 }
 
 function AppShell(){
+  useBahasa(); // ganti bahasa = gambar ulang semua layar, tanpa memuat ulang halaman
   return <BrowserRouter><ThemeApply/><Shell><Suspense fallback={<main className="page"><Memuat/></main>}><Routes>
     <Route path="/" element={<Landing/>}/>
     <Route path="/login" element={<Login/>}/>
@@ -459,6 +441,7 @@ function AppShell(){
       <Route path="/leaderboard" element={<LeaderboardPage/>}/>
       <Route path="/achievements" element={<AchievementsPage/>}/>
       <Route path="/profile" element={<Profile/>}/>
+      <Route path="/profile/ubah" element={<UbahProfil/>}/>
       <Route path="/glossary" element={<GlossaryPage/>}/>
       <Route path="/glossary/:slug" element={<GlossaryDetail/>}/>
       <Route path="/ujian" element={<FinalHome/>}/>

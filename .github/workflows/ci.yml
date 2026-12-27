@@ -36,7 +36,7 @@ jobs:
           const fs=require('fs');
           const p='src/content/translations.js';
           const s=fs.readFileSync(p,'utf8');
-          const broken=s.replace('adalah tema yang diujikan dalam ujian nasional','adalah materi penting. Hubungkan teori dengan martabat');
+          const broken=s.replace('termasuk topik penting dalam ujian nasional','adalah materi penting. Hubungkan teori dengan martabat');
           if(broken===s) throw new Error('tamper anchor tidak ditemukan — perbarui probe ini');
           fs.writeFileSync(p,broken);
           "

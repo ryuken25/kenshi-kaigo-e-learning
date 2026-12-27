@@ -1,27 +1,19 @@
-// Kutipan harian beranda — menggantikan teks statis "Belajar merawat dengan hati".
-// Isi pack v8 (data/quotes.json). Dipilih deterministik per tanggal+user lewat
-// hashSeed (data.js) — DILARANG pakai Math.random() di codebase ini.
+// Pepatah harian di beranda. Semuanya pepatah Jepang sungguhan dengan arti yang gampang dimengerti.
+// Dipilih tetap per tanggal + user lewat hash, tanpa Math.random().
 export const quotes=[
- {id:'q01',text:'Yang penting bukan seberapa cepat, tapi seberapa sering.'},
- {id:'q02',text:'Lima menit hari ini lebih berharga daripada dua jam minggu depan.'},
- {id:'q03',text:'急がば回れ',note:'Kalau buru-buru, ambil jalan memutar. (pepatah Jepang)'},
- {id:'q04',text:'継続は力なり',note:'Ketekunan itu sendiri adalah kekuatan. (pepatah Jepang)'},
- {id:'q05',text:'石の上にも三年',note:'Duduki batu tiga tahun, batu pun jadi hangat. (pepatah Jepang)'},
- {id:'q06',text:'Menolak bukan berarti melawan. Kadang itu satu-satunya cara dia bicara.'},
- {id:'q07',text:'Merawat itu bukan mengambil alih, tapi menunggu di tempat yang tepat.'},
- {id:'q08',text:'Kesalahan yang kamu tinjau ulang lebih berharga daripada jawaban yang kebetulan benar.'},
- {id:'q09',text:'七転び八起き',note:'Jatuh tujuh kali, bangkit delapan kali. (pepatah Jepang)'},
- {id:'q10',text:'Yang kamu catat hari ini menyelamatkan seseorang besok.'},
- {id:'q11',text:'Kanji yang sulit hari ini akan jadi kanji biasa bulan depan.'},
- {id:'q12',text:'初心忘るべからず',note:'Jangan lupakan niat awalmu. (Zeami)'},
- {id:'q13',text:'Kamu tidak harus paham semuanya sekarang. Cukup satu level lebih jauh dari kemarin.'},
- {id:'q14',text:'Martabat itu tidak diberikan. Tugas kita cuma tidak merampasnya.'},
- {id:'q15',text:'Bertanya itu tanda kamu peduli, bukan tanda kamu tidak mampu.'},
- {id:'q16',text:'塵も積もれば山となる',note:'Debu pun kalau menumpuk jadi gunung. (pepatah Jepang)'},
- {id:'q17',text:'Hari yang berat tetap dihitung. Buka aplikasi, satu soal saja, itu sudah cukup.'},
- {id:'q18',text:'Orang yang kamu rawat pernah merawat orang lain juga.'},
- {id:'q19',text:'Bahasa Jepangmu tidak harus sempurna. Harus cukup untuk dimengerti.'},
- {id:'q20',text:'千里の道も一歩から',note:'Perjalanan seribu ri dimulai dari satu langkah. (Laozi)'},
+ {text:'急がば回れ',id:'Kalau buru-buru, ambil jalan yang aman walaupun lebih jauh.',en:'When you are in a hurry, take the safe road even if it is longer.',ja:'急ぐときほど、遠回りでも確かな道を選ぶほうが早い。'},
+ {text:'継続は力なり',id:'Dikerjakan terus, lama-lama jadi bisa.',en:'Keep at it and you will get good at it.',ja:'続けていれば、いつか自分の力になる。'},
+ {text:'石の上にも三年',id:'Batu yang diduduki tiga tahun pun jadi hangat. Sabar, nanti ada hasilnya.',en:'Sit on a cold stone for three years and it gets warm. Be patient.',ja:'冷たい石も三年座れば暖まる。辛抱すれば報われる。'},
+ {text:'七転び八起き',id:'Jatuh tujuh kali, bangun delapan kali.',en:'Fall down seven times, get up eight.',ja:'何度失敗しても、また立ち上がる。'},
+ {text:'初心忘るべからず',id:'Jangan lupa semangat waktu pertama kali mulai.',en:'Remember how you felt when you first started.',ja:'始めたころの気持ちを忘れないこと。'},
+ {text:'塵も積もれば山となる',id:'Debu pun kalau menumpuk bisa jadi gunung.',en:'Even dust becomes a mountain when it piles up.',ja:'小さなことも、積み重なれば大きくなる。'},
+ {text:'千里の道も一歩から',id:'Perjalanan sejauh apa pun dimulai dari satu langkah.',en:'Even the longest trip starts with one step.',ja:'どんなに遠い道も、最初の一歩から始まる。'},
+ {text:'習うより慣れよ',id:'Sering latihan lebih cepat bikin bisa daripada cuma diajari.',en:'You learn more by doing than by being taught.',ja:'教わるより、何度もやって慣れるほうが身につく。'},
+ {text:'聞くは一時の恥、聞かぬは一生の恥',id:'Bertanya malunya sebentar. Tidak bertanya malunya seumur hidup.',en:'Asking is embarrassing for a moment. Not asking is embarrassing for life.',ja:'知らないことは、その場で聞いてしまうほうがいい。'},
+ {text:'失敗は成功のもと',id:'Dari gagal, kamu jadi tahu cara yang benar.',en:'Getting it wrong is how you learn to get it right.',ja:'失敗から学べば、次はうまくいく。'},
+ {text:'猿も木から落ちる',id:'Monyet pun bisa jatuh dari pohon. Yang jago juga pernah salah.',en:'Even monkeys fall from trees. Experts make mistakes too.',ja:'得意な人でも、失敗することはある。'},
+ {text:'雨垂れ石を穿つ',id:'Tetesan air pun lama-lama bisa melubangi batu.',en:'Drops of water will wear a hole in stone in time.',ja:'小さな力でも、続ければ大きなことができる。'},
+ {text:'笑う門には福来る',id:'Rezeki datang ke rumah yang penghuninya suka tertawa.',en:'Good luck comes to a home full of laughter.',ja:'いつも笑っている家には、幸せがやってくる。'},
 ];
 export const dailyQuote=(seedKey)=>quotes[hashSeedFn(seedKey)%quotes.length];
 const hashSeedFn=(s)=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};

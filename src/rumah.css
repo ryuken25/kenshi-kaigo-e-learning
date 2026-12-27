@@ -70,8 +70,8 @@
 .kamarArti{font-weight:700;margin-bottom:8px}
 .kamarMaju{display:grid;gap:6px;margin:16px 0}
 .kamarMaju span{font-weight:700;font-size:15px}
-.kamarRinci .tombolBaris{margin-top:18px}
-.kamarRinci .tombolBaris>*{flex:1 1 140px}
+.kamarTombol{display:grid;justify-items:center;gap:6px;margin-top:18px}
+.kamarTombol .primary{width:100%}
 .catatan{display:grid;gap:30px;margin-top:44px}
 .catatan h2{margin-bottom:12px}
 .target{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;gap:10px;min-height:38px;font-weight:700}

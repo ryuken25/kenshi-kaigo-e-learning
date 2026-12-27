@@ -4,13 +4,13 @@
 //   NOHOME layar tanpa tombol Beranda, H1 jumlah judul bukan satu, ERR galat di konsol.
 // Dulu berkas ini mengukur salinan markup yang ditulis tangan; salinannya basi tiap kali
 // JSX berubah. Sekarang yang diukur layar sungguhan.
-//   npx vite build && node scripts/qa/check-overflow.mjs [lebar,..] [light,dark] [momo,sora,kurumi]
+//   npx vite build && node scripts/qa/check-overflow.mjs [lebar,..] [light,dark] [momo,sora,kurumi] [id,en,ja]
 // Butuh Playwright (global atau PLAYWRIGHT_PATH). Exit 2 = tidak bisa mengukur, 1 = ada temuan.
 import {spawn,execSync} from 'node:child_process';
 import {createRequire} from 'node:module';
 import fs from 'node:fs';
-const W=(process.argv[2]||'320,390,768,1024,1440').split(',').map(Number),MODE=(process.argv[3]||'light').split(','),CHAR=(process.argv[4]||'momo').split(',');
-const RUTE='/ /login /belajar /section/2 /section/13 /section/2/level/4 /section/1/level/1/materi /section/2/level/4/materi /section/2/level/4/quiz /section/2/recap /practice /ujian /ujian/2025 /ujian/2025/bagian/1 /ujian/latihan /glossary /glossary/songen /friends /leaderboard /achievements /tema /profile'.split(' ');
+const W=(process.argv[2]||'320,390,768,1024,1440').split(',').map(Number),MODE=(process.argv[3]||'light').split(','),CHAR=(process.argv[4]||'momo').split(','),BHS=(process.argv[5]||'id').split(',');
+const RUTE='/ /login /belajar /section/2 /section/13 /section/2/level/4 /section/1/level/1/materi /section/2/level/4/materi /section/2/level/4/quiz /section/2/recap /practice /ujian /ujian/2025 /ujian/2025/bagian/1 /ujian/latihan /glossary /glossary/songen /friends /leaderboard /achievements /tema /profile /profile/ubah'.split(' ');
 let chromium;
 try{const req=createRequire(import.meta.url);({chromium}=req(process.env.PLAYWRIGHT_PATH||execSync('npm root -g').toString().trim()+'/playwright'))}catch{console.error('Playwright tidak ditemukan.');process.exit(2)}
 if(!fs.existsSync('dist/index.html')){console.error('dist/ belum ada, jalankan vite build dulu.');process.exit(2)}
@@ -29,7 +29,7 @@ for(const e of document.querySelectorAll('#root *')){if(!vis(e)||e.closest('.sr-
   if(e.closest('[disabled],[aria-disabled=true]'))continue;let bg=null,img=false,op=1;for(let p=e;p;p=p.parentElement){const s=getComputedStyle(p);op*=+s.opacity;const b=px(s.backgroundColor);if(s.backgroundImage!=='none')img=true;if(b[3]>.98){bg=b;break}}
   if(!bg)bg=px(getComputedStyle(document.body).backgroundColor);const f=px(c.color);const a=f[3]*op;const m=f.slice(0,3).map((v,i)=>v*a+bg[i]*(1-a));const l1=lum(m),l2=lum(bg);const k=(Math.max(l1,l2)+.05)/(Math.min(l1,l2)+.05);const fs=parseFloat(c.fontSize);if(k<((fs>=24||fs>=18.7&&+c.fontWeight>=700)?3:4.5)&&!img)out.push('CR '+k.toFixed(2)+' '+name(e)+' "'+e.innerText.slice(0,20)+'"');if(fs<12)out.push('SMALL '+fs+' '+name(e));}
 }
-if(!['/','/login','/onboarding'].includes(location.pathname)&&location.pathname!=='/belajar'&&![...document.querySelectorAll('main a,main button')].some(a=>/beranda/i.test(a.innerText+(a.getAttribute('aria-label')||''))))out.push('NOHOME');
+if(!['/','/login','/onboarding'].includes(location.pathname)&&location.pathname!=='/belajar'&&![...document.querySelectorAll('main a,main button')].some(a=>/beranda|home|ホーム/i.test(a.innerText+(a.getAttribute('aria-label')||''))))out.push('NOHOME');
 if(document.querySelectorAll('h1').length!==1)out.push('H1 '+document.querySelectorAll('h1').length);
 return [...new Set(out)]};
 const temuan=new Map();
@@ -38,13 +38,13 @@ const ukur=async(char,port)=>{
   const b=await chromium.launch();
   try{
     for(let i=0;i<40;i++){try{await fetch(U+'/__set',{method:'POST',body:JSON.stringify({char})});break}catch{await new Promise(r=>setTimeout(r,150))}}
-    for(const mode of MODE)for(const w of W){
+    for(const bhs of BHS)for(const mode of MODE)for(const w of W){
       const c=await b.newContext({viewport:{width:w,height:w<800?800:900},hasTouch:w<800,isMobile:w<800});
-      await c.addInitScript(m=>localStorage.setItem('kk_dark_mode',m==='dark'?'1':'0'),mode);
+      await c.addInitScript(([m,b])=>{localStorage.setItem('kk_dark_mode',m==='dark'?'1':'0');localStorage.setItem('kk_bahasa',b)},[mode,bhs]);
       const antre=RUTE.slice();
       await Promise.all([1,2].map(async()=>{
         const p=await c.newPage();let kini;
-        const catat=x=>{const k=kini+' | '+x.replace(/ [\d.x-]+$/,'');if(!temuan.has(k))temuan.set(k,[x,new Set()]);temuan.get(k)[1].add(`${char} ${mode} ${w}`)};
+        const catat=x=>{const k=kini+' | '+x.replace(/ [\d.x-]+$/,'');if(!temuan.has(k))temuan.set(k,[x,new Set()]);temuan.get(k)[1].add(`${char} ${mode} ${w} ${bhs}`)};
         p.on('pageerror',e=>catat('ERR '+e.message));p.on('console',m=>{if(m.type()==='error')catat('ERR '+m.text().slice(0,140))});
         while((kini=antre.shift())){await p.goto(U+kini);await p.waitForTimeout(1300);for(const x of await p.evaluate(F))catat(x)}
       }));
@@ -52,7 +52,7 @@ const ukur=async(char,port)=>{
     }
   }finally{await b.close();srv.kill()}
 };
-await Promise.all(CHAR.map((c,i)=>ukur(c,4700+i)));
+await Promise.all(CHAR.map((c,i)=>ukur(c,+(process.env.PORT0||4700)+i)));
 for(const [k,[x,di]] of temuan)console.log(k.split(' | ')[0],'|',x,'|',[...di].slice(0,5).join('; '));
-console.log(`${RUTE.length} rute x ${W.length} lebar x ${MODE.length} mode x ${CHAR.length} tema: ${temuan.size} temuan`);
+console.log(`${RUTE.length} rute x ${W.length} lebar x ${MODE.length} mode x ${CHAR.length} tema x ${BHS.length} bahasa: ${temuan.size} temuan`);
 process.exit(temuan.size?1:0);

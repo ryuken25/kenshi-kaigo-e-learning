@@ -18,10 +18,9 @@
 .navTaut svg{transition:transform .3s var(--pegas)}
 .navTaut[aria-current]{color:var(--accent)}
 .navTaut[aria-current] svg{transform:translateY(-2px) scale(1.12)}
-.navLebar{display:none}
 @media(max-width:410px){.kepalaIsi{gap:8px;padding:0 14px}.kepalaAngka small{display:none}.kepalaAngka a{padding:0 6px}.merek b{font-size:17px}}
 @media(max-width:345px){.merek b{display:none}}
-@media(min-width:1024px){.app{--bawah:0px}.app:not(.appPolos):not(.appFokus){--atas:calc(70px + env(safe-area-inset-top))}.navUtama{position:static;display:flex;gap:2px;padding:0;background:none;border:0;margin:0 auto}.navTaut{display:flex;gap:7px;min-height:44px;padding:0 12px;font-size:15px;border-radius:999px}.navLebar{display:flex}.navTaut[aria-current]{background:var(--accent-soft)}.navTaut[aria-current] svg{transform:none}.kepalaIsi{padding:0 34px}.kepalaAngka{margin-left:0}}
+@media(min-width:1024px){.app{--bawah:0px}.app:not(.appPolos):not(.appFokus){--atas:calc(70px + env(safe-area-inset-top))}.navUtama{position:static;display:flex;gap:2px;padding:0;background:none;border:0;margin:0 auto}.navTaut{display:flex;gap:7px;min-height:44px;padding:0 12px;font-size:15px;border-radius:999px}.navTaut[aria-current]{background:var(--accent-soft)}.navTaut[aria-current] svg{transform:none}.kepalaIsi{padding:0 34px}.kepalaAngka{margin-left:0}}
 @media(min-width:1024px) and (max-width:1180px){.navTaut svg{display:none}}
 
 .page{max-width:780px;margin:0 auto;padding:10px 18px calc(36px + var(--bawah));display:grid;gap:18px;align-content:start;justify-items:start}
@@ -36,6 +35,14 @@
 .atasMundur{display:inline-flex;align-items:center;gap:5px;min-height:46px;padding:0 10px;font-weight:700;color:var(--muted)}
 .maskotSapa{display:block;width:100%}
 .maskotSapa:active .mk{transform:scale(.97)}
+
+/* ---------- tab Sosial ---------- */
+.tabSosial{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:2px solid var(--line)}
+.tabSosial a{display:flex;align-items:center;justify-content:center;gap:7px;min-height:50px;margin-bottom:-2px;border-bottom:3px solid transparent;color:var(--muted);font-weight:700;font-size:15px;transition:color .18s,border-color .18s}
+.tabSosial [aria-current]{color:var(--accent);border-color:var(--accent)}
+@media(max-width:480px){.tabSosial a{flex-direction:column;gap:1px;min-height:58px;font-size:14px}}
+@media(min-width:640px){.tabSosial{justify-content:start;grid-template-columns:repeat(3,auto)}.tabSosial a{padding:0 22px}}
+.catatanIsi{color:var(--muted);font-size:14px;line-height:1.5}
 
 /* ---------- satu bab ---------- */
 .babRuang,.hasilRuang{position:relative;height:clamp(150px,30vw,210px);border-radius:var(--r);overflow:hidden;margin-bottom:16px}
@@ -211,8 +218,12 @@ li:last-child>.jadwalKini{margin-bottom:-4px;border-radius:0 0 var(--r) var(--r)
 .richNote{display:block;margin-top:16px;color:var(--muted)}
 .richNote.fg{font-size:16px}
 .richQuestion.fg{display:block;font-size:clamp(18px,1vw + 15px,23px)}
-.checkpointOpts{margin-top:14px}
-.checkpointOption{padding:11px 0;border-top:1px solid var(--line)}
+.checkpointOpts{margin-top:14px;counter-reset:pilih}
+.checkpointOption{display:grid;grid-template-columns:30px 1fr;align-items:baseline;padding:11px 0;border-top:1px solid var(--line);counter-increment:pilih}
+.checkpointOption::before{content:counter(pilih);font-weight:900;color:var(--accent)}
+.jawabCek{margin-top:10px;padding-top:6px;border-top:1px solid var(--line)}
+.jawabCek summary{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);font-weight:700;cursor:pointer;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.jawabCek .fg{display:block;margin-top:4px}
 .richPrompt.fg{display:block;margin:16px 0;font-weight:700}
 .richReveal.fg{display:block;padding:14px 16px;border-radius:var(--r-s);background:var(--surface2)}
 .kartu .richBody,.checkpointOption .fg,.termExample .fg{display:block}
@@ -294,7 +305,9 @@ li:last-child>.jadwalKini{margin-bottom:-4px;border-radius:0 0 var(--r) var(--r)
 .contoh{padding:6px 0}
 
 /* ---------- teman, peringkat, pencapaian ---------- */
-.avatarWrap{position:relative;flex:none;display:inline-grid;place-items:center;border-radius:50%;background:var(--accent-soft);padding:7%;box-shadow:0 0 0 3px var(--bingkai,transparent)}
+.avatarWrap{position:relative;flex:none;display:inline-grid;place-items:center;border-radius:50%;background:var(--accent-soft);box-shadow:0 0 0 3px var(--bingkai,transparent)}
+.avatarWrap img{width:86%}
+.pintu .avatarWrap{flex:none}
 .frame-none{--bingkai:transparent}.frame-bronze{--bingkai:#b87a4b}.frame-silver{--bingkai:#9fb0c3}.frame-gold{--bingkai:#e0a92e}.frame-sakura{--bingkai:#ef7fa4}.frame-rainbow{--bingkai:#7d5bd0}
 .cariTeman{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}
 .cariTeman .primary{min-height:52px}
@@ -341,7 +354,13 @@ li:last-child>.jadwalKini{margin-bottom:-4px;border-radius:0 0 var(--r) var(--r)
 .profilAngka>div{display:flex;flex-direction:column-reverse}
 .profilAngka dt{color:var(--muted);font-weight:700;font-size:14px}
 .profilAngka dd{margin:0;font-family:var(--font-title);font-size:29px;color:var(--accent)}
-.profilPage .pintu{min-height:60px}
+.profilKepala>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.profilUbah{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--surface);color:var(--accent)}
+.profilPage .pintu{width:100%;min-height:64px;text-align:left}
+.setelan{display:grid;gap:26px}
+.setelan h2{margin-bottom:10px;font-size:20px}
+.setelan .segmen+p{margin-top:10px}
+@media(min-width:900px){.profilPage{max-width:1000px}.profilKepala{padding-right:0}.setelan{grid-template-columns:1fr 1fr;gap:30px 40px}}
 .ubahProfil{display:grid;gap:14px}
 .ubahBaris{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}
 .ubahBaris .secondary{min-height:52px}
@@ -375,6 +394,7 @@ li:last-child>.jadwalKini{margin-bottom:-4px;border-radius:0 0 var(--r) var(--r)
 .depanTeks h1 span{white-space:nowrap}
 .depanTeks>p{max-width:46ch}
 .depanTeks .primary{margin:22px 0 12px}
+.depanBahasa{margin-top:18px}
 .depanRumah{padding:0 12px}
 @media(min-width:1024px){.depan{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:64px;align-items:center;padding-inline:40px}}
 .masuk{min-height:100dvh;display:grid;align-content:center;justify-items:center;gap:8px;padding:26px 22px;max-width:980px;margin:0 auto}
@@ -423,10 +443,12 @@ li:last-child>.jadwalKini{margin-bottom:-4px;border-radius:0 0 var(--r) var(--r)
 .kakiDalam{display:grid;gap:14px 48px;max-width:1240px;margin:0 auto}
 .kakiMerek b{font-family:var(--font-title);font-weight:400;font-size:21px}
 .kakiTaut{display:flex;flex-wrap:wrap;gap:0 22px}
-.kakiTaut a{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
+.kakiTaut a{justify-content:center;min-width:44px;display:inline-flex;align-items:center;min-height:44px;font-weight:700}
 .kakiTaut a:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
 .kakiKredit{font-size:14px;line-height:1.6}
-.kakiKredit a{display:inline-block;padding:3px 0;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.kakiKredit a{padding:3px 0;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .kaki :focus-visible{outline-color:var(--lamp)}
+/* Di HP kakinya cuma halaman rumput: papan nama, mobil, lalu satu baris kredit. Menunya sudah ada di bawah layar. */
+@media(max-width:699px){.kakiTaman{height:88px}.kakiTaman .kakiPapan,.kakiTaman .kakiHalte{height:66px}.kakiMobil{height:72px;margin-left:-75px}.kakiMerek,.kakiTaut{display:none}.kakiIsi{padding-top:10px;padding-bottom:calc(14px + var(--bawah) + env(safe-area-inset-bottom));background:var(--tanah);color:var(--ink)}.kakiKredit{text-align:center;text-wrap:balance}.kaki :focus-visible{outline-color:var(--accent)}}
 @media(max-width:480px){.kakiHalte{display:none!important}.kakiMobil{left:auto;right:14px;margin-left:0}}
 @media(min-width:900px){.kakiIsi{padding-inline:34px}.kakiDalam{grid-template-columns:auto 1fr;align-items:center}.kakiTaut{justify-content:flex-end}.kakiKredit{grid-column:1/-1}}

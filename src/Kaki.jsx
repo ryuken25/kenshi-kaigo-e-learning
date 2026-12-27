@@ -5,8 +5,9 @@ import React,{useEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {useSkin,charPath} from './lib/social.jsx';
 import {sfx} from './lib/sfx.js';
+import {T,Tj,kata} from './lib/bahasa.js';
 
-const TAUT=[['/ujian','Ujian asli'],['/practice','Soal acak'],['/glossary','Daftar istilah'],['/achievements','Pencapaian'],['/friends','Teman'],['/leaderboard','Peringkat'],['/tema','Tema dan suara']];
+const TAUT=[['/ujian',kata('Ujian asli')],['/practice',kata('Soal acak')],['/glossary',kata('Daftar istilah')],['/friends',kata('Teman')],['/leaderboard',kata('Peringkat')],['/achievements',kata('Pencapaian')]];
 const c=n=>`var(--${n})`;
 
 function Mobil({skin}){return <svg viewBox="0 0 232 112" aria-hidden="true">
@@ -38,12 +39,12 @@ export default function Kaki({masuk}){
   },[]);
   return <footer className="kaki">
     <div className="kakiTaman rm rmNyala" ref={ref}><Papan/><Halte/>
-      <button type="button" className={`kakiMobil tap ${tiba?'tiba':''}`} data-sfx="own" aria-label="Sapa mobil jemputan" onClick={()=>{sfx('pick');setLompat(n=>n+1)}}><span key={lompat} className={lompat?'mobilLompat':''}><Mobil skin={skin}/></span></button>
+      <button type="button" className={`kakiMobil tap ${tiba?'tiba':''}`} data-sfx="own" aria-label={T('Sapa mobil jemputan')} onClick={()=>{sfx('pick');setLompat(n=>n+1)}}><span key={lompat} className={lompat?'mobilLompat':''}><Mobil skin={skin}/></span></button>
     </div>
     <div className="kakiIsi"><div className="kakiDalam">
-      <div className="kakiMerek"><b>Kenshi Kaigo</b><p>Belajar ujian <span lang="ja">介護福祉士</span> dalam bahasa Indonesia, gratis.</p></div>
-      {masuk&&<nav className="kakiTaut" aria-label="Halaman lain">{TAUT.map(([to,t])=><Link key={to} to={to} className="tap">{t}</Link>)}</nav>}
-      <p className="kakiKredit">Suara karakter dan pembaca soal dibuat dengan <a href="https://voicevox.hiroshiba.jp/nemo/" target="_blank" rel="noreferrer">VOICEVOX Nemo</a>. Situs ini dibuat oleh <a href="https://wyna.dev" target="_blank" rel="noreferrer">Wyna Dev</a>.</p>
+      <div className="kakiMerek"><b>Kenshi Kaigo</b><p>{Tj('Belajar ujian {ujian} dalam bahasa Indonesia, gratis.',{ujian:<span lang="ja">介護福祉士</span>})}</p></div>
+      {masuk&&<nav className="kakiTaut" aria-label={T('Halaman lain')}>{TAUT.map(([to,t])=><Link key={to} to={to} className="tap">{T(t)}</Link>)}</nav>}
+      <p className="kakiKredit">{Tj('Semua suara memakai {suara}. Situs ini dibuat oleh {pembuat}.',{suara:<a href="https://voicevox.hiroshiba.jp/nemo/" target="_blank" rel="noreferrer">VOICEVOX Nemo</a>,pembuat:<a href="https://wyna.dev" target="_blank" rel="noreferrer">Wyna Dev</a>})}</p>
     </div></div>
   </footer>;
 }
