@@ -8,6 +8,7 @@ import {useAuth} from './context/AuthContext.jsx';
 import {useProgress} from './context/ProgressContext.jsx';
 import {MaskotAktif,charPath,useSkin,useDarkMode} from './lib/social.jsx';
 import {sfx} from './lib/sfx.js';
+import Kaki from './Kaki.jsx';
 
 const LANG_MODES=[['kanji','漢字','Kanji'],['furigana','ふり','Furigana'],['id','ID','Bahasa Indonesia']];
 export function LangSwitch({mode,setMode}){
@@ -73,7 +74,7 @@ export function Shell({children}){
   useEffect(()=>{window.scrollTo(0,0)},[p,search.includes('q=')?'':search]);
   const polos=p==='/'||p==='/login'||status!=='authenticated',fokus=FOKUS.test(p);
   const isi=n=>loading?'…':n;
-  if(polos||fokus)return <div className={`app ${fokus?'appFokus':'appPolos'}`}>{children}</div>;
+  if(polos||fokus)return <div className={`app ${fokus?'appFokus':'appPolos'}`}>{children}{(p==='/'||p==='/login')&&<Kaki/>}</div>;
   return <div className="app">
     <header className="kepala"><div className="kepalaIsi">
       <Link to="/belajar" className="merek" aria-label="Kenshi Kaigo, ke beranda"><img src={charPath(skin)} alt="" width="40" height="40"/><b>Kenshi Kaigo</b></Link>
@@ -81,6 +82,6 @@ export function Shell({children}){
       <div className="kepalaAngka"><Link to="/profile" title="Hari berturut-turut"><Flame size={18}/><b>{isi(streakCurrent)}</b><span className="sr-only">hari berturut-turut</span></Link><Link to="/leaderboard" title="Total XP"><Star size={18}/><b>{isi(totalXp)}</b><small>XP</small></Link>
         <button type="button" className="tombolMode tap" data-sfx="own" aria-label={gelap?'Pakai mode terang':'Pakai mode gelap'} onClick={()=>{sfx(gelap?'on':'off');setGelap(!gelap)}}>{gelap?<Sun size={20}/>:<Moon size={20}/>}</button></div>
     </div></header>
-    {children}
+    {children}<Kaki masuk/>
   </div>;
 }

@@ -23,6 +23,21 @@ export function parseRuby(src){
   return out;
 }
 
+/* Browser boleh memotong baris tepat sebelum/sesudah kotak ruby, jadi 「 tertinggal di ujung
+   baris dan ， jatuh ke awal baris berikutnya. Tanda baca yang menempel dibungkus bersama
+   ruby-nya (.fg-rapat). Kata panjang dilewati supaya tidak meluber di layar 320px. */
+const BUKA=/[「『（〔]+$/,TUTUP=/^[，、。」』）〕]+/;
+function rapatkan(toks){
+  const o=toks.map(t=>({...t}));
+  o.forEach((t,i)=>{
+    if(t.t!=='ruby'||Math.max(t.base.length,t.rt.length*.6)>6)return;
+    const p=o[i-1],n=o[i+1];
+    if(p?.t==='text')p.v=p.v.replace(BUKA,m=>{t.a=m;return ''});
+    if(n?.t==='text')n.v=n.v.replace(TUTUP,m=>{t.z=m;return ''});
+  });
+  return o;
+}
+
 export const stripRuby=(s)=>(s||'').replace(RUBY_RE,'$1');
 export const toKana=(s)=>(s||'').replace(RUBY_RE,'$2');
 export const hasRuby=(s)=>{RUBY_RE.lastIndex=0;return RUBY_RE.test(s||'')};
@@ -66,7 +81,7 @@ function Furigana({field,mode='kanji',className='',as:Tag='span',variant='defaul
   const picked=pickLang(field,mode);
   const lang=picked.lang,fallback=picked.fallback;
   const text=useMemo(()=>lang==='ja'?annotate(picked.text,mode):picked.text,[picked.text,lang,mode]);
-  const tokens=useMemo(()=>lang==='ja'?parseRuby(text):null,[text,lang]);
+  const tokens=useMemo(()=>lang==='ja'?rapatkan(parseRuby(text)):null,[text,lang]);
   const variantClass=variant==='opt'?'fg--opt':variant==='tight'?'fg--tight':variant==='lg'?'fg--lg':variant==='xl'?'fg--xl':'';
 
   if(lang==='id')return <Tag lang="id" className={`fg fg--id ${variantClass} ${className}`} data-mode={mode}>{renderParagraphs(text)}{fallback&&<span className="fg__note"> (terjemahan belum tersedia)</span>}</Tag>;
@@ -75,12 +90,13 @@ function Furigana({field,mode='kanji',className='',as:Tag='span',variant='defaul
   return <Tag lang="ja" className={`fg ${variantClass} ${className}`} data-mode={mode}>{tokens.map((tok,i)=>{
     if(tok.t!=='ruby')return <span key={i}>{tok.v}</span>;
     const clickable=isTerm(tok.base);
-    return <ruby key={i} className={`fg-ruby${clickable?' is-term':''}`}
+    const ruby=<ruby key={i} className={`fg-ruby${clickable?' is-term':''}`}
       onClick={clickable?(e)=>{e.stopPropagation();onTerm(tok.base)}:undefined}
       role={clickable?'button':undefined} tabIndex={clickable?0:undefined}
       onKeyDown={clickable?(e)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onTerm(tok.base)}}:undefined}>
       <span className="fg-rb">{tok.base}</span><rt className="fg-rt">{tok.rt}</rt>
     </ruby>;
+    return tok.a||tok.z?<span key={i} className="fg-rapat">{tok.a}{ruby}{tok.z}</span>:ruby;
   })}</Tag>;
 }
 

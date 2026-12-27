@@ -1,7 +1,7 @@
 /* Kuis.jsx: potongan layar soal yang dipakai kuis level, soal acak, latihan bebas, dan ujian.
    Semua teks Jepang tetap lewat <Furigana>. Di HP: soal, pilihan, lalu kaki yang menempel di
    bawah. Di layar lebar: soal di kiri, pilihan dan pembahasan di kanan. */
-import React,{useEffect,useRef} from 'react';
+import React,{useEffect,useLayoutEffect,useRef} from 'react';
 import {Check,X,Volume2,Square} from 'lucide-react';
 import Furigana from './Furigana.jsx';
 import {MaskotAktif} from './lib/social.jsx';
@@ -23,6 +23,34 @@ export function useTombolKuis({jumlah,onPilih,onLanjut,onMundur}){
     };
     window.addEventListener('keydown',k);return ()=>window.removeEventListener('keydown',k);
   },[]);
+}
+
+/** Isi layar soal. Di PC dan tablet miring seluruh layar soal harus muat tanpa gulir halaman:
+    tiap kolom mengecilkan hurufnya sendiri (--skala) sampai pas. Kalau batas terkecil pun
+    belum cukup, kolom itu saja yang bisa digulir. Di HP skala selalu 1. */
+const PAS='(min-width:900px) and (min-height:520px) and (orientation:landscape)';
+export function IsiKuis({children}){
+  const ref=useRef(null);
+  const paskan=()=>{
+    const isi=ref.current;if(!isi)return;
+    const pas=matchMedia(PAS).matches,soal=isi.querySelector('.soal'),pilihan=isi.querySelector('.pilihan');
+    const luber=k=>k.scrollHeight>k.clientHeight+1;
+    const kecilkan=k=>{let s=1;k.style.setProperty('--skala',s);while(pas&&s>.64&&luber(k))k.style.setProperty('--skala',s=Math.round((s-.03)*100)/100)};
+    isi.style.removeProperty('--kiri');kecilkan(soal);kecilkan(pilihan);
+    if(!pas)return;
+    // Soal kasus panjang dengan pilihan pendek: kolom kiri dilebarkan.
+    if(luber(soal)&&!luber(pilihan)){isi.style.setProperty('--kiri','1.5fr');kecilkan(soal);kecilkan(pilihan)}
+    // Masih belum muat: pastikan setidaknya jawaban benar atau pilihan user yang kelihatan.
+    const o=luber(pilihan)&&(pilihan.querySelector('.opsiBenar')||pilihan.querySelector('.opsiPilih'));
+    if(o)pilihan.scrollTop=o.offsetTop-pilihan.offsetTop-(pilihan.clientHeight-o.offsetHeight)/2;
+  };
+  useLayoutEffect(paskan);
+  useEffect(()=>{
+    window.addEventListener('resize',paskan);document.fonts?.ready.then(paskan);
+    const g=[...ref.current.querySelectorAll('img')];g.forEach(x=>x.addEventListener('load',paskan));
+    return ()=>window.removeEventListener('resize',paskan);
+  },[]);
+  return <div className="kuisIsi" ref={ref}>{children}</div>;
 }
 
 export function Soal({ja,id,mode,glossary,onTerm,gambar,info,dengar=true}){

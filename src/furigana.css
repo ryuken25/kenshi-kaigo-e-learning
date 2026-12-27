@@ -28,6 +28,7 @@
    text-bottom menyejajarkan tepi BAWAH kotak dengan tepi bawah baris -> selisih 0px di
    WebKit, Firefox, dan Chromium (ketiganya diukur). */
 .fg-ruby{display:inline-flex;flex-direction:column-reverse;align-items:center;vertical-align:text-bottom;margin-inline:.1em;line-height:1.2;text-align:center;white-space:nowrap}
+.fg-rapat{white-space:nowrap}
 .fg-rb{display:block;line-height:1.1;white-space:nowrap}
 /* Lantai 11px -> 13px (rasio .55em SENGAJA tidak diubah).
    Dua angka ini mengatur konteks berbeda: lantai px yang menang di TEKS BIASA (font 16px,

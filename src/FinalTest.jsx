@@ -1,4 +1,4 @@
-import React,{useState,useEffect} from 'react';
+import React,{useState,useEffect,useRef} from 'react';
 import {Link,useNavigate,useParams} from 'react-router-dom';
 import {ChevronRight,ChevronLeft,Menu,Shuffle} from 'lucide-react';
 import finalData,{isCorrectAnswer} from './content/final/index.js';
@@ -7,7 +7,7 @@ import {useTermSheet} from './lib/termSheet.jsx';
 import {sfx} from './lib/sfx.js';
 import {bicara} from './lib/suara.js';
 import {Atas,BarFokus,LangSwitch,Lembar,Memuat} from './Kerangka.jsx';
-import {Soal,Pilihan,Pembahasan,KakiKuis,useTombolKuis} from './Kuis.jsx';
+import {Soal,Pilihan,Pembahasan,KakiKuis,IsiKuis,useTombolKuis} from './Kuis.jsx';
 
 const parts=[1,2,3,4,5],years=[2026,2025,2024,2023,2022,2021],key='kk_final_progress';
 const readProgress=()=>{try{return JSON.parse(localStorage.getItem(key)||'{}')}catch{return {}}};
@@ -64,9 +64,9 @@ useTombolKuis({jumlah:item.options.length,onPilih:i=>choose(item.options[i].key)
 return <main className="fokus kuis">{termSheetEl}
   <BarFokus keluar="/ujian" maju={Math.min(1,count/100)} teks={count>=100?`${count} soal`:`${count}/100`}/>
   <div className="fokusAlat"><LangSwitch mode={lang} setMode={setLang}/></div>
-  <div className="kuisIsi" key={q}><Soal ja={item.prompt.ja} id={item.prompt.id} mode={lang} glossary={gloss} onTerm={openTerm} gambar={gambarSoal(item)} info={`Ujian ${item.year}, soal ${item.no}`}/>
+  <IsiKuis key={q}><Soal ja={item.prompt.ja} id={item.prompt.id} mode={lang} glossary={gloss} onTerm={openTerm} gambar={gambarSoal(item)} info={`Ujian ${item.year}, soal ${item.no}`}/>
     <div className="kuisKanan"><Pilihan opsi={opsiSoal(item)} pilih={selected?item.options.findIndex(o=>o.key===selected):null} nilai={benar} kunciTerkunci={selected!==null} onPilih={i=>choose(item.options[i].key)} mode={lang} glossary={gloss} onTerm={openTerm}/>
-      <KakiKuis>{selected&&<Pembahasan benar={benar} urut={q}><p>{item.explanation.id}</p></Pembahasan>}<div className="kakiTombol"><button type="button" className="primary big tap" disabled={!selected} onClick={lanjut}>{selected?'Soal berikutnya':'Pilih satu jawaban'} {selected&&<ChevronRight/>}</button></div></KakiKuis></div></div>
+      <KakiKuis>{selected&&<Pembahasan benar={benar} urut={q}><p>{item.explanation.id}</p></Pembahasan>}<div className="kakiTombol"><button type="button" className="primary big tap" disabled={!selected} onClick={lanjut}>{selected?'Soal berikutnya':'Pilih satu jawaban'} {selected&&<ChevronRight/>}</button></div></KakiKuis></div></IsiKuis>
 </main>}
 /* Beranda ujian: enam tahun sebagai baris, latihan bebas sebagai satu ajakan di atasnya. */
 export function FinalHome(){const [prog,setProg]=useState(getProgress);useEffect(()=>{ensureProgress().then(()=>{setProg({...getProgress()});if(!localStorage.getItem('kk_final_merged')){mergeLocalToServer();try{localStorage.setItem('kk_final_merged','1')}catch{}}});},[]);
@@ -86,6 +86,11 @@ export function FinalYear(){const {year}=useParams(),y=Number(year),d=finalData[
       <p>{mode==='practice'?'Begitu menjawab, benar atau salahnya langsung kelihatan beserta pembahasannya.':'Tidak ada petunjuk sampai satu bagian kamu kirim, sama seperti ujian aslinya.'}</p></div>
     <ol className="daftar">{parts.map(n=>{const x=p[n];return <li key={n}><Link className="tahun tap" to={`/ujian/${y}/bagian/${n}`}><b className="jadwalNomor">{n}</b><span className="tahunTeks"><b>Bagian {n}</b><small>Soal {(n-1)*25+1} sampai {n*25}</small></span><b className="orangXp">{x?`${x.best}/25`:''}</b><ChevronRight size={20}/></Link></li>})}</ol>
   </main>}
+/* Nomor soal, dipakai dua kali: pita tipis yang menempel di atas dan laci di kanan.
+   Pita digeser sendiri supaya nomor yang sedang dibuka selalu di tengah. */
+function NomorSoal({kelas,qs,qi,answers,onKe}){const ref=useRef(null);
+  useEffect(()=>{const n=ref.current,k=n?.children[qi];if(k&&n.scrollWidth>n.clientWidth)n.scrollTo({left:k.offsetLeft-(n.clientWidth-k.offsetWidth)/2,behavior:'smooth'})},[qi]);
+  return <nav ref={ref} className={kelas} aria-label="Loncat ke soal">{qs.map((x,i)=><button key={x.no} type="button" className={`${i===qi?'kini':''} ${answers[x.no]!==undefined?'isi':''}`} aria-current={i===qi?'true':undefined} aria-label={`Soal ${x.no}${answers[x.no]!==undefined?', sudah dijawab':''}`} onClick={()=>onKe(i)}><b>{x.no}</b></button>)}</nav>}
 // `ok` wajib: slice() nerima indeks negatif & non-integer, jadi tanpa cek ini /ujian/2021/bagian/-1
 // nyajikan soal 76-100 dengan label "Bagian -1", dan part/1.5 nyajikan soal 13-37 (nyeberang dua
 // bagian). Number.isInteger sekaligus nolak NaN, jadi param non-numerik ikut ketangkep.
@@ -103,12 +108,13 @@ const selesai=()=>blm>=0?setKosong(blm):submit();
 aksi.jawab=i=>{if(q.options[i])choose(q.options[i].key)};aksi.lanjut=()=>{if(qi<24)ke(qi+1)};aksi.mundur=()=>{if(qi>0)ke(qi-1)};
 return <main className="fokus kuis">{termSheetEl}
   <BarFokus keluar={`/ujian/${year}`} maju={terjawab/25} teks={<>{terjawab}/25<em className="teksLebar"> dijawab</em></>} jaga={terjawab>0} pesan="Jawaban di bagian ini belum dikirim, jadi nanti mulai lagi dari soal pertama."><button type="button" className="tombolNomor tap" aria-label="Daftar nomor soal" aria-haspopup="dialog" aria-expanded={daftar} onClick={()=>setDaftar(true)}><Menu size={22}/></button></BarFokus>
+  <NomorSoal kelas="nomorPita" qs={qs} qi={qi} answers={answers} onKe={ke}/>
   <div className="fokusAlat"><LangSwitch mode={lang} setMode={setLang}/><p className="ulangInfo">{mode==='practice'?'Mode latihan':'Mode ujian'}</p></div>
-  <div className="kuisIsi" key={qi}><Soal ja={q.prompt.ja} id={q.prompt.id} mode={lang} glossary={gloss} onTerm={openTerm} gambar={gambarSoal(q)} info={`Soal ${q.no}`} dengar={mode==='practice'}/>
+  <IsiKuis key={qi}><Soal ja={q.prompt.ja} id={q.prompt.id} mode={lang} glossary={gloss} onTerm={openTerm} gambar={gambarSoal(q)} info={`Soal ${q.no}`} dengar={mode==='practice'}/>
     <div className="kuisKanan"><Pilihan opsi={opsiSoal(q)} pilih={answers[q.no]===undefined?null:q.options.findIndex(o=>o.key===answers[q.no])} nilai={nilai} onPilih={i=>choose(q.options[i].key)} mode={lang} glossary={gloss} onTerm={openTerm}/>
       <KakiKuis>{nilai!==null&&<Pembahasan key={answers[q.no]} benar={nilai} urut={qi}><p>{q.explanation.id}</p></Pembahasan>}{submitErr&&<p className="galat" role="alert">{submitErr}</p>}
-        <div className="kakiTombol"><button type="button" className="secondary big tap" disabled={qi===0} onClick={()=>ke(qi-1)} aria-label="Soal sebelumnya"><ChevronLeft/></button>{qi<24?<button type="button" className="primary big tap" onClick={()=>ke(qi+1)}>{answers[q.no]===undefined?'Lewati dulu':'Berikutnya'} <ChevronRight/></button>:<button type="button" className="primary big tap" disabled={kirim} onClick={selesai}>{kirim?'Mengirim…':'Kirim bagian ini'}</button>}</div></KakiKuis></div></div>
-  {daftar&&<Lembar onClose={()=>setDaftar(false)} label="Daftar nomor soal" className="laciNomor"><h2>Nomor soal</h2><p className="muted">{terjawab?`${terjawab} sudah dijawab, ${25-terjawab} masih kosong.`:'Belum ada yang dijawab.'}</p><nav className="nomorSoal" aria-label="Loncat ke soal">{qs.map((x,i)=><button key={x.no} type="button" className={`${i===qi?'kini':''} ${answers[x.no]!==undefined?'isi':''}`} aria-current={i===qi?'true':undefined} aria-label={`Soal ${x.no}${answers[x.no]!==undefined?', sudah dijawab':''}`} onClick={()=>loncat(i)}>{x.no}</button>)}</nav></Lembar>}
+        <div className="kakiTombol"><button type="button" className="secondary big tap" disabled={qi===0} onClick={()=>ke(qi-1)} aria-label="Soal sebelumnya"><ChevronLeft/></button>{qi<24?<button type="button" className="primary big tap" onClick={()=>ke(qi+1)}>{answers[q.no]===undefined?'Lewati dulu':'Berikutnya'} <ChevronRight/></button>:<button type="button" className="primary big tap" disabled={kirim} onClick={selesai}>{kirim?'Mengirim…':'Kirim bagian ini'}</button>}</div></KakiKuis></div></IsiKuis>
+  {daftar&&<Lembar onClose={()=>setDaftar(false)} label="Daftar nomor soal" className="laciNomor"><h2>Nomor soal</h2><p className="muted">{terjawab?`${terjawab} sudah dijawab, ${25-terjawab} masih kosong.`:'Belum ada yang dijawab.'}</p><NomorSoal kelas="nomorSoal" qs={qs} qi={qi} answers={answers} onKe={loncat}/></Lembar>}
   {kosong!==null&&<Lembar onClose={()=>setKosong(null)} label="Masih ada soal kosong" className="tanya"><h2>Masih ada {25-terjawab} soal kosong</h2><p className="muted">Soal kosong dihitung salah.</p><div className="tombolBaris"><button type="button" className="primary tap" onClick={()=>{ke(kosong);setKosong(null)}}>Isi soal {qs[kosong].no}</button><button type="button" className="secondary tap" onClick={submit}>Kirim saja</button></div></Lembar>}
 </main>}
 /* Review per soal. Sumber utama: field `review` dari /api/final (server yang
