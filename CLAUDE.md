@@ -10,11 +10,12 @@ npm run dev                  # Vite dev server (frontend only — see the warnin
 npm run build                # build-glossary-index.mjs, then vite build (prebuild runs validate:translation)
 npm run preview
 
-npm run validate             # the nine gates below, in order; run this before pushing
+npm run validate             # every gate below, in order; run this before pushing
 npm run validate:glossary    # slug/kanji uniqueness, reading is pure hiragana, related-slug refs resolve
 npm run validate:final       # 6 years x 125 questions, 5 options, answer in 1..5, 5 parts of 25
 npm run validate:sections    # level counts agree: src/data.js == api/_sections.mjs == 005_*.sql
 npm run validate:jsx         # every <Capitalized/> in JSX is declared in that file (a bare one blanks the app)
+npm run validate:bahasa      # every T('…') sentence exists in src/bahasa/en.js and ja.js
 npm run validate:css-classes # every className in JSX has a rule in one of the src/*.css files
 npm run validate:ruby        # static gate: no leaked bracket annotations (3 classes)
 npm run validate:romaji      # glossary romaji == kanaToRomaji(reading); --write to fix
@@ -43,11 +44,9 @@ env vars in README.md, or the deployed site.
   code, so a real failure reads as `EXIT=0`. Run them bare.
 - `validate:furigana` and `validate:browsers` exit **2**, not 0, when they find no browser/engine
   to measure with — "measured nothing" must never look like "passed". Only 0 is green.
-- The gate count drifted: README used to say "8 gates" from before `validate:romaji` joined the
-  chain. It is 9, and README now says so.
 - `validate:overflow` opens the **built app** through `scripts/qa/mock-server.mjs` (fake API, no
-  database) and walks 22 routes, so run `npx vite build` first. Arguments: widths, `light,dark`,
-  `momo,sora,kurumi`. The mock server is also the way to look at anything behind the login locally.
+  database) and walks 23 routes, so run `npx vite build` first. Arguments: widths, `light,dark`,
+  `momo,sora,kurumi`, `id,en,ja`. The mock server is also the way to look at anything behind the login locally.
 
 Two gates exist because of outages, and undoing either re-opens a white screen:
 
@@ -434,6 +433,18 @@ the lamp on, and the mascot walks to the room you are in. Keep to it.
   `scripts/gen-fonts.py <ttf dir>` rebuilds them; a new kanji in a **title** needs a rebuild.
 - No eyebrow labels, no "X: Y" copy, no identical fade-up on everything. Give a motion a reason.
 
+### Bahasa aplikasi
+
+`src/lib/bahasa.js` holds the app language (`id`, `en`, `ja`, stored in `kk_bahasa`). The Indonesian sentence is
+the key: write `T('Kalimat {n}',{n})`, `Tj()` when a placeholder is a React node, and `kata()` to mark a string in a
+module constant. Add the same sentence to `src/bahasa/en.js` and `ja.js`, or `validate:bahasa` fails. Question
+translations, explanations, glossary meanings and lessons exist only in Indonesian so far; `CatatanIsi` says so
+on those screens. A new kanji in a Japanese heading needs `scripts/gen-fonts.py` again.
+
+Bottom menu: Beranda, Ujian, Istilah, Sosial (friends, ranking, achievements as tabs), Profil. `src/Profil.jsx` is the
+settings page (theme, language, sound, account); the theme picker `/tema` is reached from there. On phones the
+footer is only the garden scene and one credit line, because the menu is already at the bottom.
+
 ### Maskot
 
 `src/Maskot.jsx` is a rigged SVG (ears, tail, arms, eyes are separate `mk-*` groups), motion lives in
@@ -469,7 +480,7 @@ footer (`src/Kaki.jsx`) is required.
 the pinned strip and the drawer behind the hamburger.
 
 Client-side keys: `kaigoKittyProgress`, `kaigoKittyClientId`, `kk_final_progress`, `kk_final_mode`,
-`kk_final_merged`, `kk_lang_mode`, `kk_unlimited_count`, `kk_sfx`, `kk_suara` (localStorage); `kk_materi_pos_<s>_<l>`,
+`kk_final_merged`, `kk_lang_mode`, `kk_unlimited_count`, `kk_sfx`, `kk_suara`, `kk_bahasa` (localStorage); `kk_materi_pos_<s>_<l>`,
 `kk_glossary_state` (sessionStorage, for scroll/position restore). The `kaigoKitty*` names survive
 the rebrand deliberately — renaming them would be a data migration, not a rename.
 

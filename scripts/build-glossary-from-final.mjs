@@ -72,7 +72,8 @@ for (const [kanji, e] of info) {
   const secs = [...e.secs.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]).sort((a, b) => a - b);
   const contoh = e.contoh.sort((a, b) => stripRuby(a.ja).length - stripRuby(b.ja).length)[0];
   const jumlah = [...e.secs.values()].reduce((a, b) => a + b, 0);
-  const long = `${kanji} (${reading}) berarti ${short}. Istilah ini muncul ${jumlah} kali di soal ujian nasional 介護福祉士 tahun 2021–2026 yang ada di aplikasi ini, terutama pada mapel ${secs.map(s => Object.keys(SUBJ).find(k => SUBJ[k] === s)).join(', ')}. Baca artinya bersama kalimat contoh di bawah: memahami istilah lewat kalimat utuh jauh lebih bertahan daripada menghafal terjemahan satu kata.`;
+  const mapel = new Intl.ListFormat('id').format(secs.map(s => Object.keys(SUBJ).find(k => SUBJ[k] === s)));
+  const long = `Muncul ${jumlah} kali di soal ujian 2021 sampai 2026, paling sering di mapel ${mapel}.`;
   baru.push({
     slug, kanji, reading, romaji,
     id: { short, long },
