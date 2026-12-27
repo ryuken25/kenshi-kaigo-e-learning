@@ -449,7 +449,24 @@ no files). `installTapSfx()` plays `tap` for any button or link; an element with
 inside `data-sfx="own"`. Every gain node sets `.value` before scheduling ramps, or it clicks.
 `src/lib/suara.js` is the announcer: short Japanese mp3 clips in `public/assets/suara/<skin>/` made by
 `scripts/gen-suara.py` with VOICEVOX Nemo (credit on `/tema` is required). Momo and Luna are female,
-Yuki is male. Answer reactions speak only every third time. Both switches are on `/tema`.
+Yuki is male. Answer reactions speak only every third time and never while a question is being read. Both switches are on `/tema`.
+
+### Pembaca soal (voice for every question)
+
+`src/lib/suaraSoal.js` reads the question and then the five options (`Dengarkan soal` in `Soal`, the option
+being read gets `opsiDibaca`). Files: 5,126 texts per voice (exams 2021-2026 plus the generated questions of
+"Soal acak"), VOICEVOX Nemo 10004 (`cewek`) and 10001 (`cowok`, blue theme), in the R2 bucket `kaigo-media`
+and served through the `/suara-soal/*` rewrite in `vercel.json` (the CSP allows only our own origin).
+The file name is a SHA-256 prefix of the text **without furigana**, so fixing a reading does not break audio but
+changing a question or option does: rerun `scripts/suara-soal/` (`teks.mjs`, `baca.py`, `rekam.py`, `unggah.py`).
+`kamus.py` lists furigana in the content that is wrong; the voice uses the right reading. The credit in the
+footer (`src/Kaki.jsx`) is required.
+
+### Layar soal
+
+`IsiKuis` in `src/Kuis.jsx` shrinks each column's text (`--skala`) until the exam fits one landscape screen from
+900px wide; the page itself never scrolls there. On phones the size stays 1. `NomorSoal` in `FinalTest.jsx` is both
+the pinned strip and the drawer behind the hamburger.
 
 Client-side keys: `kaigoKittyProgress`, `kaigoKittyClientId`, `kk_final_progress`, `kk_final_mode`,
 `kk_final_merged`, `kk_lang_mode`, `kk_unlimited_count`, `kk_sfx`, `kk_suara` (localStorage); `kk_materi_pos_<s>_<l>`,

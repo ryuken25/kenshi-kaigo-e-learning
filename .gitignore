@@ -46,3 +46,4 @@ docs/design/canvas/_verify.png
 # Bahan banding tata letak saja — bukan bagian produk, dan isinya aset pihak ketiga
 # yang tidak boleh ikut ke repo.
 contoh/
+__pycache__/
