@@ -126,11 +126,18 @@ li:last-child>.jadwalKini{margin-bottom:-4px;border-radius:0 0 var(--r) var(--r)
 .bahasIsi .fg,.bahasIsi p{font-size:16px;font-weight:500}
 .bahasIsi .fg[lang=ja]{line-height:2}
 .bahasIsi .fg[data-mode=kanji]{line-height:1.65}
-.nomorSoal{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:34px;padding-bottom:8px}
-.nomorSoal button{min-width:44px;height:44px;border-radius:10px;text-align:center;font-weight:700;font-size:15px;color:var(--muted)}
+.tombolNomor{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--surface2);color:var(--ink)}
+.teksLebar{font-style:normal}
+@media(max-width:480px){.barFokus:has(.tombolNomor) .teksLebar{display:none}}
+/* Laci nomor soal: dialog Lembar yang masuk dari sisi kanan, tombol garis tiga itu asalnya. */
+.tirai:has(.laciNomor){place-items:stretch end}
+.lembar.laciNomor{width:min(360px,88vw);height:100dvh;max-height:none;padding:22px 16px calc(24px + env(safe-area-inset-bottom));border-radius:26px 0 0 26px;animation:laciMasuk .3s var(--keluar) both}
+.laciNomor h2{padding-right:48px}
+@keyframes laciMasuk{from{transform:translateX(100%)}}
+.nomorSoal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:20px}
+.nomorSoal button{height:50px;border-radius:10px;text-align:center;font-weight:700;font-size:15px;color:var(--muted)}
 .nomorSoal .isi{background:var(--accent-soft);color:var(--ink)}
 .nomorSoal .kini{background:var(--accent);color:var(--on-accent)}
-@media(max-width:899px){.nomorSoal{order:3;margin-top:44px}}
 @media(min-width:900px){.fokus{padding-bottom:40px}.kuisIsi{flex:none;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);grid-template-rows:auto;gap:56px;align-items:start;padding-top:3vh}.soal{position:sticky;top:90px}.kakiKuis,.kakiKuis:has(.bahas){position:static;margin:0;padding:0;background:none;border-radius:0}.bahas{grid-template-columns:104px 1fr;padding:18px 20px;border-radius:var(--r);background:var(--surface)}.bahas>div{max-height:none}.bahasMaskot{margin-top:0}.fokusAlat{margin-top:12px}}
 
 /* ---------- materi ---------- */
