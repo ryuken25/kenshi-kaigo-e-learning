@@ -2,6 +2,7 @@ import http from 'http';import fs from 'fs';import path from 'path';
 // mock-server.mjs: menyajikan dist/ dengan API palsu, supaya semua layar di balik login bisa
 // dilihat dan diukur tanpa database. Data contoh, tidak menyentuh produksi.
 //   npx vite build && PORT=4600 node scripts/qa/mock-server.mjs
+//   SUARA_SOAL=<folder berisi cewek/ dan cowok/> untuk ikut menguji pembaca soal
 //   POST /__set {char:'momo|sora|kurumi',guest,ob:'gender|handle|done',done:{bab:level},xp}
 const R=new URL('../../',import.meta.url).pathname,D=R+'dist/';
 const {SECTION_LEVELS}=await import('../../api/_sections.mjs');
@@ -27,6 +28,7 @@ if(p.startsWith('/api/')){
  if(p==='/api/achievements')return J({achievements:ach,unlockedCount:ach.filter(a=>a.unlocked).length,currentFrame:'bronze',frameTiers:[['bronze',5],['silver',12],['gold',20],['sakura',30],['rainbow',35]].map(([frame,min])=>({frame,min}))});
  if(p==='/api/final'){if(q.method==='POST'){const e={best:17,answered:25,answers:B.answers,mode:B.mode,review:Array.from({length:25},(_,i)=>({no:(B.part-1)*25+i+1,chosen:i%6==5?null:'2',correct:i%3!==0&&i%6!==5}))};(fin[B.year]??={})[B.part]=e;return J(e)}return J({progress:{2026:{1:{best:19,answered:25,answers:{},review:[]}},...fin},prefMode:'practice'})}
  return J({ok:true})}
+if(p.startsWith('/suara-soal/v1/')){const m=path.join(process.env.SUARA_SOAL||'/tidak-ada',path.normalize(p.slice(14)));if(!fs.existsSync(m)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':'audio/mpeg','content-length':fs.statSync(m).size});return fs.createReadStream(m).pipe(r)}
 let f=path.join(D,p);if(!f.startsWith(D)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){if(p.startsWith('/assets/')){r.writeHead(404);return r.end()}f=D+'index.html'}
 const T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.mp3':'audio/mpeg','.json':'application/json','.woff2':'font/woff2','.jpg':'image/jpeg','.webmanifest':'application/manifest+json'};
 r.writeHead(200,{'content-type':T[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)})}).listen(+process.env.PORT||4600,()=>console.log('up',ach.length));

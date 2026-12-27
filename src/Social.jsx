@@ -209,7 +209,7 @@ export function ThemePage(){
       <Sakelar judul="Efek suara" isi="Bunyi lembut waktu menyentuh dan menjawab." on={efek} onClick={()=>{if(efek)sfx('off');setEfek(!efek)}}/>
       <Sakelar judul="Suara karakter" isi="Sapaan pendek dalam bahasa Jepang." on={suara} onClick={()=>{sfx(suara?'off':'on');setSuara(!suara)}}/>
     </div>
-    <p className="teksKecil">Tiga pilihan di atas berlaku di perangkat ini saja. Suara karakter dibuat dengan VOICEVOX Nemo.</p>
+    <p className="teksKecil">Tiga pilihan di atas berlaku di perangkat ini saja. Suara karakter dan pembaca soal dibuat dengan VOICEVOX Nemo.</p>
   </main>;
 }
 

@@ -4,8 +4,6 @@
 // mesin TTS menebak dan sering salah. Teks kita beranotasi 漢字[かな], jadi
 // toKana() memberi bacaan yang pasti benar. Itu yang dikirim ke TTS.
 
-import { useEffect, useRef, useState } from 'react';
-
 const RUBY_RE = /([一-鿿々〆ヶ]+)\[([ぁ-ゟァ-ーー]+)\]/g;
 
 /** "報告[ほうこく]する" → "ほうこくする" */
@@ -84,27 +82,4 @@ export function speak(text, { rate = 0.85, onStart, onEnd, onError } = {}) {
 
 export function stop() {
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) speechSynthesis.cancel();
-}
-
-/* ---------- hook React ---------- */
-
-export function useTTS() {
-  const [available, setAvailable] = useState(false);
-  const [speaking, setSpeaking] = useState(false);
-  const stopRef = useRef(null);
-  useEffect(() => {
-    let alive = true;
-    initTTS().then((ok) => { if (alive) setAvailable(ok); });
-    return () => { alive = false; stopRef.current?.(); stop(); }; // berhenti saat pindah halaman
-  }, []);
-  const play = (text) => {
-    if (speaking) { stopRef.current?.(); setSpeaking(false); return; }
-    setSpeaking(true);
-    stopRef.current = speak(text, {
-      onEnd: () => setSpeaking(false),
-      onError: () => setSpeaking(false),
-    });
-  };
-  // available === false → JANGAN render tombolnya sama sekali
-  return { available, speaking, play, stop: () => { stopRef.current?.(); setSpeaking(false); } };
 }

@@ -64,7 +64,7 @@ useTombolKuis({jumlah:item.options.length,onPilih:i=>choose(item.options[i].key)
 return <main className="fokus kuis">{termSheetEl}
   <BarFokus keluar="/ujian" maju={Math.min(1,count/100)} teks={count>=100?`${count} soal`:`${count}/100`}/>
   <div className="fokusAlat"><LangSwitch mode={lang} setMode={setLang}/></div>
-  <IsiKuis key={q}><Soal ja={item.prompt.ja} id={item.prompt.id} mode={lang} glossary={gloss} onTerm={openTerm} gambar={gambarSoal(item)} info={`Ujian ${item.year}, soal ${item.no}`}/>
+  <IsiKuis key={q}><Soal opsi={opsiSoal(item)} ja={item.prompt.ja} id={item.prompt.id} mode={lang} glossary={gloss} onTerm={openTerm} gambar={gambarSoal(item)} info={`Ujian ${item.year}, soal ${item.no}`}/>
     <div className="kuisKanan"><Pilihan opsi={opsiSoal(item)} pilih={selected?item.options.findIndex(o=>o.key===selected):null} nilai={benar} kunciTerkunci={selected!==null} onPilih={i=>choose(item.options[i].key)} mode={lang} glossary={gloss} onTerm={openTerm}/>
       <KakiKuis>{selected&&<Pembahasan benar={benar} urut={q}><p>{item.explanation.id}</p></Pembahasan>}<div className="kakiTombol"><button type="button" className="primary big tap" disabled={!selected} onClick={lanjut}>{selected?'Soal berikutnya':'Pilih satu jawaban'} {selected&&<ChevronRight/>}</button></div></KakiKuis></div></IsiKuis>
 </main>}
@@ -110,7 +110,7 @@ return <main className="fokus kuis">{termSheetEl}
   <BarFokus keluar={`/ujian/${year}`} maju={terjawab/25} teks={<>{terjawab}/25<em className="teksLebar"> dijawab</em></>} jaga={terjawab>0} pesan="Jawaban di bagian ini belum dikirim, jadi nanti mulai lagi dari soal pertama."><button type="button" className="tombolNomor tap" aria-label="Daftar nomor soal" aria-haspopup="dialog" aria-expanded={daftar} onClick={()=>setDaftar(true)}><Menu size={22}/></button></BarFokus>
   <NomorSoal kelas="nomorPita" qs={qs} qi={qi} answers={answers} onKe={ke}/>
   <div className="fokusAlat"><LangSwitch mode={lang} setMode={setLang}/><p className="ulangInfo">{mode==='practice'?'Mode latihan':'Mode ujian'}</p></div>
-  <IsiKuis key={qi}><Soal ja={q.prompt.ja} id={q.prompt.id} mode={lang} glossary={gloss} onTerm={openTerm} gambar={gambarSoal(q)} info={`Soal ${q.no}`} dengar={mode==='practice'}/>
+  <IsiKuis key={qi}><Soal opsi={opsiSoal(q)} ja={q.prompt.ja} id={q.prompt.id} mode={lang} glossary={gloss} onTerm={openTerm} gambar={gambarSoal(q)} info={`Soal ${q.no}`}/>
     <div className="kuisKanan"><Pilihan opsi={opsiSoal(q)} pilih={answers[q.no]===undefined?null:q.options.findIndex(o=>o.key===answers[q.no])} nilai={nilai} onPilih={i=>choose(q.options[i].key)} mode={lang} glossary={gloss} onTerm={openTerm}/>
       <KakiKuis>{nilai!==null&&<Pembahasan key={answers[q.no]} benar={nilai} urut={qi}><p>{q.explanation.id}</p></Pembahasan>}{submitErr&&<p className="galat" role="alert">{submitErr}</p>}
         <div className="kakiTombol"><button type="button" className="secondary big tap" disabled={qi===0} onClick={()=>ke(qi-1)} aria-label="Soal sebelumnya"><ChevronLeft/></button>{qi<24?<button type="button" className="primary big tap" onClick={()=>ke(qi+1)}>{answers[q.no]===undefined?'Lewati dulu':'Berikutnya'} <ChevronRight/></button>:<button type="button" className="primary big tap" disabled={kirim} onClick={selesai}>{kirim?'Mengirim…':'Kirim bagian ini'}</button>}</div></KakiKuis></div></IsiKuis>

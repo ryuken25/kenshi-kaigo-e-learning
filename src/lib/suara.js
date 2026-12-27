@@ -14,12 +14,14 @@ export const KALIMAT={halo:2,mulai:2,benar:4,salah:3,selesai:2,sempurna:1,gagal:
 const JARANG={benar:3,salah:3},hitung={};
 const putaran={};
 let putar=null,on=typeof window!=='undefined'&&(()=>{try{return localStorage.getItem(KEY)!=='0'}catch{return true}})();
+/* Diisi suaraSoal.js: selama soal dibacakan, announcer diam. */
+export const pembaca={aktif:false};
 const pendengar=new Set();
 const skinKini=()=>{const v=document.documentElement.getAttribute('data-char');return ['momo','yuki','luna'].includes(v)?v:'momo'};
 
 export function bicara(nama,{skin,tunda=0}={}){
   if(!on||!KALIMAT[nama]||typeof window==='undefined')return;
-  if(window.speechSynthesis?.speaking)return;
+  if(pembaca.aktif||window.speechSynthesis?.speaking)return;
   if(JARANG[nama]&&(hitung[nama]=(hitung[nama]??-1)+1)%JARANG[nama])return;
   // Variasi bergiliran, bukan acak: kalimat yang sama tidak pernah dua kali berturut-turut.
   const n=putaran[nama]=((putaran[nama]??-1)+1)%KALIMAT[nama];

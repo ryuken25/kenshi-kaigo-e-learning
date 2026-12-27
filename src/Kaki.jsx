@@ -43,7 +43,7 @@ export default function Kaki({masuk}){
     <div className="kakiIsi"><div className="kakiDalam">
       <div className="kakiMerek"><b>Kenshi Kaigo</b><p>Belajar ujian <span lang="ja">介護福祉士</span> dalam bahasa Indonesia, gratis.</p></div>
       {masuk&&<nav className="kakiTaut" aria-label="Halaman lain">{TAUT.map(([to,t])=><Link key={to} to={to} className="tap">{t}</Link>)}</nav>}
-      <p className="kakiKredit">Suara karakter dibuat dengan <a href="https://voicevox.hiroshiba.jp/nemo/" target="_blank" rel="noreferrer">VOICEVOX Nemo</a>. Situs ini dibuat oleh <a href="https://wyna.dev" target="_blank" rel="noreferrer">Wyna Dev</a>.</p>
+      <p className="kakiKredit">Suara karakter dan pembaca soal dibuat dengan <a href="https://voicevox.hiroshiba.jp/nemo/" target="_blank" rel="noreferrer">VOICEVOX Nemo</a>. Situs ini dibuat oleh <a href="https://wyna.dev" target="_blank" rel="noreferrer">Wyna Dev</a>.</p>
     </div></div>
   </footer>;
 }

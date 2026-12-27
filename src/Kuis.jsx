@@ -5,8 +5,7 @@ import React,{useEffect,useLayoutEffect,useRef} from 'react';
 import {Check,X,Volume2,Square} from 'lucide-react';
 import Furigana from './Furigana.jsx';
 import {MaskotAktif} from './lib/social.jsx';
-import {useTTS,toKana} from './lib/tts.js';
-import {diam} from './lib/suara.js';
+import {usePembaca,bacakan,hentikan} from './lib/suaraSoal.js';
 
 /** Angka 1-5 memilih, Enter lanjut. Mati selama ada dialog terbuka atau fokus di tombol lain. */
 export function useTombolKuis({jumlah,onPilih,onLanjut,onMundur}){
@@ -16,7 +15,7 @@ export function useTombolKuis({jumlah,onPilih,onLanjut,onMundur}){
       const {jumlah:j,onPilih:p,onLanjut:l,onMundur:m}=f.current;
       if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||document.querySelector('[role=dialog]')||/INPUT|TEXTAREA/.test(e.target.tagName))return;
       const n=Number(e.key);
-      if(n>=1&&n<=j){e.preventDefault();p(n-1);return}
+      if(n>=1&&n<=j){e.preventDefault();hentikan();p(n-1);return}
       if(e.key==='Enter'&&l&&!e.target.closest?.('button,a,[role=button]:not([aria-disabled])')){e.preventDefault();l();return}
       if(e.key==='ArrowRight'&&l){e.preventDefault();l()}
       if(e.key==='ArrowLeft'&&m){e.preventDefault();m()}
@@ -53,22 +52,25 @@ export function IsiKuis({children}){
   return <div className="kuisIsi" ref={ref}>{children}</div>;
 }
 
-export function Soal({ja,id,mode,glossary,onTerm,gambar,info,dengar=true}){
-  const {available,speaking,play}=useTTS();
+export function Soal({ja,id,mode,glossary,onTerm,gambar,info,opsi=[]}){
+  const {bagian,gagal}=usePembaca(),bicara=bagian!==null;
+  useEffect(()=>hentikan,[ja]); // pindah soal atau keluar layar: berhenti membaca
   return <section className="soal">
-    {info&&<p className="soalInfo">{info}</p>}
+    <div className="soalAtas">{info&&<p className="soalInfo">{info}</p>}<button type="button" className="soalDengar tap" data-sfx="own" aria-pressed={bicara} onClick={()=>bicara?hentikan():bacakan(ja,opsi.map(o=>o.ja))}>{bicara?<Square size={16} fill="currentColor"/>:<Volume2 size={19}/>} {bicara?'Berhenti':gagal?'Suara belum bisa diputar':'Dengarkan soal'}</button></div>
     <Furigana field={{ja,id}} mode={mode} as="h1" className="soalTeks" glossary={glossary} onTerm={onTerm}/>
     {gambar&&<img className="soalGambar" src={gambar} alt="Gambar soal"/>}
-    {dengar&&available&&<button type="button" className="soalDengar tap" data-sfx="own" onClick={()=>{diam();play(toKana(ja))}}>{speaking?<Square size={16} fill="currentColor"/>:<Volume2 size={19}/>} {speaking?'Berhenti':'Dengarkan soal'}</button>}
   </section>;
 }
 
 /** opsi=[{ja,id}]. `kunci` null = jangan bocorkan jawaban benar, cuma tandai pilihan user.
     `nilai` true/false/null = apakah pilihan user benar (null = belum/tidak dinilai). */
 export function Pilihan({opsi,pilih,nilai=null,kunci=null,kunciTerkunci=false,onPilih,mode,glossary,onTerm}){
-  return <div className="pilihan" data-sfx="own" role="group" aria-label="Pilihan jawaban">{opsi.map((o,i)=>{
+  const {bagian}=usePembaca(),pilihIni=i=>{hentikan();onPilih(i)},ref=useRef(null);
+  // Di HP pilihan yang sedang dibaca bisa di luar layar: ikut digulir.
+  useEffect(()=>{if(bagian>=0&&bagian!==null)ref.current.children[bagian]?.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})},[bagian]);
+  return <div ref={ref} className="pilihan" data-sfx="own" role="group" aria-label="Pilihan jawaban">{opsi.map((o,i)=>{
     const ini=pilih===i,benar=nilai!==null&&(kunci===i||(ini&&nilai)),salah=nilai===false&&ini;
-    return <div key={i} role="button" tabIndex={0} aria-pressed={ini} aria-disabled={kunciTerkunci||undefined} className={`opsi tap ${ini?'opsiPilih':''} ${benar?'opsiBenar':''} ${salah?'opsiSalah':''} ${kunciTerkunci&&!benar&&!salah?'opsiLewat':''}`} onClick={()=>onPilih(i)} onKeyDown={e=>{if(e.target===e.currentTarget&&(e.key==='Enter'||e.key===' ')&&!(kunciTerkunci&&e.key==='Enter')){e.preventDefault();onPilih(i)}}}>
+    return <div key={i} role="button" tabIndex={0} aria-pressed={ini} aria-disabled={kunciTerkunci||undefined} className={`opsi tap ${ini?'opsiPilih':''} ${benar?'opsiBenar':''} ${salah?'opsiSalah':''} ${kunciTerkunci&&!benar&&!salah?'opsiLewat':''} ${bagian===i?'opsiDibaca':''}`} onClick={()=>pilihIni(i)} onKeyDown={e=>{if(e.target===e.currentTarget&&(e.key==='Enter'||e.key===' ')&&!(kunciTerkunci&&e.key==='Enter')){e.preventDefault();pilihIni(i)}}}>
       <span className="opsiNomor">{benar?<Check size={19} strokeWidth={3} aria-label="Benar"/>:salah?<X size={19} strokeWidth={3} aria-label="Salah"/>:i+1}</span>
       <Furigana field={o} mode={mode} variant="opt" glossary={glossary} onTerm={onTerm}/>
     </div>})}</div>;

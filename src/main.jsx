@@ -290,7 +290,7 @@ function Quiz(){
     <BarFokus keluar={`/section/${s.id}/level/${l.id}`} maju={(qi+(selected!==null?1:0))/roundQuestions.length} teks={`${qi+1}/${roundQuestions.length}`} jaga={qi>0||selected!==null||phase==='retry'}/>
     <div className="fokusAlat"><LangSwitch mode={quizMode} setMode={setQuizMode}/>{phase==='retry'&&<p className="ulangInfo"><RotateCcw size={17}/> Mengulang yang tadi salah</p>}</div>
     <IsiKuis key={`${q.id}-${phase}-${retryRound}-${qi}`}>
-      <Soal ja={q.questionJa} id={q.questionId} mode={quizMode} glossary={gloss} onTerm={openTerm}/>
+      <Soal ja={q.questionJa} id={q.questionId} opsi={q.choices.map((c,i)=>({ja:c,id:q.choiceIds?.[i]||''}))} mode={quizMode} glossary={gloss} onTerm={openTerm}/>
       <div className="kuisKanan"><Pilihan opsi={q.choices.map((c,i)=>({ja:c,id:q.choiceIds?.[i]||''}))} pilih={selected} nilai={selected===null?null:benar} kunci={selected===null?null:q.correctIndex} kunciTerkunci={selected!==null} onPilih={answer} mode={quizMode} glossary={gloss} onTerm={openTerm}/>
         <KakiKuis>{selected!==null&&<Pembahasan benar={benar} urut={qi}><Furigana field={{ja:q.explanationJa,id:q.explanationId}} mode={q.explanationJa?quizMode:'id'} as="p"/></Pembahasan>}
           {submitErr&&<p className="galat" role="alert">{submitErr}</p>}
@@ -311,7 +311,7 @@ function Practice(){
     <BarFokus keluar="/belajar" maju={hitung.n?hitung.b/hitung.n:0} teks={`${hitung.b} benar dari ${hitung.n}`}/>
     <div className="fokusAlat"><LangSwitch mode={mode} setMode={setMode}/></div>
     <IsiKuis key={q.id+hitung.n*(selected===null?1:0)}>
-      <Soal ja={q.questionJa} id={q.questionId} mode={mode} glossary={glossary} onTerm={openTerm} info={`${q.sectionTitleId}, ${q.levelTitleId}`}/>
+      <Soal ja={q.questionJa} id={q.questionId} opsi={q.choices.map((c,i)=>({ja:c,id:q.choiceIds?.[i]||''}))} mode={mode} glossary={glossary} onTerm={openTerm} info={`${q.sectionTitleId}, ${q.levelTitleId}`}/>
       <div className="kuisKanan"><Pilihan opsi={q.choices.map((c,i)=>({ja:c,id:q.choiceIds?.[i]||''}))} pilih={selected} nilai={selected===null?null:benar} kunci={selected===null?null:q.correctIndex} kunciTerkunci={selected!==null} onPilih={jawab} mode={mode} glossary={glossary} onTerm={openTerm}/>
         <KakiKuis>{selected!==null&&<Pembahasan benar={benar} urut={hitung.n}><Furigana field={{ja:q.explanationJa,id:q.explanationId}} mode={q.explanationJa?mode:'id'} as="p"/></Pembahasan>}
           <div className="kakiTombol"><button type="button" className="primary big tap" disabled={selected===null} onClick={lanjut}>{selected===null?'Pilih satu jawaban':'Soal berikutnya'} {selected!==null&&<ChevronRight/>}</button></div></KakiKuis></div>
