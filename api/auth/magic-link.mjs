@@ -3,6 +3,7 @@ import nodemailer from 'nodemailer';
 import { db } from '../_db.mjs';
 import { hash } from '../_auth.mjs';
 import { takeRate } from '../_rate.mjs';
+import { loginEmail } from '../_login-email.mjs';
 
 const json = (res, b, s = 200) => res.status(s).setHeader('Cache-Control', 'no-store').json(b);
 const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -73,9 +74,7 @@ export default async function handler(req, res) {
     await transporter.sendMail({
       from: process.env.SMTP_FROM || process.env.SMTP_USER,
       to: email,
-      subject: 'Tautan masuk Kenshi Kaigo E-Learning',
-      text: `Halo! Buka tautan ini dalam 20 menit untuk masuk ke Kenshi Kaigo E-Learning:\n\n${link}\n\nTautan ini cuma bisa dipakai sekali. Kalau kamu tidak merasa minta tautan ini, abaikan saja email ini.`,
-      html: `<p>Halo!</p><p>Buka tautan ini dalam 20 menit untuk masuk ke Kenshi Kaigo E-Learning:</p><p><a href="${link}">Masuk ke Kenshi Kaigo</a></p><p>Tautan ini cuma bisa dipakai sekali. Kalau kamu tidak merasa minta tautan ini, abaikan saja email ini.</p>`,
+      ...loginEmail({ link, base }),
     });
 
     return json(res, { ok: true, message: 'Tautan masuk sudah dikirim.' });
