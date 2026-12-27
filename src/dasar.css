@@ -1,0 +1,149 @@
+/* dasar.css: token warna, huruf, dan bahan yang dipakai semua layar.
+
+   TEMA = 3 palet (momo, yuki, luna) x 2 mode. Palet lewat data-theme di <html>
+   (:root polos = momo), mode gelap lewat data-mode="dark". Keduanya independen.
+   Nilai theme lama di DB dipetakan di klien (themeSkinOf di lib/social.jsx).
+
+   Aturan bentuk: permukaan rata, tanpa garis tepi, tanpa gradasi, tanpa bayangan kabur.
+   Pemisah antarbaris satu garis tipis. Hanya tombol dan rumah yang boleh menonjol. */
+
+:root{
+  color-scheme:light;
+  --sky:#ffc2cf;--bg:#ffe9ea;--surface:#fffaf6;--surface2:#ffeeec;--line:#f3d5d6;
+  --ink:#3b1f2e;--muted:#7a5564;--furi:#8d5a6c;--garis-istilah:#e58aa5;
+  --accent:#ba2056;--accent-deep:#9b1846;--on-accent:#fff;--accent-soft:#ffd9e1;
+  --second:#2f7a4d;--lamp:#ffd36b;--lamp-ink:#5a3a00;
+  --ok:#24734a;--ok-soft:#d8f0df;--bad:#b3341f;--bad-soft:#ffdfd5;
+  --atap:#a3274f;--atap2:#7d1a3b;--balok:#84492f;--balok-ink:#fff6ea;--tanah:#8cc48a;--tanah2:#6dae74;
+  --font-title:'Judul','Antarmuka','Hiragino Maru Gothic ProN',system-ui,sans-serif;
+  --font-latin:'Antarmuka','Hiragino Maru Gothic ProN',system-ui,sans-serif;
+  --font-jp:'Jepang','Hiragino Sans','Yu Gothic','Noto Sans JP',system-ui,sans-serif;
+  --r:18px;--r-s:12px;
+  --keluar:cubic-bezier(.22,1,.36,1);--pegas:cubic-bezier(.34,1.56,.64,1);
+  --atas:60px;--bawah:0px;
+}
+:root[data-theme=yuki]{
+  --sky:#9ccbf0;--bg:#e0eefa;--surface:#f9fcff;--surface2:#e8f2fb;--line:#c9deef;
+  --ink:#14263f;--muted:#48627f;--furi:#4a6b8d;--garis-istilah:#6fa9db;
+  --accent:#1d5fa8;--accent-deep:#134580;--accent-soft:#cfe5f8;
+  --second:#a85a00;--lamp:#ffc53d;--lamp-ink:#4d3300;
+  --atap:#25507f;--atap2:#183a61;--balok:#6c4e3b;--balok-ink:#fff6ea;--tanah:#f4fafe;--tanah2:#cfe3f2;
+}
+:root[data-theme=luna]{
+  --sky:#c3adf1;--bg:#ebe3fb;--surface:#fcfaff;--surface2:#f0e9fd;--line:#dacdf4;
+  --ink:#2a1c49;--muted:#66558a;--furi:#6d5a99;--garis-istilah:#a488dd;
+  --accent:#6236b5;--accent-deep:#47228c;--accent-soft:#e0d2fa;
+  --second:#8a5a00;--lamp:#ffd257;--lamp-ink:#4a3200;
+  --atap:#4b2e8c;--atap2:#34206a;--balok:#6f4a63;--balok-ink:#fff6ea;--tanah:#8fbf9a;--tanah2:#6fa580;
+}
+:root[data-mode=dark]{
+  color-scheme:dark;
+  --sky:#351728;--bg:#241020;--surface:#341a2d;--surface2:#432339;--line:#57334a;
+  --ink:#ffe9ec;--muted:#d3a9b8;--furi:#e3b3c2;--garis-istilah:#b3627e;
+  --accent:#ff8fae;--accent-deep:#d85f82;--on-accent:#3a0a1f;--accent-soft:#5a2a43;
+  --second:#8fd6a4;--lamp:#ffd36b;--lamp-ink:#3f2900;
+  --ok:#8fdcae;--ok-soft:#1f4634;--bad:#ffab94;--bad-soft:#5b2a24;
+  --atap:#6d1f3d;--atap2:#4d142b;--balok:#5d3527;--balok-ink:#ffeedd;--tanah:#2d4a37;--tanah2:#223a2b;
+}
+:root[data-theme=yuki][data-mode=dark]{
+  --sky:#132741;--bg:#0e1b2c;--surface:#182a40;--surface2:#213751;--line:#304a68;
+  --ink:#e6f2fd;--muted:#a3bfda;--furi:#aecbe8;--garis-istilah:#4e84b5;
+  --accent:#7dbef5;--accent-deep:#4b93cf;--on-accent:#06203a;--accent-soft:#22456a;
+  --second:#ffc777;--lamp:#ffc53d;
+  --atap:#20456d;--atap2:#153252;--balok:#4d3a30;--tanah:#39536d;--tanah2:#2b4259;
+}
+:root[data-theme=luna][data-mode=dark]{
+  --sky:#231742;--bg:#171029;--surface:#241a3d;--surface2:#30234f;--line:#463569;
+  --ink:#f0e8ff;--muted:#bba9de;--furi:#c9b6ec;--garis-istilah:#7f63b8;
+  --accent:#bfa0ff;--accent-deep:#9170d8;--on-accent:#1e0d42;--accent-soft:#3e2c69;
+  --second:#ffd789;--lamp:#ffd257;
+  --atap:#45307d;--atap2:#301f5c;--balok:#4e3549;--tanah:#2c4540;--tanah2:#213631;
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:calc(var(--atas) + 12px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.6 var(--font-latin);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}
+ul,ol{list-style:none}
+h1,h2{font-family:var(--font-title);font-weight:400;line-height:1.35;letter-spacing:.005em;text-wrap:balance}
+h1{font-size:clamp(25px,3.4vw + 13px,38px)}
+h2{font-size:clamp(20px,1vw + 16px,26px)}
+h3{font-size:17px;font-weight:900;line-height:1.4}
+b,strong{font-weight:700}
+small{font-size:14px}
+a{color:inherit;text-decoration:none}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+button:disabled{cursor:default}
+img,svg{display:block;max-width:100%}
+[lang=ja]{font-family:var(--font-jp);word-break:auto-phrase}
+h1[lang=ja],h2[lang=ja],.istilahKeping b{overflow-wrap:anywhere}
+h1[lang=ja],h2[lang=ja],h1 [lang=ja]{font-family:var(--font-title)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:8px}
+.tap{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.muted{color:var(--muted)}
+.teksKecil{color:var(--muted);font-size:14px;line-height:1.55}
+.teksKecil a{color:var(--accent);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+
+/* ---------- tombol: rata, melesak sedikit waktu ditekan ---------- */
+.primary,.secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 22px;border-radius:999px;font-weight:900;font-size:16px;line-height:1.25;text-align:center;transition:transform .16s var(--keluar),background-color .16s,color .16s}
+.primary{background:var(--accent);color:var(--on-accent)}
+.secondary{background:var(--accent-soft);color:var(--ink)}
+.big{min-height:54px;padding:12px 26px;font-size:17px}
+.primary svg,.secondary svg{width:20px;height:20px;flex:none}
+.primary:active,.secondary:active{transform:scale(.965)}
+.primary:disabled,.secondary:disabled{opacity:.45;transform:none}
+@media(hover:hover){.primary:not(:disabled):hover{background:var(--accent-deep)}:root[data-mode=dark] .primary:not(:disabled):hover{background:color-mix(in oklab,var(--accent) 82%,#fff)}.secondary:not(:disabled):hover{background:color-mix(in oklab,var(--accent-soft) 82%,var(--accent))}}
+.tombolBaris{display:flex;flex-wrap:wrap;gap:10px}
+.tautan{color:var(--accent);font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;display:inline-flex;align-items:center;min-height:44px}
+
+/* ---------- pilihan segmen (bahasa, tab, saring) ---------- */
+.segmen{display:inline-flex;gap:2px;padding:4px;border-radius:999px;background:var(--surface2);max-width:100%}
+.segmen button{min-height:44px;min-width:48px;padding:0 14px;border-radius:999px;font-weight:700;font-size:15px;color:var(--muted);white-space:nowrap;transition:background-color .18s,color .18s}
+.segmen button.on{background:var(--accent);color:var(--on-accent)}
+.segmen button em{font-style:normal;margin-left:6px}
+
+/* ---------- sakelar ---------- */
+.sakelar{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 0;text-align:left}
+.sakelar>span:first-child{flex:1}
+.sakelar b{display:block}
+.sakelar small{display:block;color:var(--muted);line-height:1.45}
+.sakelarTuas{flex:none;width:54px;height:32px;border-radius:999px;background:var(--line);padding:4px;transition:background-color .22s}
+.sakelarTuas i{display:block;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .3s var(--pegas)}
+.sakelar[aria-checked=true] .sakelarTuas{background:var(--accent)}
+.sakelar[aria-checked=true] .sakelarTuas i{transform:translateX(22px)}
+
+/* ---------- isian ---------- */
+.isian{display:block;font-weight:700}
+.isian>span{display:block;margin-bottom:6px}
+input,select{width:100%;min-height:52px;padding:10px 16px;border:2px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font-weight:500;font-size:17px;transition:border-color .16s}
+input:focus,select:focus{outline:0;border-color:var(--accent)}
+input::placeholder{color:var(--muted);opacity:.8}
+.galat{color:var(--bad);font-weight:700;font-size:15px}
+.berhasil{color:var(--ok);font-weight:700;font-size:15px}
+
+/* ---------- batang kemajuan ---------- */
+.batang{height:10px;border-radius:999px;background:var(--line);overflow:hidden}
+.batang i{display:block;height:100%;width:100%;border-radius:inherit;background:var(--accent);transform-origin:0 50%;transform:scaleX(var(--p,0));transition:transform .6s var(--keluar)}
+
+/* ---------- daftar baris: satu permukaan, garis tipis antarbaris ---------- */
+.daftar{background:var(--surface);border-radius:var(--r);padding:4px 18px}
+.daftar>*+*{border-top:1px solid var(--line)}
+
+/* ---------- memuat ---------- */
+.memuat{display:grid;place-items:center;gap:10px;min-height:46vh;color:var(--muted);font-weight:700}
+.memuat .mk{width:120px}
+
+/* ---------- dialog ---------- */
+.tirai{position:fixed;inset:0;z-index:60;display:grid;place-items:end center;background:rgba(30,12,28,.5);animation:pudarMasuk .2s both}
+.lembar{position:relative;width:100%;max-width:560px;max-height:86dvh;overflow:auto;padding:26px 22px calc(24px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0;background:var(--surface);animation:naik .32s var(--keluar) both}
+@media(min-width:700px){.tirai{place-items:center}.lembar{border-radius:26px;padding:30px}}
+.lembarTutup{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--surface2);color:var(--ink)}
+.tanya h2{margin-bottom:8px;padding-right:40px}
+.tanya .tombolBaris{margin-top:20px}
+
+@keyframes pudarMasuk{from{opacity:0}}
+@keyframes naik{from{transform:translateY(40px);opacity:0}}
+@keyframes masukLayar{from{opacity:0;transform:translateY(10px)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}

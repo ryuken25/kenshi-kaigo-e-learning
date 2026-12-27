@@ -138,14 +138,8 @@ function makeLevel(sectionId, plan, levelId, topic){
    13 bab yang semuanya sewarna bikin grid jadi dinding datar, dan warna itulah
    yang dipakai orang untuk mengingat "bab yang biru". Warna DIPUTAR dari enam
    rona supaya bab bertetangga tidak pernah kembar; nilainya sengaja bukan token
-   tema — tema menguasai latar, kartu, dan teks, warna bab menguasai kartunya.
-   Ikon menggantikan emoji: emoji dirender font sistem sehingga bentuknya beda di
-   Android/iOS/Windows dan warnanya tidak bisa ikut tema. Nama ikon harus ada di
-   SECTION_ICON_NAMES pada src/Icons.jsx. */
-// Aksen bab TIDAK lagi hex mati: 13 nilai ini custom property yang dihitung dari
-// rona tema aktif (--sec-h di themes.css, --sec-N di styles.css). Dipasang ke
-// --accent lewat inline style di main.jsx, jadi ikon, bilah progres, dan cincin
-// kartu bab semuanya ikut berganti saat user memilih Yuki atau Luna.
+   tema — tema menguasai latar, kartu, dan teks, warna bab menguasai kartunya. */
+// Aksen dan ikon bab tidak dipakai tampilan v13 (warna datang dari dasar.css, gambar bab dari Rumah.jsx).
 export const SECTION_ACCENT=Array.from({length:13},(_,i)=>`var(--sec-${i+1})`);
 export const SECTION_ICON=['sakura','surat','rumah','jantung','tulip','otak','beruang','stetoskop','stroberi','gelembung','bak','catatan','pita'];
 

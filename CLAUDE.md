@@ -15,14 +15,14 @@ npm run validate:glossary    # slug/kanji uniqueness, reading is pure hiragana, 
 npm run validate:final       # 6 years x 125 questions, 5 options, answer in 1..5, 5 parts of 25
 npm run validate:sections    # level counts agree: src/data.js == api/_sections.mjs == 005_*.sql
 npm run validate:jsx         # every <Capitalized/> in JSX is declared in that file (a bare one blanks the app)
-npm run validate:css-classes # every className in JSX has a rule in one of the seven CSS files
+npm run validate:css-classes # every className in JSX has a rule in one of the src/*.css files
 npm run validate:ruby        # static gate: no leaked bracket annotations (3 classes)
 npm run validate:romaji      # glossary romaji == kanaToRomaji(reading); --write to fix
 npm run validate:translation # Indonesian translation quality (also runs as a prebuild hook)
 npm run validate:furigana    # furigana layout: postcss CSS analysis (layer 1)
 
 npm run validate:furigana:measure   # layer 2: real glyph measurement in headless Chrome at 7 widths
-npm run validate:overflow           # non-ruby horizontal overflow + touch targets <44px
+npm run validate:overflow           # every route of dist/ behind a mock API: overflow, touch targets, contrast, home button
 npm run validate:browsers           # WebKit + Firefox + Chromium against production via Playwright
 ```
 
@@ -45,11 +45,9 @@ env vars in README.md, or the deployed site.
   to measure with — "measured nothing" must never look like "passed". Only 0 is green.
 - The gate count drifted: README used to say "8 gates" from before `validate:romaji` joined the
   chain. It is 9, and README now says so.
-- `validate:overflow` settles **1800ms** before measuring, not 700. The staggered `riseIn`
-  animation in `social.css` runs to ~570ms and `.currentPing` animates continuously, so a short
-  settle catches elements mid-animation and reports touch targets under 44px that do not exist —
-  a failure that disappears on re-run. A gate that goes red for no reason teaches people to
-  ignore it.
+- `validate:overflow` opens the **built app** through `scripts/qa/mock-server.mjs` (fake API, no
+  database) and walks 22 routes, so run `npx vite build` first. Arguments: widths, `light,dark`,
+  `momo,sora,kurumi`. The mock server is also the way to look at anything behind the login locally.
 
 Two gates exist because of outages, and undoing either re-opens a white screen:
 
@@ -62,12 +60,12 @@ The build was green the entire time production was white. This is also why the l
 written as `React.lazy(()=>import('./FinalTest.jsx').then(m=>({default:m.FinalHome})))` assigned to
 a local `const` — the gate must still see `<FinalHome/>` declared in the file.
 
-`validate:css-classes` — a class used in JSX with **no matching rule in any of the seven CSS files**
+`validate:css-classes` — a class used in JSX with **no matching rule in any `src/*.css` file**
 falls back to `display:inline`, so `<b>`/`<span>`/`<small>` fuse into one line (this shipped as
 "Ujian AkhirSimulasi 2021-2026…"; the same bug hit `.termSheetBackdrop`, `.sr-only`,
 `.finalHomeBanner`). The build never fails on this — an unstyled class is valid CSS. The script
-scrapes selectors from `styles.css` / `routing.css` / `translation.css` / `auth.css` /
-`themes.css` / `social.css` / `polish.css` and cross-checks every `className=` in `src/*.jsx`, boundary-anchored
+scrapes selectors from every `src/*.css`
+and cross-checks every `className=` in `src/*.jsx`, boundary-anchored
 so `.finalHomeBannerXX` cannot satisfy a lookup for `finalHomeBanner`, with an allowlist for
 template-literal fragments and intentionally unstyled page-scope markers.
 
@@ -137,9 +135,8 @@ value, so the idempotency caches store a scalar string with no error), `undefine
 NULL, postgres.js throws), and client-only URL params (`channel_binding`, `pgbouncer`) being
 forwarded to the startup packet. Production: `https://kaigo.wyna.dev`.
 
-Accent colours used as **text** go through `--pink-text` / `--gold-text`, never `--pink-deep` /
-`--gold-deep` — the latter are 2.4–2.9:1 on light surfaces and stay for fills, borders, and icons.
-`.brand b` and `.sideBrandName` are deliberate exceptions (WCAG exempts logotypes).
+Theme colours are tokens in `src/dasar.css` (three skins x light/dark). `--accent` is dark enough for
+text on every surface; `validate:overflow` measures it.
 
 **Vercel needs one file per API path.** `api/final/local-merge.mjs` exists as its own file for that
 reason; shared logic between it and `api/final.mjs` lives in `api/_final.mjs`. Underscore-prefixed
@@ -179,7 +176,7 @@ Every text surface renders through `Furigana` in `src/Furigana.jsx` with mode `k
 / `id`. **It is the only component allowed to emit ruby** — a raw `<ruby>` anywhere else is a bug.
 Readings use bracket notation `尊厳[そんげん]`, parsed by `parseRuby()` (`RUBY_RE`) into
 `<ruby class="fg-ruby"><span class="fg-rb">base</span><rt class="fg-rt">reading</rt></ruby>`.
-Layout is flex `column-reverse` (`src/routing.css`), not the browser's ruby engine, so readings
+Layout is flex `column-reverse` (`src/furigana.css`), not the browser's ruby engine, so readings
 cannot overlap and Safari matches Chrome.
 
 Three things are load-bearing; `validate:furigana` catches regressions:
@@ -203,7 +200,7 @@ bracket literally on screen because there is no `dangerouslySetInnerHTML` to fal
 `scripts/qa/verify-furigana-headless.mjs` (layer 1 postcss analysis; `--measure` drives installed
 Chrome/Edge over CDP and measures real glyph boxes at 320/360/402/444/768/1280/1920 — 402 is
 iPhone 17, 444 is Poco F6). `SAMPLES` there is audit-derived, not hand-picked, and measures inside
-the real `.termSheet h2` / `.japaneseTerm` containers because a synthetic `<div>` understates the
+the real `.termSheet h2` / `.japaneseTerm` / `.istilahKepala` containers because a synthetic `<div>` understates the
 problem (333.6px vs 421.3px for the same token). `scripts/qa/verify-furigana.js` is the manual
 console counterpart; real iOS Safari on hardware is the one thing no script covers.
 
@@ -304,7 +301,7 @@ The 80% gate is integer math — `completed * 5 >= total * 4`, never a rounded p
 | Concept | Sites that must agree |
 | --- | --- |
 | Levels per section | `src/data.js` (`plans`), `api/_sections.mjs` (`SECTION_LEVELS`), `scripts/005_*.sql` CHECK |
-| 80% gate logic | `api/progress.mjs` (authoritative), `buildSectionsMap()` in the same file, `useSectionUnlockMap()` in `main.jsx` |
+| 80% gate logic | `api/progress.mjs` (authoritative), `buildSectionsMap()` in the same file, `useSectionUnlockMap()` in `src/lib/buka.js` |
 | Character list + unlock rules | `api/_characters.mjs`, `src/lib/social.jsx` (`CHARACTER_IDS`, `CHARACTERS`), `scripts/008_characters.sql` CHECK |
 | Themes / avatars / genders / visibility | `api/profile.mjs` (server validation), `src/lib/social.jsx`, `scripts/006`+`007` CHECKs |
 | Achievement IDs | `api/_achievements.mjs` (rules + `CLIENT_REPORTABLE`), seed rows in `scripts/007_social_features.sql` |
@@ -315,8 +312,8 @@ The 80% gate is integer math — `completed * 5 >= total * 4`, never a rounded p
 
 ### Character system
 
-Six original characters (`momo`, `kurumi`, `sora`, `kinako`, `nagi`, `beni`) generated as 36
-deterministic SVGs into `public/assets/characters/` by `scripts/gen-characters.mjs`. **The Sanrio
+Six original characters (`momo`, `kurumi`, `sora`, `kinako`, `nagi`, `beni`) but only three have
+art, one per skin: `momo` = Momo (peach cat), `sora` = Yuki (snow dog), `kurumi` = Luna (night rabbit). **The Sanrio
 mascots are gone** — `public/assets/hellokitty/` no longer exists and `MASCOT_MAP` was removed;
 `api/profile.mjs` still validates a legacy `AVATAR_KEYS` list naming those files, but `Avatar` in
 `src/lib/social.jsx` renders the character SVG and ignores `avatarKey`. Do not reintroduce
@@ -391,7 +388,7 @@ is set.
 and `newAchievements`, but was sent with `Cache-Control: public` — a shared cache may serve one
 user's identity fragments to another. It is `private` for signed-in users now.
 
-**Desktop materi was capped at 760px.** `routing.css` had `.richMateriPage{max-width:760px!important}`
+**Desktop materi was capped at 760px (old CSS, removed in v13).** `routing.css` had `.richMateriPage{max-width:760px!important}`
 and routing.css loads *after* styles.css, so between two equally specific `!important` rules the
 later file won and the whole desktop materi block in styles.css was dead. The fix was to move the
 desktop rules into routing.css, not to add another `!important`. **If a desktop override looks
@@ -420,37 +417,42 @@ stiff, generic "AI" phrasing: write short, casual Indonesian ("kamu", "kuis", "b
 The owner asked for this explicitly on 2026-11-28.
 
 Comments and all user-facing copy are Indonesian; identifiers are English; content is Japanese. UI
-is mobile-first and kawaii. CSS is seven hand-maintained plain files (`styles.css`, `routing.css`,
-`translation.css`, `auth.css`, `themes.css`, `social.css`, `polish.css`) with no preprocessor or
-utility framework, also minified-dense.
+is mobile-first and kawaii. CSS is plain files, no preprocessor or utility framework, minified-dense.
 
-`src/polish.css` is imported **last** and is the v11 visual layer: flat surfaces, 2px borders with
-a solid 4px bottom ledge (`--ledge`, `--btn-ledge`) instead of blurred shadows, chunky uppercase
-buttons that press down, Nunito for UI and Fredoka for headings. It overrides the older files by
-file order, so a visual change usually belongs there, not in `styles.css`.
+### Tampilan v13 (Dec 2026)
 
-### Chapter badges
+The owner called the earlier looks "AI slop" and asked for something that is not generic, with motion
+that is not monotonous. The idea is one care home (介護の家): each chapter is a room, finishing it turns
+the lamp on, and the mascot walks to the room you are in. Keep to it.
 
-`BabBadge` in `src/Icons.jsx` draws the 13 chapter icons and the exam icon as white glyphs on a
-round accent-coloured disc, with an optional progress ring (`pct`). The glyph follows the chapter's
-subject (chapter 7 is a wheelchair, 11 a rice bowl), it is not decoration. The older two-tone
-`SECTION_ICONS` are no longer used for chapters: one of their tones was `var(--card)`, so on a pale
-tile half the drawing vanished. List and level-path motion uses spring curves in `polish.css` with
-`animation-fill-mode:backwards`, never `both`, so hover and press transforms still work afterwards.
+- `src/Rumah.jsx` draws the 13 rooms, `src/Beranda.jsx` is the home page, `src/Kerangka.jsx` holds the
+  shell, dialogs (`Lembar`) and the home button, `src/Kuis.jsx` the shared quiz parts (keys 1-5, Enter,
+  arrows). **Every screen after login has a Beranda button** (`Atas` or `BarFokus`); quizzes ask first.
+- CSS: `dasar.css` (tokens, buttons, dialogs, reduced motion), `furigana.css` (the only ruby layout),
+  `maskot.css`, `rumah.css`, `layar.css` (everything else), `huruf.css` (generated `@font-face`).
+- Fonts are self-hosted subsets in `src/fonts/` (Mochiy Pop One, Zen Maru Gothic, BIZ UDPGothic).
+  `scripts/gen-fonts.py <ttf dir>` rebuilds them; a new kanji in a **title** needs a rebuild.
+- No eyebrow labels, no "X: Y" copy, no identical fade-up on everything. Give a motion a reason.
 
-### Sound effects
+### Maskot
 
-`src/lib/sfx.js` synthesizes every sound with Web Audio, there are no audio files. Each character
-skin has its own instrument (momo marimba, yuki glass bell with echo, luna FM kalimba) and the same
-12 names (`tap select flip on off correct wrong complete perfect fail achieve pick`).
-`installTapSfx()` plays `tap` for any button or link; an element that plays its own sound must sit
-inside `data-sfx="own"` or it double-fires. The switch lives on `/tema` (localStorage `kk_sfx`,
-default on). Every gain node sets `.value` before scheduling ramps: without it the first sample
-can pass at gain 1 and you get a click. `renderSfx()` takes any context, so all 36 sounds can be
-rendered in an `OfflineAudioContext` to check peak and length.
+`src/Maskot.jsx` is a rigged SVG (ears, tail, arms, eyes are separate `mk-*` groups), motion lives in
+`maskot.css`. The owner picked this direction with paws drawn per pose (`LENGAN`), do not go back to
+rotating one arm shape. Moods `idle happy sad sleepy surprised clap`, `gaya` 0-3 rotates the reaction so
+answers in a row do not look alike. More characters are planned: add an entry to `RIG`, register the
+skin in `lib/social.jsx`, then run `node scripts/gen-characters.mjs` (still avatars and favicon).
+
+### Sound
+
+`src/lib/sfx.js` synthesizes soft effects with Web Audio (an instrument per skin, four rotating variants,
+no files). `installTapSfx()` plays `tap` for any button or link; an element with its own sound must sit
+inside `data-sfx="own"`. Every gain node sets `.value` before scheduling ramps, or it clicks.
+`src/lib/suara.js` is the announcer: short Japanese mp3 clips in `public/assets/suara/<skin>/` made by
+`scripts/gen-suara.py` with VOICEVOX Nemo (credit on `/tema` is required). Momo and Luna are female,
+Yuki is male. Answer reactions speak only every third time. Both switches are on `/tema`.
 
 Client-side keys: `kaigoKittyProgress`, `kaigoKittyClientId`, `kk_final_progress`, `kk_final_mode`,
-`kk_final_merged`, `kk_lang_mode`, `kk_unlimited_count`, `kk_sfx` (localStorage); `kk_materi_pos_<s>_<l>`,
+`kk_final_merged`, `kk_lang_mode`, `kk_unlimited_count`, `kk_sfx`, `kk_suara` (localStorage); `kk_materi_pos_<s>_<l>`,
 `kk_glossary_state` (sessionStorage, for scroll/position restore). The `kaigoKitty*` names survive
 the rebrand deliberately — renaming them would be a data migration, not a rename.
 

@@ -8,7 +8,7 @@
  *   node scripts/qa/verify-furigana-headless.mjs --measure   # + ukur kotak glyph via Chrome CDP
  *
  * DUA LAPIS:
- *   LAPIS 1 (statis, tanpa browser) — parse src/routing.css + src/styles.css pakai postcss,
+ *   LAPIS 1 (statis, tanpa browser) — parse semua CSS app pakai postcss,
  *     assert kontrak layout yang bikin furigana rusak 3x: rt tidak absolute, tidak ada
  *     ruby-position, .fg-ruby column-reverse, mode kanji menyembunyikan bacaan (display:none
  *     ATAU visibility:hidden — user memilih display:none supaya mode 漢字 rapat).
@@ -38,7 +38,7 @@ const notes = [];
 const fail = (layer, msg) => fails.push(`[${layer}] ${msg}`);
 
 // ---------------------------------------------------------------- LAPIS 1: CSS statis
-const cssFiles = ['src/routing.css', 'src/styles.css', 'src/translation.css', 'src/themes.css', 'src/social.css', 'src/auth.css', 'src/polish.css'].filter(f => fs.existsSync(path.join(ROOT, f)));
+const cssFiles = ['src/dasar.css', 'src/furigana.css', 'src/maskot.css', 'src/rumah.css', 'src/layar.css'].filter(f => fs.existsSync(path.join(ROOT, f)));
 if (!cssFiles.length) fail('css', 'tidak ada file CSS yang ditemukan — path berubah?');
 
 // Kumpulkan semua deklarasi jadi daftar {selector, prop, value, file, line} biar bisa di-query.
@@ -183,11 +183,9 @@ const DENSE = [
 // Token terpanjang dipasang ulang di DUA container NYATA dari app, bukan cuma di <div> polos
 // selebar body. Ini penting karena container asli JAUH lebih sempit dan font-nya JAUH lebih
 // besar dari yang diasumsikan blok sintetis di atas:
-//   .termSheet    → routing.css:43 `width:min(640px,100%)` + padding 22px, dan
-//                   `.termSheet h2{font:700 48px Fredoka}` MENIMPA clamp() milik .fg--xl,
-//                   jadi base terkunci 48px berapapun lebar layarnya.
-//   .japaneseTerm → styles.css:211 `font-size:clamp(34px,10vw,50px)` di <=600px dan
-//                   styles.css:219 `font-size:60px` di >=960px.
+//   .termSheet    → lembar istilah (layar.css, .lembar)
+//   .japaneseTerm → istilah besar di kartu materi (.kartu)
+//   .istilahKepala → kepala halaman detail istilah
 // Tanpa blok ini, pengukuran understate masalahnya: token yang sama terbaca 333.6px di
 // container sintetis tapi 421.3px di .termSheet yang sesungguhnya.
 const REAL_CONTEXTS = [
@@ -209,15 +207,15 @@ function buildTestHtml() {
     + '\n' + variants.map(v => `<div class="kkVarBox"><div class="fg ${v} kkProbe" lang="ja" data-mode="furigana" data-variant="dense:${v || 'default'}">${dense}</div></div>`).join('\n')
     // Struktur di bawah menyalin markup asli main.jsx:269 (term sheet) & main.jsx:277 +
     // main.jsx:281 (istilah di kartu materi). Kalau markup di main.jsx berubah, samakan di sini.
-    + '\n' + REAL_CONTEXTS.map(t => `<div class="termSheetBackdrop"><section class="termSheet"><h2 class="fg fg--xl kkProbe" lang="ja" data-mode="furigana" data-variant="real:termSheet-h2">${ruby(t)}</h2></section></div>`).join('\n')
-    + '\n<main class="page richMateriPage"><div class="richMateriCard">'
+    + '\n' + REAL_CONTEXTS.map(t => `<div class="tirai" style="position:static"><section class="lembar termSheet" style="position:relative"><h2 class="fg fg--xl kkProbe" lang="ja" data-mode="furigana" data-variant="real:termSheet-h2">${ruby(t)}</h2></section></div>`).join('\n')
+    + '\n<main class="fokus materiPage" style="margin-inline:-16px"><article class="kartu rich-term">'
     + REAL_CONTEXTS.map(t => `<span class="fg fg--xl japaneseTerm kkProbe" lang="ja" data-mode="furigana" data-variant="real:japaneseTerm">${ruby(t)}</span>`).join('\n')
-    + '</div></main>'
-    // .detailHero h1 (halaman detail glossary, GlossaryPage.jsx). Kontainer ini DULU tidak diukur,
+    + '</article></main>'
+    // .istilahKepala h1 (dulu .detailHero, halaman detail glossary, GlossaryPage.jsx). Kontainer ini DULU tidak diukur,
     // dan itu sebabnya trap `font:` shorthand di sini lolos padahal pola yang sama sudah difix di
     // .termSheet h2 — luber ~136px di 320px tanpa ada satu gate pun yang gagal.
-    + '\n<main class="page glossaryDetail"><section class="detailHero">'
-    + REAL_CONTEXTS.map(t => `<h1 class="fg fg--xl kkProbe" lang="ja" data-mode="furigana" data-variant="real:detailHero-h1">${ruby(t)}</h1>`).join('\n')
+    + '\n<main class="page"><section class="istilahKepala">'
+    + REAL_CONTEXTS.map(t => `<h1 class="fg fg--xl kkProbe" lang="ja" data-mode="furigana" data-variant="real:istilahKepala-h1">${ruby(t)}</h1>`).join('\n')
     + '</section></main>';
   // Blok mode kanji dipakai membandingkan tinggi baris (harus sama — visibility, bukan display:none).
   //
@@ -253,7 +251,7 @@ function browserProbe(CENTER_TOL, OVERLAP_TOL, MIN_RT_PX) {
   const blocks = [...document.querySelectorAll('#furi .kkProbe')];
   if (!blocks.length) { out.markup.push('tidak ada blok uji .kkProbe'); return out; }
   // Batas overflow horizontal: .fg-rt DAN .fg-ruby dua-duanya white-space:nowrap di
-  // routing.css, jadi satu token tidak bisa pecah baris sama sekali. Token yang lebih lebar
+  // furigana.css, jadi satu token tidak bisa pecah baris sama sekali. Token yang lebih lebar
   // dari kotak induknya akan terpotong / memaksa scroll horizontal — dan justru token
   // TERPANJANG-lah yang paling mungkin kena, di viewport paling sempit.
   const viewport = document.documentElement.clientWidth;
@@ -339,7 +337,7 @@ async function measure(widths) {
   const htmlPath = path.join(tmp, 'furi.html');
   fs.writeFileSync(htmlPath, buildTestHtml());
   const port = 9500 + Math.floor(Math.random() * 400);
-  const proc = spawn(bin, [`--remote-debugging-port=${port}`, '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${path.join(tmp, 'profile')}`, 'about:blank'], { stdio: 'ignore' });
+  const proc = spawn(bin, [`--remote-debugging-port=${port}`, '--headless=new', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), '--disable-gpu', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${path.join(tmp, 'profile')}`, 'about:blank'], { stdio: 'ignore' });
   const results = {};
   try {
     let wsUrl = null;

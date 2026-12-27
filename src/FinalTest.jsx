@@ -1,11 +1,13 @@
 import React,{useState,useEffect} from 'react';
 import {Link,useNavigate,useParams} from 'react-router-dom';
-import {ChevronRight} from 'lucide-react';
+import {ChevronRight,ChevronLeft,Shuffle} from 'lucide-react';
 import finalData,{isCorrectAnswer} from './content/final/index.js';
-import Furigana from './Furigana.jsx';
-import {useLangMode,useAchToast} from './lib/social.jsx';
+import {MaskotAktif,useLangMode,useAchToast} from './lib/social.jsx';
 import {useTermSheet} from './lib/termSheet.jsx';
 import {sfx} from './lib/sfx.js';
+import {bicara} from './lib/suara.js';
+import {Atas,BarFokus,LangSwitch,Lembar,Memuat} from './Kerangka.jsx';
+import {Soal,Pilihan,Pembahasan,KakiKuis,useTombolKuis} from './Kuis.jsx';
 
 const parts=[1,2,3,4,5],years=[2026,2025,2024,2023,2022,2021],key='kk_final_progress';
 const readProgress=()=>{try{return JSON.parse(localStorage.getItem(key)||'{}')}catch{return {}}};
@@ -43,10 +45,10 @@ async function loadPart(y,n){if(!Object.keys(cache).length)await ensureProgress(
    tidak menaikkan attempts saat konflik, jadi aman dipanggil berulang-ulang. */
 function mergeLocalToServer(){const loc=readProgress(),entries=[];for(const [y,ps] of Object.entries(loc))for(const [n,e] of Object.entries(ps))entries.push({year:Number(y),part:Number(n),best:Number(e.best)||0,answered:Number(e.answered)||0,answers:e.answers||{},mode:e.mode});if(!entries.length)return;fetch('/api/final/local-merge',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({entries})}).catch(()=>{});}
 function savePart(y,n,e){const all=readProgress();all[y]={...(all[y]||{}),[n]:{best:Math.max(all[y]?.[n]?.best||0,e.best||0),answered:e.answered||0,answers:e.answers||{},mode:e.mode}};saveProgress(all);cache[y]={...(cache[y]||{}),[n]:{...all[y][n],saved:false}};mergeLocalToServer();}
-/* Semua teks Jepang lewat <Furigana>. Catatan: `mode` di FinalQuiz itu practice/exam,
-   bukan bahasa — makanya bahasa dipegang state `lang` yang terpisah. */
-function LangPicker({lang,setLang}){return <div className="finalModeSwitch">{['kanji','furigana','id'].map(m=><button key={m} className={lang===m?'active':''} onClick={()=>setLang(m)}>{m==='kanji'?'漢字':m==='furigana'?'ふり':'ID'}</button>)}</div>}
-function YearCard({year,p}){const d=finalData[year],selesai=parts.filter(n=>p[n]).length,benar=Object.values(p).reduce((a,x)=>a+(x.best||0),0);return <Link className="finalYearCard" to={`/ujian/${year}`}><b>{year}</b><strong>{d.exam}</strong><span>{selesai}/5 bagian</span><small>{selesai?`${benar}/125 benar`:'125 soal'}</small></Link>}
+/* Catatan: `mode` di FinalQuiz itu practice/exam, bukan bahasa — makanya bahasa
+   dipegang state `lang` yang terpisah. */
+const jumlahBenar=p=>Object.values(p).reduce((a,x)=>a+(x.best||0),0),selesaiBagian=p=>parts.filter(n=>p[n]).length;
+const gambarSoal=q=>q.image?`/assets/final/${q.image}`:null,opsiSoal=q=>q.options.map(o=>({ja:o.text.ja,id:o.text.id}));
 /* Achievement unlimited-100: hitungan jawaban persist di localStorage, dilaporkan
    ke server (whitelist CLIENT_REPORTABLE) tepat saat menyentuh 100. */
 const UNLIM_KEY='kk_unlimited_count';
@@ -57,50 +59,56 @@ const readUnlim=()=>{try{return Number(localStorage.getItem(UNLIM_KEY))||0}catch
 const POOL=Object.values(finalData).flatMap(d=>d.questions.map(q=>({...q,year:d.year,exam:d.exam})));
 export function UnlimitedFinal(){const [urutan]=useState(()=>{const a=POOL.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a});const [q,setQ]=useState(1),[selected,setSelected]=useState(null),[lang,setLang]=useLangMode(),[count,setCount]=useState(readUnlim);const toast=useAchToast();const {glossary:gloss,openTerm,sheet:termSheetEl}=useTermSheet(lang);const item=urutan[(q-1)%urutan.length];
 const choose=k=>{if(selected!==null)return;setSelected(k);sfx(isCorrectAnswer(item,k)?'correct':'wrong');const c=count+1;setCount(c);try{localStorage.setItem(UNLIM_KEY,String(c))}catch{}if(c===100)fetch('/api/achievements',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:['unlimited-100']})}).then(r=>r.json()).then(d=>toast(d.newAchievements)).catch(()=>{});};
-return <main className="page finalPage unlimitedFinal">{termSheetEl}<Link to="/ujian" className="back">← Ujian Akhir</Link><div className="unlimitedHero"><p className="eyebrow">LATIHAN BEBAS</p><h1>Latihan tanpa batas</h1><p className="muted">Soal diacak dari 750 soal ujian asli. Tidak memengaruhi skor, XP, atau progres ujian.</p><span className="quizModeBadge">{count>=100?'Target 100 soal tercapai':`Target 100 soal: ${count}/100`}</span></div><LangPicker lang={lang} setLang={setLang}/><section className="finalQuestion"><small>Soal latihan #{q} · {item.exam} 問題{item.no} · {item.subject}</small><Furigana field={item.prompt} mode={lang} as="h2" glossary={gloss} onTerm={openTerm}/>{item.image&&<img className="finalQFigure" src={`/assets/final/${item.image}`} alt="図"/>}<div className="finalOptions" data-sfx="own">{item.options.map(o=><button className={selected===o.key?'selected':''} key={o.key} onClick={()=>choose(o.key)}><b>{o.key}</b><Furigana field={o.text} mode={lang} variant="opt" glossary={gloss} onTerm={openTerm}/></button>)}</div>{selected&&<div className="finalFeedback">{isCorrectAnswer(item,selected)?'Benar.':'Belum tepat.'}<br/>{item.explanation.id}</div>}</section><button className="primary big" onClick={()=>{setQ(q+1);setSelected(null)}}>Soal berikutnya <ChevronRight/></button></main>}
-/* Dua pintu masuk yang setara di beranda ujian: LATIHAN BEBAS (acak, tanpa skor) dan
-   ujian per tahun. Dulu latihan cuma pita tipis di atas grid tahun dan nyaris tak
-   terbaca sebagai tombol — sekarang keduanya kartu aksi, latihan yang berwarna aksen
-   karena itulah yang dipakai sehari-hari; ujian per tahun menyusul di bawahnya. */
+const benar=selected?isCorrectAnswer(item,selected):null,lanjut=()=>{if(!selected)return;setQ(q+1);setSelected(null);window.scrollTo(0,0)};
+useTombolKuis({jumlah:item.options.length,onPilih:i=>choose(item.options[i].key),onLanjut:lanjut});
+return <main className="fokus kuis">{termSheetEl}
+  <BarFokus keluar="/ujian" maju={Math.min(1,count/100)} teks={count>=100?`${count} soal`:`${count}/100`}/>
+  <div className="fokusAlat"><LangSwitch mode={lang} setMode={setLang}/></div>
+  <div className="kuisIsi" key={q}><Soal ja={item.prompt.ja} id={item.prompt.id} mode={lang} glossary={gloss} onTerm={openTerm} gambar={gambarSoal(item)} info={`Ujian ${item.year}, soal ${item.no}`}/>
+    <div className="kuisKanan"><Pilihan opsi={opsiSoal(item)} pilih={selected?item.options.findIndex(o=>o.key===selected):null} nilai={benar} kunciTerkunci={selected!==null} onPilih={i=>choose(item.options[i].key)} mode={lang} glossary={gloss} onTerm={openTerm}/>
+      <KakiKuis>{selected&&<Pembahasan benar={benar} urut={q}><p>{item.explanation.id}</p></Pembahasan>}<div className="kakiTombol"><button type="button" className="primary big tap" disabled={!selected} onClick={lanjut}>{selected?'Soal berikutnya':'Pilih satu jawaban'} {selected&&<ChevronRight/>}</button></div></KakiKuis></div></div>
+</main>}
+/* Beranda ujian: enam tahun sebagai baris, latihan bebas sebagai satu ajakan di atasnya. */
 export function FinalHome(){const [prog,setProg]=useState(getProgress);useEffect(()=>{ensureProgress().then(()=>{setProg({...getProgress()});if(!localStorage.getItem('kk_final_merged')){mergeLocalToServer();try{localStorage.setItem('kk_final_merged','1')}catch{}}});},[]);
-  const bagianSelesai=years.reduce((a,y)=>a+parts.filter(n=>prog[y]?.[n]).length,0);
-  return <main className="page finalPage"><Link to="/belajar" className="back">← Belajar</Link>
-    <div className="finalHero"><p className="eyebrow">SIMULASI UJIAN</p><h1>Ujian Akhir</h1><p className="muted">Soal asli ujian nasional 介護福祉士 tahun 2021–2026, 125 soal per tahun.</p></div>
-    <div className="examActions">
-      <Link className="examAction examActionMain tap" to="/ujian/latihan"><span className="examActionIcon">✿</span><span className="examActionBody"><b>Latihan bebas</b><small>Soal acak, langsung ada penjelasan. Tidak memengaruhi skor.</small></span><ChevronRight size={20}/></Link>
-      <a className="examAction tap" href="#tahun"><span className="examActionIcon">✓</span><span className="examActionBody"><b>Kerjakan per tahun</b><small>{bagianSelesai?`${bagianSelesai}/30 bagian sudah dikerjakan`:'125 soal dibagi 5 bagian, progres tersimpan'}</small></span><ChevronRight size={20}/></a>
-    </div>
-    <h2 className="examYearHead" id="tahun">Pilih tahun ujian</h2>
-    <div className="finalYearGrid">{years.map(y=><YearCard key={y} year={y} p={prog[y]||{}}/>)}</div></main>}
+  return <main className="page ujianPage"><Atas/>
+    <h1>Ujian asli</h1><p className="muted">Soal ujian nasional <span lang="ja">介護福祉士</span>, 125 soal per tahun dibagi lima bagian. Semua bagian bisa dikerjakan kapan saja.</p>
+    <Link className="ujianBebas tap" to="/ujian/latihan"><Shuffle size={26}/><span><b>Latihan bebas</b><small>Acak dari 750 soal, pembahasan langsung muncul, nilai tidak dicatat.</small></span><ChevronRight size={22}/></Link>
+    <h2>Pilih tahun</h2>
+    <ol className="daftar">{years.map(y=>{const p=prog[y]||{},n=selesaiBagian(p);return <li key={y}><Link className="tahun tap" to={`/ujian/${y}`}><b className="tahunAngka">{y}</b><span className="tahunTeks"><b>{finalData[y].exam}</b><small>{n?`${jumlahBenar(p)} dari 125 benar`:'Belum dikerjakan'}</small></span><span className="tahunBagian" role="img" aria-label={`${n} dari 5 bagian selesai`}>{parts.map(x=><i key={x} className={p[x]?'isi':''}/>)}</span><ChevronRight size={20}/></Link></li>})}</ol></main>}
 /* Mode dipilih DI SINI, sebelum mengerjakan — bukan lagi lewat <select> kecil di dalam
    quiz yang baru ketahuan setelah soal pertama tampil. Pilihannya disimpan lokal
    (kk_final_mode) DAN dikirim ke server (pref_final_mode) supaya ikut di perangkat lain. */
 export function FinalYear(){const {year}=useParams(),y=Number(year),d=finalData[y];const [p,setP]=useState(()=>getProgress()[y]||{});const [mode,setMode]=useState(()=>{try{return localStorage.getItem('kk_final_mode')||'practice'}catch{return 'practice'}});useEffect(()=>{ensureProgress().then(()=>setP({...(getProgress()[y]||{})}));},[y]);
   const pilihMode=m=>{setMode(m);try{localStorage.setItem('kk_final_mode',m)}catch{};fetch('/api/final',{method:'PATCH',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:m})}).catch(()=>{})};
-  if(!d)return <main className="page"><h1>Tahun tidak ditemukan</h1><Link to="/ujian">Kembali</Link></main>;
-  const benar=Object.values(p).reduce((a,x)=>a+(x.best||0),0);
-  return <main className="page finalPage"><Link to="/ujian" className="back">← Semua tahun</Link><h1>{y} · {d.exam}</h1><p className="muted">{benar}/125 terbaik · ujian {new Date(d.examDate).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}</p>
-    <div className="examModePick">
-      <p className="examModeLabel">Mode pengerjaan</p>
-      <div className="examModeRow">
-        <button type="button" className={mode==='practice'?'examModeBtn on tap':'examModeBtn tap'} aria-pressed={mode==='practice'} onClick={()=>pilihMode('practice')}><b>Mode Latihan</b><small>Penjelasan muncul tiap kali menjawab</small></button>
-        <button type="button" className={mode==='exam'?'examModeBtn on tap':'examModeBtn tap'} aria-pressed={mode==='exam'} onClick={()=>pilihMode('exam')}><b>Mode Ujian</b><small>Tanpa petunjuk sampai bagian dikirim</small></button>
-      </div>
-    </div>
-    <div className="finalParts">{parts.map(part=>{const from=(part-1)*25+1,to=part*25,x=p[part];return <Link key={part} to={`/ujian/${y}/bagian/${part}`} className="finalPart"><b>Bagian {part}</b><span>soal {from}–{to}</span><small>{x?`${x.best}/25`:'Belum dikerjakan'}</small></Link>})}</div>
-    <p className="examModeHint">{mode==='practice'?'Mode Latihan: begitu kamu pilih jawaban, benar atau salahnya langsung kelihatan, lengkap dengan pembahasan.':'Mode Ujian: tidak ada petunjuk sampai satu bagian selesai kamu kirim, sama seperti ujian aslinya.'}</p>
+  if(!d)return <main className="page"><Atas ke="/ujian" label="Ujian"/><h1>Tahun ini tidak ada</h1><p className="muted">Yang tersedia 2021 sampai 2026.</p></main>;
+  return <main className="page ujianPage"><Atas ke="/ujian" label="Semua tahun"/><h1>Ujian {y}</h1><p className="muted">{d.exam}, {new Date(d.examDate).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}. Terbaik {jumlahBenar(p)} dari 125 benar.</p>
+    <div className="modeUjian"><div className="segmen" role="group" aria-label="Cara mengerjakan"><button type="button" className={mode==='practice'?'on':''} aria-pressed={mode==='practice'} onClick={()=>pilihMode('practice')}>Latihan</button><button type="button" className={mode==='exam'?'on':''} aria-pressed={mode==='exam'} onClick={()=>pilihMode('exam')}>Ujian</button></div>
+      <p>{mode==='practice'?'Begitu menjawab, benar atau salahnya langsung kelihatan beserta pembahasannya.':'Tidak ada petunjuk sampai satu bagian kamu kirim, sama seperti ujian aslinya.'}</p></div>
+    <ol className="daftar">{parts.map(n=>{const x=p[n];return <li key={n}><Link className="tahun tap" to={`/ujian/${y}/bagian/${n}`}><b className="jadwalNomor">{n}</b><span className="tahunTeks"><b>Bagian {n}</b><small>Soal {(n-1)*25+1} sampai {n*25}</small></span><b className="orangXp">{x?`${x.best}/25`:''}</b><ChevronRight size={20}/></Link></li>})}</ol>
   </main>}
 // `ok` wajib: slice() nerima indeks negatif & non-integer, jadi tanpa cek ini /ujian/2021/bagian/-1
 // nyajikan soal 76-100 dengan label "Bagian -1", dan part/1.5 nyajikan soal 13-37 (nyeberang dua
 // bagian). Number.isInteger sekaligus nolak NaN, jadi param non-numerik ikut ketangkep.
-export function FinalQuiz(){const {year,part}=useParams(),y=Number(year),n=Number(part),d=finalData[y],ok=Number.isInteger(n)&&n>=1&&n<=parts.length,qs=ok?(d?.questions?.slice((n-1)*25,n*25)||[]):[],nav=useNavigate();const mode=(()=>{try{return localStorage.getItem('kk_final_mode')||'practice'}catch{return 'practice'}})(),[lang,setLang]=useLangMode(),[answers,setAnswers]=useState({}),[qi,setQi]=useState(0),[attemptId,setAttemptId]=useState(uuid),[submitErr,setSubmitErr]=useState(null);const {glossary:gloss,openTerm,sheet:termSheetEl}=useTermSheet(lang);const q=qs[qi];if(!d||!qs.length)return <main className="page"><h1>Soal belum tersedia</h1></main>;const choose=k=>{sfx(mode!=='practice'?'select':isCorrectAnswer(q,k)?'correct':'wrong');setAnswers(a=>({...a,[q.no]:k}))};
+export function FinalQuiz(){const {year,part}=useParams(),y=Number(year),n=Number(part),d=finalData[y],ok=Number.isInteger(n)&&n>=1&&n<=parts.length,qs=ok?(d?.questions?.slice((n-1)*25,n*25)||[]):[],nav=useNavigate();const mode=(()=>{try{return localStorage.getItem('kk_final_mode')||'practice'}catch{return 'practice'}})(),[lang,setLang]=useLangMode(),[answers,setAnswers]=useState({}),[qi,setQi]=useState(0),[attemptId,setAttemptId]=useState(uuid),[submitErr,setSubmitErr]=useState(null);const {glossary:gloss,openTerm,sheet:termSheetEl}=useTermSheet(lang);const q=qs[qi];const [kosong,setKosong]=useState(null),[kirim,setKirim]=useState(false),aksi={};useTombolKuis({jumlah:5,onPilih:i=>aksi.jawab?.(i),onLanjut:()=>aksi.lanjut?.(),onMundur:()=>aksi.mundur?.()});if(!d||!qs.length)return <main className="page"><Atas ke="/ujian" label="Ujian"/><h1>Soal ini tidak ada</h1></main>;const choose=k=>{if(answers[q.no]===k)return;const ok=isCorrectAnswer(q,k);sfx(mode!=='practice'?'select':ok?'correct':'wrong');if(mode==='practice')bicara(ok?'benar':'salah',{tunda:420});setAnswers(a=>({...a,[q.no]:k}))};
 /* Submit server-first: jawaban dikirim mentah, skor dihitung ulang di server dari
    bank soal deterministik. Gagal jaringan → simpan lokal (saved:false) lalu tetap
    lanjut ke Result; entri itu direplay otomatis saat Result terbuka lagi online.
    Gagal 400 (selain UUID usang) → banner error TANPA pindah halaman, retry idempoten
    dengan attemptId yang sama. */
-const submit=async()=>{setSubmitErr(null);const answered=Object.keys(answers).length;try{const r=await fetch('/api/final',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({year:y,part:n,mode,answers,attemptId})});if(r.status===400){const b=await r.json().catch(()=>({}));if(b.message==='attemptId must be a UUID'){setAttemptId(uuid());return}setSubmitErr(b.message||'Jawaban ditolak server.');return}if(!r.ok){setSubmitErr('Progres gagal disimpan. Coba lagi.');return}const b=await r.json();const all=readProgress();all[y]={...(all[y]||{}),[n]:{best:b.best,answered,answers,mode}};saveProgress(all);cache[y]={...(cache[y]||{}),[n]:{best:b.best,answered,answers,mode,saved:true,review:b.review}};sfx(b.best>=15?'complete':'select');nav(`/ujian/${year}/bagian/${part}/hasil`)}catch{savePart(y,n,{best:qs.reduce((a,x)=>a+(answers[x.no]!==undefined&&isCorrectAnswer(x,answers[x.no])?1:0),0),answered,answers,mode});nav(`/ujian/${year}/bagian/${part}/hasil`)}};
-return <main className="page finalQuiz">{termSheetEl}<div className="finalQuizTop"><Link to={`/ujian/${year}`}>× Tutup</Link><span>問題 {q.no} · {qi+1}/25</span><span className={mode==='practice'?'quizModeTag quizModeTagPractice':'quizModeTag'}>{mode==='practice'?'Latihan':'Ujian'}</span></div><LangPicker lang={lang} setLang={setLang}/><div className="finalQuestion"><Furigana field={q.prompt} mode={lang} as="h2" glossary={gloss} onTerm={openTerm}/>{q.image&&<img className="finalQFigure" src={`/assets/final/${q.image}`} alt="図"/>}<div className="finalOptions" data-sfx="own">{q.options.map(o=><button className={answers[q.no]===o.key?'selected':''} key={o.key} onClick={()=>choose(o.key)}><b>{o.key}</b><Furigana field={o.text} mode={lang} variant="opt" glossary={gloss} onTerm={openTerm}/></button>)}</div>{mode==='practice'&&answers[q.no]&&<div className="finalFeedback">{isCorrectAnswer(q,answers[q.no])?'Benar.':'Belum tepat.'} {q.explanation.id}</div>}</div>{submitErr&&<div className="submitError">{submitErr}</div>}<div className="finalQuizNav"><button disabled={qi===0} onClick={()=>setQi(qi-1)}>Sebelumnya</button>{qi<24?<button onClick={()=>setQi(qi+1)}>Berikutnya</button>:<button onClick={submit}>Kirim bagian</button>}</div></main>}
+const submit=async()=>{if(kirim)return;setKosong(null);setSubmitErr(null);setKirim(true);const answered=Object.keys(answers).length;try{const r=await fetch('/api/final',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({year:y,part:n,mode,answers,attemptId})});if(r.status===400){const b=await r.json().catch(()=>({}));if(b.message==='attemptId must be a UUID'){setAttemptId(uuid());return}setSubmitErr(b.message||'Jawaban ditolak server.');return}if(!r.ok){setSubmitErr('Progres gagal disimpan. Coba lagi.');return}const b=await r.json();const all=readProgress();all[y]={...(all[y]||{}),[n]:{best:b.best,answered,answers,mode}};saveProgress(all);cache[y]={...(cache[y]||{}),[n]:{best:b.best,answered,answers,mode,saved:true,review:b.review}};sfx(b.best>=15?'complete':'select');nav(`/ujian/${year}/bagian/${part}/hasil`)}catch{savePart(y,n,{best:qs.reduce((a,x)=>a+(answers[x.no]!==undefined&&isCorrectAnswer(x,answers[x.no])?1:0),0),answered,answers,mode});nav(`/ujian/${year}/bagian/${part}/hasil`)}finally{setKirim(false)}};
+const ke=i=>{setQi(i);window.scrollTo(0,0)},blm=qs.findIndex(x=>answers[x.no]===undefined),terjawab=Object.keys(answers).length,nilai=mode==='practice'&&answers[q.no]!==undefined?isCorrectAnswer(q,answers[q.no]):null;
+const selesai=()=>blm>=0?setKosong(blm):submit();
+aksi.jawab=i=>{if(q.options[i])choose(q.options[i].key)};aksi.lanjut=()=>{if(qi<24)ke(qi+1)};aksi.mundur=()=>{if(qi>0)ke(qi-1)};
+return <main className="fokus kuis">{termSheetEl}
+  <BarFokus keluar={`/ujian/${year}`} maju={terjawab/25} teks={`${terjawab}/25 dijawab`} jaga={terjawab>0} pesan="Jawaban di bagian ini belum dikirim, jadi nanti mulai lagi dari soal pertama."/>
+  <div className="fokusAlat"><LangSwitch mode={lang} setMode={setLang}/><p className="ulangInfo">{mode==='practice'?'Mode latihan':'Mode ujian'}</p></div>
+  <div className="kuisIsi" key={qi}><Soal ja={q.prompt.ja} id={q.prompt.id} mode={lang} glossary={gloss} onTerm={openTerm} gambar={gambarSoal(q)} info={`Soal ${q.no}`} dengar={mode==='practice'}/>
+    <div className="kuisKanan"><Pilihan opsi={opsiSoal(q)} pilih={answers[q.no]===undefined?null:q.options.findIndex(o=>o.key===answers[q.no])} nilai={nilai} onPilih={i=>choose(q.options[i].key)} mode={lang} glossary={gloss} onTerm={openTerm}/>
+      <KakiKuis>{nilai!==null&&<Pembahasan key={answers[q.no]} benar={nilai} urut={qi}><p>{q.explanation.id}</p></Pembahasan>}{submitErr&&<p className="galat" role="alert">{submitErr}</p>}
+        <div className="kakiTombol"><button type="button" className="secondary big tap" disabled={qi===0} onClick={()=>ke(qi-1)} aria-label="Soal sebelumnya"><ChevronLeft/></button>{qi<24?<button type="button" className="primary big tap" onClick={()=>ke(qi+1)}>{answers[q.no]===undefined?'Lewati dulu':'Berikutnya'} <ChevronRight/></button>:<button type="button" className="primary big tap" disabled={kirim} onClick={selesai}>{kirim?'Mengirim…':'Kirim bagian ini'}</button>}</div></KakiKuis></div></div>
+  <nav className="nomorSoal" aria-label="Loncat ke soal">{qs.map((x,i)=><button key={x.no} type="button" className={`${i===qi?'kini':''} ${answers[x.no]!==undefined?'isi':''}`} aria-current={i===qi?'true':undefined} onClick={()=>ke(i)}>{x.no}</button>)}</nav>
+  {kosong!==null&&<Lembar onClose={()=>setKosong(null)} label="Masih ada soal kosong" className="tanya"><h2>Masih ada {25-terjawab} soal kosong</h2><p className="muted">Soal kosong dihitung salah.</p><div className="tombolBaris"><button type="button" className="primary tap" onClick={()=>{ke(kosong);setKosong(null)}}>Isi soal {qs[kosong].no}</button><button type="button" className="secondary tap" onClick={submit}>Kirim saja</button></div></Lembar>}
+</main>}
 /* Review per soal. Sumber utama: field `review` dari /api/final (server yang
    merekonstruksi kuncinya). Fallback lokal dipakai HANYA saat entri belum diakui
    server (jalur offline) — kunci ujian memang ikut terbundel di klien karena
@@ -111,19 +119,19 @@ function localReview(y,n,answers){const qs=finalData[y]?.questions?.slice((n-1)*
 
 function ReviewList({review}){
   const benar=review.filter(r=>r.correct).length,kosong=review.filter(r=>!r.chosen).length,salah=review.length-benar-kosong;
-  return <section className="finalReview">
-    <div className="finalReviewHead"><b>Rekap jawaban</b><span>{benar} benar · {salah} salah · {kosong} kosong</span></div>
-    <ul className="finalReviewLegend"><li className="ok">Benar</li><li className="bad">Salah</li><li className="skip">Kosong</li></ul>
-    <ol className="finalReviewGrid">{review.map(r=><li key={r.no} className={'finalReviewItem '+(r.correct?'ok':r.chosen?'bad':'skip')}>
-      <b>{r.no}</b><span>{r.chosen?'Pilihanmu '+r.chosen:'Tidak dijawab'}</span>
-    </li>)}</ol>
-    <p className="finalReviewNote">Kunci jawaban sengaja tidak ditampilkan. Kerjakan ulang bagian ini pakai Mode Latihan supaya pembahasannya muncul tiap kali kamu menjawab.</p>
+  return <section className="rekap"><h2>Rekap jawaban</h2><p className="muted">{benar} benar, {salah} salah, {kosong} kosong</p>
+    <ol className="rekapGrid">{review.map(r=>{const k=r.correct?'benar':r.chosen?'salah':'kosong';return <li key={r.no} className={`rekap-${k}`} aria-label={`Soal ${r.no}, ${k}`}><b>{r.no}</b><small>{r.correct?'benar':r.chosen?`pilih ${r.chosen}`:'kosong'}</small></li>})}</ol>
+    <p className="teksKecil">Kunci jawabannya sengaja tidak ditampilkan. Kerjakan ulang dengan mode latihan supaya pembahasannya muncul.</p>
   </section>;
 }
 
-export function FinalResult(){const {year,part}=useParams(),y=Number(year),n=Number(part);const [p,setP]=useState(null);useEffect(()=>{if(!finalData[y]||!Number.isInteger(n)||n<1||n>parts.length)return;loadPart(y,n).then(e=>{if(e&&!e.saved&&e.answers){savePart(y,n,{best:e.best||0,answered:e.answered||0,answers:e.answers,mode:e.mode});e={...e,saved:true}}setP(e||{});});},[y,n]);if(!finalData[y]||!Number.isInteger(n)||n<1||n>parts.length)return <main className="page"><h1>Hasil tidak ditemukan</h1><Link to="/ujian">Kembali</Link></main>;
+export function FinalResult(){const {year,part}=useParams(),y=Number(year),n=Number(part);const [p,setP]=useState(null);useEffect(()=>{if(!finalData[y]||!Number.isInteger(n)||n<1||n>parts.length)return;loadPart(y,n).then(e=>{if(e&&!e.saved&&e.answers){savePart(y,n,{best:e.best||0,answered:e.answered||0,answers:e.answers,mode:e.mode});e={...e,saved:true}}setP(e||{});});},[y,n]);if(!finalData[y]||!Number.isInteger(n)||n<1||n>parts.length)return <main className="page"><Atas ke="/ujian" label="Ujian"/><h1>Hasil ini tidak ada</h1></main>;
   const review=p?.review?.length?p.review:(p&&p.answers?localReview(y,n,p.answers):null);
-  return <main className="page finalPage"><p className="eyebrow">HASIL BAGIAN {n}</p>{p===null?<p className="muted">Memuat hasil…</p>:<><h1>{p?.best||0} / 25</h1><p className="muted">Jawaban tersimpan di akunmu.</p></>}
-    {review&&<ReviewList review={review}/>}
-    <div className="finalResultNav"><Link className="secondary big tap" to={`/ujian/${y}/bagian/${n}`}>Kerjakan ulang</Link><Link className="primary big tap" to={`/ujian/${y}`}>Kembali ke tahun {y}</Link></div>
+  // Angka besar = percobaan yang baru saja dikirim. `best` nilai terbaik, bisa lebih tinggi.
+  const kini=review?review.filter(r=>r.correct).length:p?.best||0,terbaik=Math.max(kini,p?.best||0),lulus=kini>=15;
+  return <main className="page hasilPage"><Atas ke={`/ujian/${y}`} label={`Ujian ${y}`}/>{p===null?<Memuat label="Memuat hasil…"/>:<>
+    <span className="hasilMaskot"><MaskotAktif sapa mood={kini===25?'clap':lulus?'happy':'sad'}/></span>
+    <h1>{kini} dari 25 benar</h1><p className="muted hasilTeks">Bagian {n}, ujian {y}. {terbaik>kini?`Nilai terbaikmu ${terbaik}.`:'Ini nilai terbaikmu.'}</p>
+    <div className="tombolBaris hasilTombol">{n<5?<Link className="primary big tap" to={`/ujian/${y}/bagian/${n+1}`}>Bagian {n+1} <ChevronRight/></Link>:<Link className="primary big tap" to="/ujian">Tahun lain <ChevronRight/></Link>}<Link className="secondary big tap" to={`/ujian/${y}/bagian/${n}`}>Kerjakan ulang</Link></div>
+    {review&&<ReviewList review={review}/>}</>}
   </main>}

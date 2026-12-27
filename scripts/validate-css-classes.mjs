@@ -7,7 +7,7 @@
 // Build tidak pernah gagal karena ini: class yang tidak punya rule itu sah-sah saja di CSS.
 import fs from 'node:fs';
 
-const cssText = ['src/styles.css','src/routing.css','src/translation.css','src/auth.css','src/themes.css','src/social.css','src/polish.css']
+const cssText = fs.readdirSync('src').filter(f=>/\.css$/.test(f)).map(f=>'src/'+f)
   .filter(f=>fs.existsSync(f)).map(f=>fs.readFileSync(f,'utf8')).join('\n');
 
 // Kumpulkan semua selector class yang benar-benar dideklarasikan.
@@ -40,6 +40,11 @@ const ABAIKAN = new Set([
   'isCurrent','correct','lesson','themeDotClass',
   // wrapper halaman: dipakai sebagai penanda/scoping, styling-nya lewat .page
   'finalPage','finalQuiz','unlimitedFinal','glossaryPage','materiPage','profile',
+  'kuis','ujianPage','sambutTeks','lembarKamar','catatanMinggu','richTermList',
+  // nama variabel di dalam template literal
+  'ini','benar','salah','side','skin','m','k','gaya','still','nyala','di','arah','coba','lebar','rekap-','teman-',
+  // bagian badan maskot dan ruangan: SVG, warnanya dari atribut fill
+  'mk-','is-','mk-arm','mk-earFold','mk-face','mk-brow','mk-shadow','rmDinding',
 ]);
 
 const missing = [...used].filter(([c])=>!declared.has(c) && !ABAIKAN.has(c));

@@ -1,5 +1,8 @@
-import React,{createContext,useContext,useEffect,useState} from 'react';
+import {Medal} from 'lucide-react';
+import React,{createContext,useContext,useEffect,useRef,useState} from 'react';
 import {sfx,sfxEnabled,setSfxEnabled,onSfxChange} from './sfx.js';
+import {suaraAktif,setSuaraAktif,onSuaraChange,bicara} from './suara.js';
+import Maskot from '../Maskot.jsx';
 
 /* ===== Mode bahasa global (kanji / furigana / id) — PERSIST ke localStorage.
    Bug lama: semua useState('kanji') reset ke kanji tiap ganti kartu/soal/navigasi,
@@ -13,8 +16,9 @@ export function useLangMode(initial='kanji'){
   return [mode,pick];
 }
 
-/* ===== v9: tiga karakter ilustrasi — aset PNG di public/assets/characters/<skin>/.
-   SANRIO TIDAK DIPAKAI di produk publik (IP pihak ketiga); ketiganya orisinal.
+/* ===== v13: tiga karakter orisinal, digambar sebagai SVG berangka di src/Maskot.jsx.
+   Yang bergerak memakai <Maskot/> langsung; avatar kecil memakai SVG diam di
+   public/assets/characters/<skin>/ hasil scripts/gen-characters.mjs.
 
    PENTING — KENAPA TIDAK ADA MIGRASI DB.
    Yang berubah cuma NAMA TAMPILAN dan ASETNYA, bukan id-nya. Id di kolom
@@ -24,8 +28,8 @@ export function useLangMode(initial='kanji'){
    diubah, dan rollback cukup dengan revert kode.
 
      id DB    skin/aset   nama baru
-     momo  ->  momo       Momo   (kucing putih)
-     sora  ->  yuki       Yuki   (anjing awan)
+     momo  ->  momo       Momo   (kucing persik)
+     sora  ->  yuki       Yuki   (anjing salju)
      kurumi -> luna       Luna   (kelinci malam)
      kinako/nagi/beni -> dipetakan ke skin terdekat; tidak lagi ditawarkan di picker
        tapi akun lama yang terlanjur memilikinya tetap render dengan benar.
@@ -61,14 +65,10 @@ export function applyCharTheme(id){
   else document.documentElement.setAttribute('data-theme',skin);
   applyChar(id);
 }
-export const CHARACTERS={
-  momo:   {name:'Momo',   species:'Kucing putih',  desc:'Hangat dan telaten',    btnText:'#3a2a33'},
-  sora:   {name:'Yuki',   species:'Anjing awan',   desc:'Tenang dan sabar',   btnText:'#ffffff'},
-  kurumi: {name:'Luna',   species:'Kelinci malam', desc:'Jahil tapi cerdik', btnText:'#ffffff'},
-  kinako: {name:'Momo',   species:'Kucing putih',  desc:'Hangat dan telaten',    btnText:'#3a2a33'},
-  nagi:   {name:'Yuki',   species:'Anjing awan',   desc:'Tenang dan sabar',   btnText:'#ffffff'},
-  beni:   {name:'Luna',   species:'Kelinci malam', desc:'Jahil tapi cerdik', btnText:'#ffffff'},
-};
+const MOMO={name:'Momo',species:'Kucing persik',desc:'Hangat dan telaten',asal:'Kepalanya sebulat buah persik.'};
+const YUKI={name:'Yuki',species:'Anjing salju',desc:'Tenang dan sabar',asal:'Ke mana-mana pakai syal kuning.'};
+const LUNA={name:'Luna',species:'Kelinci malam',desc:'Jahil tapi cerdik',asal:'Ada bulan sabit di dahinya.'};
+export const CHARACTERS={momo:MOMO,sora:YUKI,kurumi:LUNA,kinako:MOMO,nagi:YUKI,beni:LUNA};
 // Pasangan awal onboarding (doc 49): perempuan → Momo+Kurumi, laki-laki →
 // Momo+Sora, lainnya → ketiganya, tidak isi → Momo saja.
 export const GENDER_PAIRS={female:['momo','kurumi'],male:['momo','sora'],other:['momo','kurumi','sora'],prefer_not:['momo']};
@@ -77,25 +77,14 @@ export const CHAR_COMPLEMENTS={momo:['kurumi','sora'],kurumi:['sora','momo'],sor
 export const CHAR_EXPRS=['idle','happy','sad','sleepy','surprised','clap'];
 // Nagi & Beni "menyusul" (doc 49): tampil abu tanpa gembok, tidak ada jalur unlock.
 export const COMING_SOON=['nagi','beni'];
-// PNG, bukan SVG lagi: ilustrasi berbayang lembut tidak bisa diwakili path vektor.
-export const charPath=(id,expr='idle')=>`/assets/characters/${skinOf(id)}/${CHAR_EXPRS.includes(expr)?expr:'idle'}.png`;
+// SVG diam untuk avatar kecil (daftar teman, peringkat, toast).
+export const charPath=(id)=>`/assets/characters/${skinOf(id)}/muka.svg`;
 
-/* Pasang data-char + variabel tombol karakter di <html>. Dipanggil ThemeApply
-   (main.jsx) dari user.characterId DAN on-the-fly oleh useCharExpr (pilih
-   karakter di onboarding langsung ganti skin). */
+/* Pasang data-char di <html>. Dipanggil ThemeApply (main.jsx) dari user.characterId
+   DAN langsung saat memilih karakter. Isinya SKIN, bukan id DB: 'sora' -> 'yuki'. */
 export function applyChar(c){
   if(typeof document==='undefined')return;
-  const id=CHARACTER_IDS.includes(c)?c:'momo';
-  const r=document.documentElement;
-  // data-char memakai SKIN, bukan id DB: themes.css cuma punya selektor
-  // [data-char=momo|yuki|luna]. id 'sora' -> skin 'yuki', 'kurumi' -> 'luna'.
-  r.setAttribute('data-char',skinOf(id));
-  // --btn-text ikut dibaca dari CSS (bukan konstanta JS) karena nilainya beda
-  // antara mode terang & gelap; membaca dari CSS bikin toggle mode langsung benar.
-  const cs=getComputedStyle(r);
-  r.style.setProperty('--btn-bg',cs.getPropertyValue('--char-btn'));
-  r.style.setProperty('--btn-text',cs.getPropertyValue('--char-btn-text')||CHARACTERS[id].btnText);
-  r.style.setProperty('--btn-shadow',cs.getPropertyValue('--char-btn-shadow'));
+  document.documentElement.setAttribute('data-char',skinOf(CHARACTER_IDS.includes(c)?c:'momo'));
 }
 
 /* ===== Mode gelap — atribut data-mode di <html>, disimpan lokal per perangkat.
@@ -109,8 +98,6 @@ export function applyDark(on){
   const r=document.documentElement;
   if(on)r.setAttribute('data-mode','dark');else r.removeAttribute('data-mode');
   try{localStorage.setItem(DARK_KEY,on?'1':'0')}catch{}
-  // Token tombol ikut berubah per mode, jadi salin ulang setelah atribut berganti.
-  applyChar(r.getAttribute('data-char')==='yuki'?'sora':r.getAttribute('data-char')==='luna'?'kurumi':'momo');
 }
 export function useDarkMode(){
   const [on,setOn]=useState(readDark);
@@ -118,23 +105,28 @@ export function useDarkMode(){
   return [on,setOn];
 }
 
-/* Ekspresi karakter aktif yang reaktif terhadap data-char: pasang/bersihkan
-   MutationObserver di ThemeApply. Default 'idle' — komponen bisa minta ekspresi
-   lain (Mascot variant→ekspresi, Result perfect→clap, toast unlock→happy). */
-export function useCharExpr(expr='idle'){
-  const [c,setC]=useState('momo');
+/* Skin karakter aktif, reaktif terhadap <html data-char>. Atribut itu berisi SKIN
+   (momo/yuki/luna), jadi diukur terhadap CHAR_SKINS, bukan CHARACTER_IDS. */
+export function useSkin(){
+  const read=()=>{const v=document.documentElement.getAttribute('data-char');return CHAR_SKINS.includes(v)?v:'momo'};
+  const [c,setC]=useState(read);
   useEffect(()=>{
-    const r=document.documentElement;
-    // data-char berisi SKIN (momo/yuki/luna), bukan id DB. Dulu di sini diukur
-    // terhadap CHARACTER_IDS, jadi 'yuki' & 'luna' selalu gagal dan setiap maskot
-    // di seluruh app menampilkan Momo untuk tema biru & ungu.
-    const read=()=>{const v=r.getAttribute('data-char');setC(CHAR_SKINS.includes(v)||CHARACTER_IDS.includes(v)?v:'momo')};
-    read();
-    const mo=new MutationObserver(read);
-    mo.observe(r,{attributes:true,attributeFilter:['data-char']});
+    setC(read());
+    const mo=new MutationObserver(()=>setC(read()));
+    mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-char']});
     return ()=>mo.disconnect();
   },[]);
-  return charPath(c,expr);
+  return c;
+}
+
+/** Maskot karakter aktif. `sapa` membuatnya bisa disentuh: melambai dan menyapa. */
+export function MaskotAktif({mood='idle',className='',sapa=false,gaya=0}){
+  const skin=useSkin();
+  const [balas,setBalas]=useState(0),kali=useRef(0);
+  useEffect(()=>{if(!balas)return;const t=setTimeout(()=>setBalas(0),2600);return ()=>clearTimeout(t)},[balas]);
+  const art=<Maskot key={(balas?'balas':mood)+skin+balas} skin={skin} mood={balas?'happy':mood} gaya={balas?balas-1:gaya} className={sapa?'':className}/>;
+  if(!sapa)return art;
+  return <button type="button" className={`maskotSapa tap ${className}`} data-sfx="own" aria-label="Sapa maskot" onClick={()=>{setBalas(++kali.current);sfx('select');bicara('halo')}}>{art}</button>;
 }
 
 /* ===== Konstanta sosial — HARUS sinkron dengan api/profile.mjs & migrasi 006/007.
@@ -154,20 +146,20 @@ export const themeSkinOf=(k)=>THEME_SKIN[k]||'momo';
 // Saran tema per gender (spec user: cowo → biru/sora, cewe → pink).
 // Cuma SARAN — user bebas pilih tema lain di step berikutnya.
 export const GENDERS = [
-  {value:'female',      label:'Cewek',        emoji:'✿', theme:'kitty'},
-  {value:'male',        label:'Cowok',        emoji:'☁', theme:'sora'},
+  {value:'female',      label:'Cewek',        theme:'kitty'},
+  {value:'male',        label:'Cowok',        theme:'sora'},
   // theme:'yozora', bukan 'matcha'. THEMES cuma menawarkan kitty/sora/yozora, jadi
   // user yang memilih "Lainnya" dulu mendapat nilai yang TIDAK ADA di pemilih tema
   // sidebar — tidak satu pun titik terlihat terpilih olehnya. 'matcha' tetap sah di
   // DB (CHECK 007 mengizinkannya) dan THEME_SKIN tetap memetakannya ke palet luna,
   // jadi akun lama yang terlanjur memakainya tidak terganggu sama sekali.
-  {value:'other',       label:'Lainnya',      emoji:'❃', theme:'yozora'},
-  {value:'prefer_not',  label:'Tidak mau sebut', emoji:'◌', theme:'kitty'},
+  {value:'other',       label:'Lainnya',      theme:'yozora'},
+  {value:'prefer_not',  label:'Tidak mau sebut', theme:'kitty'},
 ];
 
 /* Avatar = karakter aktif (doc 49: karakter menentukan tampilan). Key lama
-   avatar_key di DB dibiarkan untuk profil lama; Avatar yang menerima
-   characterId merender SVG idle karakter itu dan mengabaikan avatarKey. */
+   avatar_key di DB dibiarkan untuk profil lama; Avatar merender
+   kepala karakter itu dan mengabaikan avatarKey. */
 export function Avatar({characterId,frame='none',size=44,className=''}){
   return <span className={`avatarWrap frame-${frame} ${className}`} style={{width:size,height:size}} aria-hidden="true">
     <img src={charPath(characterId)} alt=""/>
@@ -193,8 +185,8 @@ export function ToastProvider({children}){
     {children}
     <div className="achToastLayer" aria-live="polite">
       {items.map(a=>a._kind==='char'
-        ? <div className="achToast charToast" key={a._k}><img className="achToastChar" src={charPath(a.id,'happy')} alt=""/><div className="achToastCopy"><small>KARAKTER BARU</small><b>{CHARACTERS[a.id]?.name||a.id} sekarang bisa dipakai!</b><p>{CHARACTERS[a.id]?.desc||''}</p></div></div>
-        : <div className="achToast" key={a._k}><span className="achToastIcon">{a.icon}</span><div className="achToastCopy"><small>PENCAPAIAN BARU</small><b>{a.nameId}</b><p>{a.descId}</p></div></div>)}
+        ? <div className="achToast charToast" key={a._k}><img className="achToastChar" src={charPath(a.id)} alt=""/><div className="achToastCopy"><small>Karakter baru</small><b>{CHARACTERS[a.id]?.name||a.id} sekarang bisa dipakai!</b><p>{CHARACTERS[a.id]?.desc||''}</p></div></div>
+        : <div className="achToast" key={a._k}><span className="medali"><Medal size={22}/></span><div className="achToastCopy"><small>Pencapaian baru</small><b>{a.nameId}</b><p>{a.descId}</p></div></div>)}
     </div>
   </ToastCtx.Provider>;
 }
@@ -202,21 +194,21 @@ export function ToastProvider({children}){
 export const useAchToast = ()=>useContext(ToastCtx);
 
 export const CATEGORY_META = {
-  learning: {label:'Belajar',   emoji:'▤'},
-  exam:     {label:'Ujian',     emoji:'✎'},
-  social:   {label:'Sosial',    emoji:'✉'},
-  glossary: {label:'Glosarium', emoji:'▤'},
-  meta:     {label:'XP',        emoji:'✦'},
+  learning: {label:'Belajar'},
+  exam:     {label:'Ujian'},
+  social:   {label:'Sosial'},
+  glossary: {label:'Glosarium'},
+  meta:     {label:'XP'},
 };
 
 // Tingkatan bingkai avatar (hadiah achievement). min = jumlah achievement.
 export const FRAME_META = {
-  none:    {label:'Polos',   emoji:'',   min:0},
-  bronze:  {label:'Perunggu',emoji:'③', min:5},
-  silver:  {label:'Perak',   emoji:'②', min:12},
-  gold:    {label:'Emas',    emoji:'①', min:20},
-  sakura:  {label:'Sakura',  emoji:'✿', min:30},
-  rainbow: {label:'Pelangi', emoji:'❃', min:35},
+  none:    {label:'Polos',   min:0},
+  bronze:  {label:'Perunggu',min:5},
+  silver:  {label:'Perak',   min:12},
+  gold:    {label:'Emas',    min:20},
+  sakura:  {label:'Sakura',  min:30},
+  rainbow: {label:'Pelangi', min:35},
 };
 
 export const HANDLE_RE = /^[a-z0-9_]{4,14}$/;
@@ -241,4 +233,9 @@ export function useSfxToggle(){
   const [on,setOn]=useState(sfxEnabled);
   useEffect(()=>onSfxChange(setOn),[]);
   return [on,(v)=>{setSfxEnabled(v);if(v)sfx('on')}];
+}
+export function useSuaraToggle(){
+  const [on,setOn]=useState(suaraAktif);
+  useEffect(()=>onSuaraChange(setOn),[]);
+  return [on,(v)=>{setSuaraAktif(v);if(v)bicara('halo')}];
 }

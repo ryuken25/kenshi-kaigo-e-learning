@@ -2,7 +2,7 @@
 // Kalau ada `<ruby>` mentah di file lain, itu bug — ganti dengan komponen ini.
 //
 // Markup: <ruby class="fg-ruby"><span class="fg-rb">尊厳</span><rt class="fg-rt">そんげん</rt></ruby>
-// Layout flex column-reverse (lihat routing.css), bukan mesin ruby bawaan browser,
+// Layout flex column-reverse (lihat furigana.css), bukan mesin ruby bawaan browser,
 // jadi bacaan tidak bisa tumpang tindih & hasilnya sama di Safari maupun Chrome.
 import React,{memo,useMemo} from 'react';
 import {furigana} from './furigana.generated.js';

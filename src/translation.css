@@ -1,3 +1,0 @@
-/* legacy translation helper classes still used in Materi + Login mascot */
-.translation{margin:10px 0 13px;padding:12px 14px;background:var(--pink-paler);border-left:3px solid var(--pink);border-radius:10px;color:var(--muted);font-size:13px;line-height:1.5;animation:appear .25s ease}
-@keyframes appear{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}

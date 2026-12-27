@@ -1,9 +1,12 @@
 import React,{useEffect,useState} from 'react';
 import {Navigate,Link} from 'react-router-dom';
-import {ChevronRight,Search,UserPlus,Check,X,Users,Trophy,Medal,Sparkles} from 'lucide-react';
+import {ChevronRight,Search,UserPlus,Check,X,BookOpenText,NotebookPen,Users,Star,Library} from 'lucide-react';
 import {useAuth} from './context/AuthContext.jsx';
 import {sfx} from './lib/sfx.js';
-import {GENDERS,CHARACTERS,PICKABLE_CHARS,GENDER_PAIRS,COMING_SOON,charPath,applyCharTheme,charThemeOf,useDarkMode,useSfxToggle,skinOf,CATEGORY_META,FRAME_META,HANDLE_RE,patchProfile,friendsAction,Avatar,useAchToast} from './lib/social.jsx';
+import {bicara} from './lib/suara.js';
+import {Atas,Memuat} from './Kerangka.jsx';
+import Maskot from './Maskot.jsx';
+import {GENDERS,CHARACTERS,PICKABLE_CHARS,GENDER_PAIRS,applyCharTheme,charThemeOf,useDarkMode,useSfxToggle,useSuaraToggle,skinOf,MaskotAktif,CATEGORY_META,FRAME_META,HANDLE_RE,patchProfile,friendsAction,Avatar,useAchToast} from './lib/social.jsx';
 
 /* ============================================================================
    KOMPONEN SOSIAL — onboarding, teman, papan peringkat, achievement, editor profil.
@@ -40,7 +43,7 @@ export function OnboardingWizard({onDone}){
   };
   const pickChar = (id)=>{
     setCharId(id);
-    sfx('pick',skinOf(id));
+    sfx('pick',skinOf(id)); bicara('halo',{skin:skinOf(id),tunda:380});
     applyCharTheme(id); // skin + palet tema ganti instan bahkan sebelum disimpan
   };
 
@@ -81,51 +84,50 @@ export function OnboardingWizard({onDone}){
     onDone?.();
   };
 
-  if(step==='handle') return <main className="page onboarding">
-    <p className="obStep">Langkah 2 dari 2</p>
-    <h1>Bikin handle</h1>
-    <p className="muted">Teman bisa mencari kamu lewat handle ini. Pakai huruf kecil, angka, atau garis bawah, 4 sampai 14 karakter. Bisa diganti seminggu sekali.</p>
-    <form className="handleForm" onSubmit={e=>{e.preventDefault();submitHandle();}}>
-      <label>Handle<input value={handle} onChange={e=>setHandle(e.target.value.toLowerCase())} placeholder="cth: kenshi_satu" maxLength={14} autoFocus/></label>
-      {error && <small className="obError">{error}</small>}
-      <button className="primary big tap" disabled={saving}>{saving?'Menyimpan…':'Simpan dan mulai'} <ChevronRight/></button>
+  if(step==='handle') return <main className="kenalan">
+    <p className="kamarNomor">Langkah 2 dari 2</p>
+    <h1>Buat handle</h1>
+    <form onSubmit={e=>{e.preventDefault();submitHandle();}}>
+      <label className="isian"><span>Handle</span><input value={handle} onChange={e=>setHandle(e.target.value.toLowerCase())} placeholder="kenshi_satu" maxLength={14} autoFocus autoCapitalize="none"/></label>
+      <p className="teksKecil">Teman mencari kamu lewat nama ini. 4 sampai 14 karakter, boleh huruf kecil, angka, dan garis bawah. Bisa diganti seminggu sekali.</p>
+      {error&&<p className="galat" role="alert">{error}</p>}
+      <div className="tombolBaris"><button className="primary big tap" disabled={saving}>{saving?'Menyimpan…':'Simpan dan mulai'} <ChevronRight/></button>
+      <button type="button" className="secondary big tap" onClick={skipHandle} disabled={saving}>Nanti saja</button></div>
     </form>
-    <button className="obSkip" onClick={skipHandle} disabled={saving}>Nanti saja, atur di profil</button>
   </main>;
 
-  return <main className="page onboarding">
-    <p className="obStep">Langkah 1 dari 2</p>
+  return <main className="kenalan">
+    <p className="kamarNomor">Langkah 1 dari 2</p>
     <h1>Kenalan dulu</h1>
-    <p className="muted">Pilih karakter yang menemani kamu belajar. Warna aplikasi ikut karakter yang kamu pilih.</p>
-    <div className="obChoices">
-      {GENDERS.map(g=><button key={g.value} type="button" className={`obChoice tap ${gender===g.value?'on':''}`} onClick={()=>pickGender(g)}><span>{g.emoji}</span>{g.label}</button>)}
-    </div>
-    {gender && <>
-      <p className="obHint">Pilih karaktermu:</p>
-      <div className="obCharGrid" data-sfx="own">
-        {(GENDER_PAIRS[gender]||['momo']).map(id=><button key={id} type="button" className={`obChar tap ${charId===id?'on':''}`} onClick={()=>pickChar(id)}>
-          <img src={charPath(id,'idle')} alt={CHARACTERS[id].name}/>
-          <b>{CHARACTERS[id].name}</b>
-          <small>{CHARACTERS[id].species} · {CHARACTERS[id].desc}</small>
-        </button>)}
-      </div>
-      <div className="obPreview"><Avatar characterId={charId} size={72}/></div>
-    </>}
-    {error && <small className="obError">{error}</small>}
-    <div className="flowButtons" style={{padding:'0 0 10px'}}><button className="primary big tap" onClick={submitIdentity} disabled={saving||!gender}>{saving?'Menyimpan…':'Lanjut'} <ChevronRight/></button></div>
+    {!gender&&<div className="kenalanTiga"><Maskot skin="yuki"/><Maskot skin="momo" mood="happy"/><Maskot skin="luna"/></div>}
+    <p className="muted">Kamu siapa? Ini menentukan teman belajar yang bisa kamu pilih.</p>
+    <div className="kenalanSiapa" role="group" aria-label="Kamu">{GENDERS.map(g=><button key={g.value} type="button" className={gender===g.value?'on':''} aria-pressed={gender===g.value} onClick={()=>pickGender(g)}>{g.label}</button>)}</div>
+    {gender&&<><h2>Siapa yang menemani kamu belajar?</h2>
+      <div className="temanPilih" data-sfx="own">{(GENDER_PAIRS[gender]||['momo']).map(id=><Teman key={id} id={id} on={charId===id} onClick={()=>pickChar(id)}/>)}</div></>}
+    {error&&<p className="galat" role="alert">{error}</p>}
+    <button type="button" className="primary big tap" onClick={submitIdentity} disabled={saving||!gender}>{saving?'Menyimpan…':'Lanjut'} <ChevronRight/></button>
   </main>;
 }
 
+/* Satu karakter yang bisa dipilih: berdiri di lantai temanya sendiri. Dipakai onboarding & /tema.
+   Menambah karakter baru cukup lewat PICKABLE_CHARS dan RIG di Maskot.jsx, barisnya ikut tumbuh. */
+function Teman({id,on,disabled,ket,onClick}){
+  const c=CHARACTERS[id],skin=skinOf(id);
+  return <button type="button" className={`teman teman-${skin} tap ${on?'on':''}`} aria-pressed={on} disabled={disabled} onClick={onClick}>
+    <span className="temanLantai"><Maskot key={on?'on':'off'} skin={skin} mood={on?'happy':'idle'} still={disabled}/></span>
+    <b>{c.name}</b><small>{c.species}. {ket||c.desc}</small></button>;
+}
+const Sakelar=({judul,isi,on,onClick})=><button type="button" className="sakelar tap" role="switch" aria-checked={on} onClick={onClick}><span><b>{judul}</b><small>{isi}</small></span><span className="sakelarTuas" aria-hidden="true"><i/></span></button>;
+
 /* ---------- Editor profil (dipakai halaman Profile saat login) ---------- */
 export function ProfileEditor(){
-  const [dark,setDark]=useDarkMode();
   const {refresh} = useAuth();
   const toast = useAchToast();
   const [data,setData] = useState(null);
   const [displayName,setDisplayName] = useState('');
   const [handle,setHandle] = useState('');
   const [busy,setBusy] = useState(false);
-  const [msg,setMsg] = useState('');
+  const [msg,setMsg] = useState(''),[beres,setBeres] = useState(false);
 
   const load = async ()=>{
     try{
@@ -142,7 +144,7 @@ export function ProfileEditor(){
   const p = data.profile;
 
   const save = async (fields,label)=>{
-    setBusy(true); setMsg('');
+    setBusy(true); setMsg(''); setBeres(false);
     const r = await patchProfile(fields);
     setBusy(false);
     if(!r.ok){
@@ -152,32 +154,21 @@ export function ProfileEditor(){
     toast(r.data.newAchievements);
     setData(d=>({...d,profile:r.data.profile,handleCooldownEndsAt:r.data.handleCooldownEndsAt}));
     if(fields.theme || fields.avatarKey || fields.handle || fields.characterId) await refresh(); // tema/karakter langsung kepakai app
-    setMsg(`${label} tersimpan ✓`);
+    setMsg(`${label} tersimpan`);setBeres(true);
   };
 
   const cooldownActive = p.handle && data.handleCooldownEndsAt && Date.now() < new Date(data.handleCooldownEndsAt).getTime();
 
-  return <div className="profileEdit">
-    <div className="editRow">
-      <input value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="Nama tampilan" maxLength={24} aria-label="Nama tampilan"/>
-      <button className="secondary tap" disabled={busy || !displayName.trim() || displayName.trim()===p.displayName} onClick={()=>save({displayName:displayName.trim()},'Nama')}>Simpan</button>
-    </div>
-    <div className="editRow">
-      <input value={handle} onChange={e=>setHandle(e.target.value.toLowerCase())} placeholder="handle_kamu" maxLength={14} aria-label="Handle"/>
-      <button className="secondary tap" disabled={busy || cooldownActive || !handle.trim() || handle.trim()===(p.handle||'')} onClick={()=>save({handle:handle.trim()},'Handle')}>{cooldownActive?'Terkunci':'Simpan'}</button>
-    </div>
-    {cooldownActive && <p className="cooldownNote">Handle bisa diganti lagi setelah {new Date(data.handleCooldownEndsAt).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})} (aturan 7 hari).</p>}
-    {/* Karakter & mode gelap TIDAK lagi di sini — keduanya punya halaman sendiri di
-        /tema, yang juga jadi tempat karakter-karakter baru ditambahkan nanti. */}
-    <p className="cooldownNote">Karakter dan tampilan gelap diatur di halaman <Link to="/tema">Tema</Link>.</p>
-    <div><p className="muted" style={{margin:'4px 0 8px'}}>Visibilitas di papan peringkat global</p>
-      <div className="visibilityToggle">
-        <button className={p.visibility==='public'?'on':''} onClick={()=>p.visibility!=='public'&&save({visibility:'public'},'Visibilitas')}>Publik</button>
-        <button className={p.visibility==='private'?'on':''} onClick={()=>p.visibility!=='private'&&save({visibility:'private'},'Visibilitas')}>Privat</button>
-      </div>
-    </div>
-    {msg && <p className="cooldownNote" style={{color:msg.includes('✓')?'var(--ok)':'var(--bad)',fontWeight:600}}>{msg}</p>}
-  </div>;
+  const tglKunci=cooldownActive?new Date(data.handleCooldownEndsAt).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'';
+  return <section className="ubahProfil"><h2>Ubah profil</h2>
+    <form className="ubahBaris" onSubmit={e=>{e.preventDefault();save({displayName:displayName.trim()},'Nama')}}><label className="isian"><span>Nama tampilan</span><input value={displayName} onChange={e=>setDisplayName(e.target.value)} maxLength={24}/></label>
+      <button className="secondary tap" disabled={busy||!displayName.trim()||displayName.trim()===p.displayName}>Simpan</button></form>
+    <form className="ubahBaris" onSubmit={e=>{e.preventDefault();save({handle:handle.trim()},'Handle')}}><label className="isian"><span>Handle</span><input value={handle} onChange={e=>setHandle(e.target.value.toLowerCase())} maxLength={14} autoCapitalize="none" disabled={cooldownActive}/></label>
+      <button className="secondary tap" disabled={busy||cooldownActive||!handle.trim()||handle.trim()===(p.handle||'')}>Simpan</button></form>
+    {cooldownActive&&<p className="teksKecil">Handle bisa diganti lagi setelah {tglKunci}.</p>}
+    <div data-sfx="own"><Sakelar judul="Tampil di peringkat umum" isi="Kalau dimatikan, cuma teman yang bisa melihat posisimu." on={p.visibility==='public'} onClick={()=>{if(busy)return;const v=p.visibility==='public'?'private':'public';sfx(v==='public'?'on':'off');save({visibility:v},'Pilihan')}}/></div>
+    {msg&&<p className={beres?'berhasil':'galat'} role="status">{msg}</p>}
+  </section>;
 }
 
 /* ---------- Halaman Tema (rute /tema) ----------
@@ -190,7 +181,8 @@ export function ThemePage(){
   const {user,refresh,isAuthenticated} = useAuth();
   const toast = useAchToast();
   const [dark,setDark] = useDarkMode();
-  const [suara,setSuara] = useSfxToggle();
+  const [efek,setEfek] = useSfxToggle();
+  const [suara,setSuara] = useSuaraToggle();
   const [busy,setBusy] = useState(false);
   const [msg,setMsg] = useState('');
   const [lokal,setLokal] = useState(null); // karakter pilihan optimistis
@@ -199,44 +191,25 @@ export function ThemePage(){
   const terbuka = user?.charactersUnlocked || ['momo'];
   const pilih = async (id)=>{
     if(id===aktif) return;
-    sfx('pick',skinOf(id));
+    sfx('pick',skinOf(id)); bicara('halo',{skin:skinOf(id),tunda:380});
     setLokal(id); applyCharTheme(id); setBusy(true); setMsg('');
     const r = await patchProfile({characterId:id, theme:charThemeOf(id)});
     setBusy(false);
     if(!r.ok){ setLokal(null); return setMsg(r.data?.message || 'Gagal menyimpan karakter.'); }
     toast(r.data.newAchievements);
     await refresh();
-    setMsg(`${CHARACTERS[id].name} dipakai ✓`);
   };
-  return <main className="page themePage">
-    <h1 className="pageTitle">Tema</h1>
-    <p className="muted">Pilih karakter yang menemani kamu. Warna tombol, kartu, dan ikon bab ikut karakter ini.</p>
-    <div className="themeCharGrid" data-sfx="own">{PICKABLE_CHARS.map(id=>{
-      const unlocked = terbuka.includes(id), soon = COMING_SOON.includes(id);
-      return <button key={id} type="button" disabled={!unlocked||busy} aria-pressed={aktif===id}
-        className={`themeCharCard tap ${aktif===id?'on':''} ${!unlocked?'locked':''}`} onClick={()=>unlocked&&pilih(id)}>
-        <span className="themeCharArt"><img src={charPath(id,aktif===id?'happy':'idle')} alt=""/></span>
-        <b>{CHARACTERS[id].name}</b>
-        <small>{CHARACTERS[id].species}</small>
-        <em>{unlocked?CHARACTERS[id].desc:soon?'Segera hadir':'Belum terbuka'}</em>
-        {aktif===id&&<span className="themeCharBadge">Dipakai</span>}
-      </button>;})}
+  return <main className="page temaPage"><Atas/>
+    <h1>Tema</h1>
+    <p className="muted">Warna, bunyi, dan suara aplikasi ikut teman yang kamu pilih.</p>
+    <div className="temanPilih" data-sfx="own">{PICKABLE_CHARS.map(id=><Teman key={id} id={id} on={aktif===id} disabled={!terbuka.includes(id)||busy&&aktif!==id} ket={terbuka.includes(id)?undefined:'Terbuka setelah 5 level selesai.'} onClick={()=>pilih(id)}/>)}</div>
+    {msg&&<p className="galat" role="alert">{msg}</p>}
+    <div className="daftar" data-sfx="own">
+      <Sakelar judul="Mode gelap" isi="Malam hari di rumah perawatan." on={dark} onClick={()=>{sfx(dark?'off':'on');setDark(!dark)}}/>
+      <Sakelar judul="Efek suara" isi="Bunyi lembut waktu menyentuh dan menjawab." on={efek} onClick={()=>{if(efek)sfx('off');setEfek(!efek)}}/>
+      <Sakelar judul="Suara karakter" isi="Sapaan pendek dalam bahasa Jepang." on={suara} onClick={()=>{sfx(suara?'off':'on');setSuara(!suara)}}/>
     </div>
-    {msg&&<p className="themeMsg">{msg}</p>}
-    <h2 className="themeSubHead">Tampilan</h2>
-    <div className="themeToggles" data-sfx="own">
-      <button type="button" className={dark?'darkRow tap on':'darkRow tap'} onClick={()=>{sfx(dark?'off':'on');setDark(!dark)}} aria-pressed={dark}>
-        <span className="darkRowIcon">{dark?'☀︎':'☾︎'}</span>
-        <span className="darkRowLabel">Mode gelap</span>
-        <span className="darkSwitch" aria-hidden="true"><i/></span>
-      </button>
-      <button type="button" className={suara?'darkRow tap on':'darkRow tap'} onClick={()=>{if(suara)sfx('off');setSuara(!suara)}} aria-pressed={suara}>
-        <span className="darkRowIcon">♪</span>
-        <span className="darkRowLabel">Efek suara</span>
-        <span className="darkSwitch" aria-hidden="true"><i/></span>
-      </button>
-    </div>
-    <p className="cooldownNote">Mode gelap dan efek suara cuma berlaku di perangkat ini. Tiap karakter punya bunyinya sendiri: Momo marimba, Yuki lonceng kaca, Luna kalimba. Karakter tersimpan di akun dan ikut ke semua perangkat.</p>
+    <p className="teksKecil">Tiga pilihan di atas berlaku di perangkat ini saja. Suara karakter dibuat dengan VOICEVOX Nemo.</p>
   </main>;
 }
 
@@ -257,7 +230,7 @@ export function FriendsPage(){
     }catch{}
   };
   useEffect(()=>{load()},[]);
-  if(status!=='authenticated') return <main className="page"><div className="emptyState"><span>▬</span>Masuk dulu untuk pakai fitur teman.<br/><a className="primary tap" style={{display:'inline-flex',marginTop:12}} href="/login">Masuk</a></div></main>;
+  if(status!=='authenticated') return <Navigate to="/login" replace/>;
 
   const act = async (action,handle,after)=>{
     setBusy(true);
@@ -281,49 +254,35 @@ export function FriendsPage(){
     }catch{}
   };
 
-  if(!data) return <main className="page"><div className="emptyState"><span>✦</span>Memuat…</div></main>;
+  if(!data) return <main className="page"><Atas/><Memuat/></main>;
 
   const list = tab==='friends' ? data.friends : tab==='incoming' ? data.incoming : data.outgoing;
 
-  return <main className="page">
-    <h1 className="pageTitle">Teman <span>· {data.friends.length} berteman</span></h1>
-    <div className="friendSearchRow">
-      <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Cari handle teman… cth: kenshi_satu" onKeyDown={e=>e.key==='Enter'&&search()}/>
-      <button className="secondary tap" onClick={()=>search()} aria-label="Cari"><Search size={16}/></button>
+  return <main className="page"><Atas/>
+    <h1>Teman</h1>
+    <form className="cariTeman" onSubmit={e=>{e.preventDefault();search()}}><label className="isian"><span>Cari lewat handle</span><input value={q} onChange={e=>setQ(e.target.value)} placeholder="kenshi_satu" autoCapitalize="none"/></label><button className="primary tap"><Search/> Cari</button></form>
+    {result!==undefined&&<div className="daftar" aria-live="polite">{result===null?<p className="kosongBaris">Tidak ada handle itu. Cek lagi ejaannya.</p>
+      :<Orang u={result} ket={`@${result.handle}, ${result.totalXp} XP`} galat={result._err}>{result.relationship==='none'?<button className="primary tap" onClick={()=>act('request',result.handle,'refreshSearch')} disabled={busy}><UserPlus/> Tambah</button>
+        :result.relationship==='incoming'?<button className="primary tap" onClick={()=>act('accept',result.handle,'refreshSearch')} disabled={busy}><Check/> Terima</button>
+        :result.relationship==='outgoing'?<button className="secondary tap" onClick={()=>act('cancel',result.handle,'refreshSearch')} disabled={busy}>Batalkan</button>
+        :result.relationship==='friend'?<button className="secondary tap" onClick={()=>act('remove',result.handle,'refreshSearch')} disabled={busy}>Hapus</button>
+        :result.relationship==='blocked'?<button className="secondary tap" onClick={()=>act('unblock',result.handle,'refreshSearch')} disabled={busy}>Buka blokir</button>
+        :<span className="muted">{REL_LABEL[result.relationship]}</span>}</Orang>}</div>}
+    <div className="segmen" role="group" aria-label="Daftar">
+      <button type="button" className={tab==='friends'?'on':''} aria-pressed={tab==='friends'} onClick={()=>setTab('friends')}>Teman<em>{data.friends.length}</em></button>
+      <button type="button" className={tab==='incoming'?'on':''} aria-pressed={tab==='incoming'} onClick={()=>setTab('incoming')}>Masuk<em>{data.incoming.length}</em></button>
+      <button type="button" className={tab==='outgoing'?'on':''} aria-pressed={tab==='outgoing'} onClick={()=>setTab('outgoing')}>Terkirim<em>{data.outgoing.length}</em></button>
     </div>
-    {result !== undefined && (result===null
-      ? <div className="resultCard"><div className="friendInfo"><b>Tidak ditemukan</b><small>Pastikan handle-nya benar (huruf kecil semua).</small></div></div>
-      : <div className="resultCard">
-          <Avatar characterId={result.characterId} frame={result.avatarFrame} size={44}/>
-          <div className="friendInfo"><b>{result.displayName}</b><small>@{result.handle} · {result.totalXp} XP</small></div>
-          <span className={`relPill ${result.relationship}`}>{REL_LABEL[result.relationship]}</span>
-          <div className="friendActions">
-            {result.relationship==='none' && <button className="tap" onClick={()=>act('request',result.handle,'refreshSearch')} disabled={busy}><UserPlus size={13}/> Tambah</button>}
-            {result.relationship==='incoming' && <button className="tap" onClick={()=>act('accept',result.handle,'refreshSearch')} disabled={busy}><Check size={13}/> Terima</button>}
-            {result.relationship==='outgoing' && <button className="tap ghost" onClick={()=>act('cancel',result.handle,'refreshSearch')} disabled={busy}>Batalkan</button>}
-            {result.relationship==='friend' && <button className="tap ghost" onClick={()=>act('remove',result.handle,'refreshSearch')} disabled={busy}>Hapus</button>}
-            {result.relationship==='blocked' && <button className="tap ghost" onClick={()=>act('unblock',result.handle,'refreshSearch')} disabled={busy}>Buka blokir</button>}
-          </div>
-          {result._err && <small className="obError" style={{width:'100%'}}>{result._err}</small>}
-        </div>)}
-    <div className="friendsTabs">
-      <button className={tab==='friends'?'on':''} onClick={()=>setTab('friends')}>Teman ({data.friends.length})</button>
-      <button className={tab==='incoming'?'on':''} onClick={()=>setTab('incoming')}>Masuk {data.incoming.length>0&&<em>{data.incoming.length}</em>}</button>
-      <button className={tab==='outgoing'?'on':''} onClick={()=>setTab('outgoing')}>Keluar ({data.outgoing.length})</button>
-    </div>
-    {list.length===0
-      ? <div className="emptyState"><span>{tab==='friends'?'✿':'✉'}</span>{tab==='friends'?'Belum ada teman. Cari lewat handle di kotak atas.':tab==='incoming'?'Belum ada permintaan masuk.':'Belum ada permintaan keluar.'}</div>
-      : list.map(u=><div className="friendRow" key={u.handle}>
-          <Avatar characterId={u.characterId} frame={u.avatarFrame} size={44}/>
-          <div className="friendInfo"><b>{u.displayName}</b><small>@{u.handle} · {u.totalXp} XP · streak {u.streak}</small></div>
-          <div className="friendActions">
-            {tab==='incoming' && <><button className="tap" onClick={()=>act('accept',u.handle)} disabled={busy}><Check size={13}/> Terima</button><button className="tap ghost" onClick={()=>act('decline',u.handle)} disabled={busy}><X size={13}/></button></>}
-            {tab==='outgoing' && <button className="tap ghost" onClick={()=>act('cancel',u.handle)} disabled={busy}>Batalkan</button>}
-            {tab==='friends' && <><button className="tap ghost danger" onClick={()=>act('remove',u.handle)} disabled={busy}>Hapus</button><button className="tap ghost" onClick={()=>act('block',u.handle)} disabled={busy}>Blokir</button></>}
-          </div>
-        </div>)}
+    {list.length===0?<Kosong>{tab==='friends'?'Belum ada teman. Minta handle temanmu, lalu cari di atas.':tab==='incoming'?'Belum ada permintaan masuk.':'Tidak ada permintaan yang menunggu.'}</Kosong>
+      :<div className="daftar">{list.map(u=><Orang key={u.handle} u={u} ket={`@${u.handle}, ${u.totalXp} XP, ${u.streak} hari beruntun`}>
+        {tab==='incoming'&&<><button className="primary tap" onClick={()=>act('accept',u.handle)} disabled={busy}><Check/> Terima</button><button className="secondary tap" onClick={()=>act('decline',u.handle)} disabled={busy} aria-label={`Tolak ${u.displayName}`}><X/></button></>}
+        {tab==='outgoing'&&<button className="secondary tap" onClick={()=>act('cancel',u.handle)} disabled={busy}>Batalkan</button>}
+        {tab==='friends'&&<><button className="secondary tap" onClick={()=>act('remove',u.handle)} disabled={busy}>Hapus</button><button className="secondary tap" onClick={()=>act('block',u.handle)} disabled={busy}>Blokir</button></>}
+      </Orang>)}</div>}
   </main>;
 }
+function Orang({u,ket,galat,children}){return <div className="orang"><Avatar characterId={u.characterId} frame={u.avatarFrame} size={48}/><div className="orangTeks"><b>{u.displayName}</b><small>{ket}</small>{galat&&<small className="galat">{galat}</small>}</div><div className="orangAksi">{children}</div></div>}
+function Kosong({children}){return <div className="kosong"><MaskotAktif sapa/><p>{children}</p></div>}
 
 /* ---------- Papan peringkat mingguan ---------- */
 export function LeaderboardPage(){
@@ -345,35 +304,21 @@ export function LeaderboardPage(){
     return ()=>{live=false};
   },[tab]);
 
-  if(status!=='authenticated') return <main className="page"><div className="emptyState"><span>▬</span>Masuk dulu untuk melihat papan peringkat.<br/><a className="primary tap" style={{display:'inline-flex',marginTop:12}} href="/login">Masuk</a></div></main>;
+  if(status!=='authenticated') return <Navigate to="/login" replace/>;
 
-  return <main className="page">
-    <h1 className="pageTitle">Papan Peringkat <span>· XP minggu ini</span></h1>
-    <div className="lbTabs">
-      <button className={tab==='friends'?'on':''} onClick={()=>{setTab('friends');setData(null)}}><Users size={13} style={{display:'inline',verticalAlign:'-2px'}}/> Teman</button>
-      <button className={tab==='global'?'on':''} onClick={()=>{setTab('global');setData(null)}}><Trophy size={13} style={{display:'inline',verticalAlign:'-2px'}}/> 100 Teratas</button>
-    </div>
-    <div className="lbMeta"><span>{tab==='friends'?'Kamu dan teman-temanmu':'Profil publik, 100 teratas'}</span><span>Direset tiap Senin 00.00 waktu Jepang</span></div>
-    {!data ? <div className="emptyState"><span>✦</span>Memuat papan…</div> : <>
-      {data.rows.length===0
-        ? <div className="emptyState"><span>{tab==='friends'?'✿':'⚑'}</span>{tab==='friends'?'Masih kosong. Tambah teman dulu.':'Belum ada XP mingguan dari profil publik.'}</div>
-        : data.rows.map(r=><div className={`lbRow ${r.isMe?'isMe':''} ${r.rank===1?'top1':''}`} key={r.handle}>
-            <span className="lbRank">{r.rank===1?'★':r.rank}</span>
-            <Avatar characterId={r.characterId} frame={r.avatarFrame} size={40}/>
-            <div className="lbInfo"><b>{r.displayName}{r.isMe?' (kamu)':''}</b><small>@{r.handle} · streak {r.streak}</small></div>
-            <span className="lbXp">{r.weeklyXp} XP</span>
-          </div>)}
-      {tab==='global' && data.me && <div className="lbMe">
-        <Avatar characterId={user?.characterId} frame={user?.avatarFrame} size={40}/>
-        <div><b>{data.me.rank===null?'Belum masuk papan minggu ini':`Posisimu: #${data.me.rank}`}{data.me.delta!==null && data.me.delta!==0 && <span className={`lbDelta ${data.me.delta>0?'up':'down'}`}> {data.me.delta>0?'▲':'▼'}{Math.abs(data.me.delta)}</span>}</b>
-        <small>{data.me.weeklyXp} XP minggu ini{!data.me.inTop?' · belum masuk 100 besar':''}{data.me.handle===null?'':' · @'+data.me.handle}</small></div>
-        <Medal size={18} style={{color:'var(--gold-deep)',marginLeft:'auto'}}/>
-      </div>}
-      {tab==='global' && data.me===null && <p className="cooldownNote">Supaya masuk papan global, isi handle dan pilih "Publik" di profil.</p>}
-    </>}
+  const ganti=t=>{if(t===tab)return;setTab(t);setData(null)};
+  return <main className="page"><Atas/>
+    <h1>Peringkat minggu ini</h1>
+    <p className="muted">Dihitung dari XP sejak Senin pukul 00.00 waktu Jepang.</p>
+    <div className="segmen" role="group" aria-label="Papan"><button type="button" className={tab==='friends'?'on':''} aria-pressed={tab==='friends'} onClick={()=>ganti('friends')}>Teman</button><button type="button" className={tab==='global'?'on':''} aria-pressed={tab==='global'} onClick={()=>ganti('global')}>100 teratas</button></div>
+    {!data?<Memuat/>:data.rows.length===0?<Kosong>{tab==='friends'?'Masih kosong. Tambah teman dulu supaya ada lawannya.':'Belum ada yang mengumpulkan XP minggu ini.'}</Kosong>
+      :<ol className="daftar peringkat">{data.rows.map(r=><li className={`orang ${r.isMe?'orangAku':''}`} key={r.handle}><b className={`juara juara${r.rank}`}>{r.rank}</b><Avatar characterId={r.characterId} frame={r.avatarFrame} size={44}/><div className="orangTeks"><b>{r.displayName}{r.isMe?' (kamu)':''}</b><small>@{r.handle}, {r.streak} hari beruntun</small></div><b className="orangXp">{r.weeklyXp} XP</b></li>)}</ol>}
+    {tab==='global'&&data?.me&&<div className="posisiku"><Avatar characterId={user?.characterId} frame={user?.avatarFrame} size={44}/><div className="orangTeks"><b>{data.me.rank===null?'Kamu belum masuk papan minggu ini':`Kamu di posisi ${data.me.rank}`}</b><small>{data.me.weeklyXp} XP minggu ini{data.me.delta?`, ${data.me.delta>0?'naik':'turun'} ${Math.abs(data.me.delta)} posisi`:''}</small></div></div>}
+    {tab==='global'&&data&&data.me===null&&<p className="teksKecil">Mau ikut papan umum? Isi handle dan nyalakan pilihannya di <Link to="/profile">profil</Link>.</p>}
   </main>;
 }
 
+const IKON_KATEGORI={learning:BookOpenText,exam:NotebookPen,social:Users,glossary:Library,meta:Star};
 /* ---------- Halaman achievement + bingkai avatar ---------- */
 export function AchievementsPage(){
   const {status,user} = useAuth();
@@ -388,35 +333,17 @@ export function AchievementsPage(){
     })();
   },[]);
 
-  if(status!=='authenticated') return <main className="page"><div className="emptyState"><span>▬</span>Masuk dulu untuk mengumpulkan pencapaian.<br/><a className="primary tap" style={{display:'inline-flex',marginTop:12}} href="/login">Masuk</a></div></main>;
-  if(!data) return <main className="page"><div className="emptyState"><span>✦</span>Memuat…</div></main>;
+  if(status!=='authenticated') return <Navigate to="/login" replace/>;
+  if(!data) return <main className="page"><Atas/><Memuat/></main>;
 
   const groups = Object.entries(CATEGORY_META).map(([cat,meta])=>({cat,meta,items:data.achievements.filter(a=>a.category===cat)})).filter(g=>g.items.length);
 
-  return <main className="page">
-    <h1 className="pageTitle">Pencapaian <span>· {data.unlockedCount}/{data.achievements.length}</span></h1>
-    <div className="achHeader">
-      <Avatar characterId={user?.characterId} frame={data.currentFrame} size={76}/>
-      <p className="achCount">{data.unlockedCount} terbuka <small>· bingkai: {FRAME_META[data.currentFrame]?.emoji||''} {FRAME_META[data.currentFrame]?.label||'Polos'}</small></p>
-      <div className="frameLadder">
-        {data.frameTiers.map((t,i)=>{
-          const on = data.unlockedCount >= t.min;
-          const next = !on && data.frameTiers.slice(0,i).every(x=>data.unlockedCount>=x.min);
-          return <span key={t.frame} className={on?'on':next?'next':''}>{FRAME_META[t.frame]?.emoji} {t.min} → {FRAME_META[t.frame]?.label}</span>;
-        })}
-      </div>
-      <p className="cooldownNote">Bingkai otomatis muncul di avatar, papan peringkat, dan daftar teman.</p>
-    </div>
-    {groups.map(g=><React.Fragment key={g.cat}>
-      <h2 className="achCategory">{g.meta.emoji} {g.meta.label} <small>{g.items.filter(a=>a.unlocked).length}/{g.items.length}</small></h2>
-      <div className="achGrid">
-        {g.items.map(a=><div className={`achCard ${a.unlocked?'':'locked'}`} key={a.id}>
-          <span className="achIcon">{a.icon}</span>
-          <span className="achCopy"><b>{a.nameId}</b><p>{a.descId}</p></span>
-          <span className="achXp">✦ {a.xpReward} XP</span>
-        </div>)}
-      </div>
-    </React.Fragment>)}
-    <p className="cooldownNote" style={{margin:'18px 0 8px'}}><Sparkles size={11} style={{display:'inline',verticalAlign:'-1px'}}/> Untuk sekarang pencapaian belum menambah XP.</p>
+  const berikut=data.frameTiers.find(t=>data.unlockedCount<t.min);
+  return <main className="page"><Atas ke="/profile" label="Profil"/>
+    <div className="pencapaianKepala"><Avatar characterId={user?.characterId} frame={data.currentFrame} size={92}/><div><h1>Pencapaian</h1><p>{data.unlockedCount} dari {data.achievements.length} terbuka. Bingkai kamu {(FRAME_META[data.currentFrame]?.label||'Polos').toLowerCase()}.</p>
+      {berikut&&<p className="muted">{berikut.min-data.unlockedCount} lagi untuk bingkai {FRAME_META[berikut.frame]?.label.toLowerCase()}.</p>}</div></div>
+    {groups.map(g=>{const Ikon=IKON_KATEGORI[g.cat]||Star;return <section key={g.cat} className="pencapaianGrup"><h2>{g.meta.label} <small>{g.items.filter(a=>a.unlocked).length}/{g.items.length}</small></h2>
+      <ul className="daftar pencapaianDaftar">{g.items.map(a=><li key={a.id} className={a.unlocked?'terbuka':''}><span className="medali"><Ikon size={22}/></span><div><b>{a.nameId}</b><small>{a.descId}</small></div>{a.unlocked?<Check size={20} aria-label="Terbuka"/>:<span className="sr-only">Belum terbuka</span>}</li>)}</ul></section>})}
+    <p className="teksKecil">Untuk sekarang pencapaian belum menambah XP.</p>
   </main>;
 }

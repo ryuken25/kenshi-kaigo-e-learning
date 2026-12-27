@@ -13,6 +13,7 @@ import {Link} from 'react-router-dom';
 import glossaryData from '../content/glossary.index.json' with { type: 'json' };
 import Furigana from '../Furigana.jsx';
 import {kanaToRomaji} from './kana.js';
+import {Lembar} from '../Kerangka.jsx';
 
 const PURE_KANJI=/^[一-鿿々〆ヶ]+$/;
 // Judul lembar: kanji murni dianotasi supaya bacaannya ikut tampil; istilah bercampur
@@ -34,14 +35,11 @@ export function useTermSheet(mode='kanji'){
 }
 
 export function TermSheet({term,mode='kanji',onClose}){
-  return <div className="termSheetBackdrop" role="presentation" onClick={onClose}>
-    <section className="termSheet" role="dialog" aria-modal="true" aria-label={`Istilah ${term.kanji}`} onClick={e=>e.stopPropagation()}>
-      <button className="termSheetClose" onClick={onClose} aria-label="Tutup">×</button>
-      {mode==='kanji'?<small>{term.reading} · {kanaToRomaji(term.reading)}</small>:<small>{kanaToRomaji(term.reading)}</small>}
-      <Furigana field={termField(term)} mode={mode} as="h2" variant="xl"/>
-      <p className="termSheetShort">{term.id.short}</p>
-      <p>{term.id.long}</p>
-      <Link className="termSheetMore" to={`/glossary/${term.slug}`}>Buka halaman lengkapnya →</Link>
-    </section>
-  </div>;
+  return <Lembar onClose={onClose} label={`Istilah ${term.kanji}`} className="termSheet">
+    <p className="muted">{mode==='kanji'?`${term.reading}, `:''}{kanaToRomaji(term.reading)}</p>
+    <Furigana field={termField(term)} mode={mode} as="h2" variant="xl"/>
+    <p className="termSheetShort">{term.id.short}</p>
+    <p>{term.id.long}</p>
+    <Link className="tautan" to={`/glossary/${term.slug}`}>Buka halaman lengkapnya</Link>
+  </Lembar>;
 }

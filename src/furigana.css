@@ -1,0 +1,72 @@
+/* furigana.css: SATU-SATUNYA layout ruby (lihat src/Furigana.jsx).
+   Dipisah dari berkas layar supaya gerbang validate:furigana cukup membaca satu tempat. */
+/* ---------- furigana — SATU-SATUNYA layout ruby (lihat src/Furigana.jsx) ----------
+   Urutan DOM: .fg-rb (kanji) DULU, .fg-rt (bacaan) SETELAHNYA — biar urutan baca
+   screen-reader & hasil copy-paste tetap benar. Yang mengangkat bacaan ke atas
+   cuma `flex-direction:column-reverse`, jadi bacaan ikut kotak baris (tidak bisa
+   tumpang tindih) & identik di Safari maupun Chrome.
+   DILARANG di sini: order:1/2, position:absolute, ruby-position / -webkit-ruby-position. */
+.fg{font-family:var(--font-latin);font-size:clamp(16px,.45vw + 14px,22px);font-weight:700;line-height:1.7;letter-spacing:.01em;margin:0;white-space:pre-line}
+/* line-height 2.05->2.35 & .fg-rt margin/leading dinaikkan: bacaan jadi lebih lega dan
+   kebaca, tanpa mengubah ukuran kanji sedikit pun (.fg-rb tidak disentuh). Ruang ekstra
+   murni VERTIKAL — lebar token tidak berubah, jadi kecocokan di 320px tetap aman.
+   Karena mode 漢字 menyembunyikan bacaan pakai visibility (bukan display:none), ruang ini
+   tetap ada di kedua mode, jadi toggle 漢字⇄ふり tidak bikin teks melompat. */
+.fg[lang="ja"]{font-family:var(--font-jp);line-height:2.35;word-break:normal;overflow-wrap:normal;line-break:strict}
+/* v8: kinsoku shori untuk SEMUA elemen lang="ja" (heading h1/h2 LangText & quote
+   beranda juga) — 、。」 tidak boleh jadi karakter pertama baris baru. Aman karena
+   .fg sudah overflow-wrap:normal; tidak ada kata yang bisa dipatahkan di tengah. */
+[lang="ja"]{line-break:strict;overflow-wrap:normal}
+/* vertical-align:text-bottom — JANGAN diganti ke baseline.
+   .fg-ruby itu flex arah COLUMN (column-reverse), dan di arah column baseline kontainer
+   diambil dari item flex PERTAMA — yaitu .fg-rt (bacaan), yang visualnya di atas. Akibatnya
+   yang disejajarkan ke baseline kalimat adalah BACAAN-nya, dan kanji-nya menggantung ke bawah:
+   terukur kanji turun 18.3px dari kana di sekitarnya (Chromium & Firefox), yang bikin kalimat
+   kelihatan pecah dua baris — kana di atas, kanji melorot di bawah. Kejadian di mode 漢字 juga.
+   `align-items:center` TIDAK mencegah ini: itu cross-axis, dan untuk column cross-axis-nya
+   horizontal, jadi tidak ada hubungannya dengan baseline.
+   text-bottom menyejajarkan tepi BAWAH kotak dengan tepi bawah baris -> selisih 0px di
+   WebKit, Firefox, dan Chromium (ketiganya diukur). */
+.fg-ruby{display:inline-flex;flex-direction:column-reverse;align-items:center;vertical-align:text-bottom;margin-inline:.1em;line-height:1.2;text-align:center;white-space:nowrap}
+.fg-rb{display:block;line-height:1.1;white-space:nowrap}
+/* Lantai 11px -> 13px (rasio .55em SENGAJA tidak diubah).
+   Dua angka ini mengatur konteks berbeda: lantai px yang menang di TEKS BIASA (font 16px,
+   .55em cuma 8.8px), rasio em yang menang di JUDUL BESAR (.fg--xl dst). Jadi menaikkan
+   lantai bikin bacaan di paragraf — tempat user benar-benar membaca — jadi lebih besar,
+   tanpa menyentuh judul sama sekali.
+   Rasio em TIDAK dinaikkan karena lebar token = max(kanji, bacaan) dan pada istilah panjang
+   BACAAN-lah pengekangnya: diukur di 320px, .58em bikin .termSheet h2 luber 5.5px dan .60em
+   luber 14.2px. Lantai 13px muat di semua konteks (dan 14px pun masih muat — ada sisa). */
+.fg-rt{display:block;font-size:max(13px,.55em);font-weight:500;line-height:1.28;margin-bottom:.16em;letter-spacing:0;white-space:nowrap;text-align:center;color:var(--furi);user-select:none;-webkit-user-select:none}
+/* mode 漢字: bacaan BENAR-BENAR dibuang dari layout (display:none), bukan cuma disembunyikan.
+   Pilihan sadar dari user: mode 漢字 harus rapat, tanpa ruang nganggur di atas tiap baris —
+   79px vs 87.8px. Konsekuensinya yang diterima: toggle 漢字⇄ふり MENGGESER teks ~9px per baris
+   waktu bacaannya muncul. Dulu di sini pakai visibility:hidden justru supaya tidak menggeser;
+   kalau nanti ada yang mengeluh teks melompat saat toggle, ini penyebabnya — dan mengembalikan
+   ke visibility:hidden akan mengembalikan ruang kosong itu. Jangan diubah tanpa nanya user. */
+.fg[data-mode="kanji"] .fg-rt{display:none}
+/* kill-switch: kalau ada ruby mentah nyelip lagi, jangan sampai balik ke absolute */
+.fg rt:not(.fg-rt){position:static!important}
+.fg ruby:not(.fg-ruby){display:inline-flex!important}
+/* istilah glossary yang bisa diketuk — pakai text-decoration, bukan border, biar tinggi baris tetap */
+.fg-ruby.is-term{cursor:pointer;border-radius:5px}
+.fg-ruby.is-term .fg-rb{text-decoration:underline dotted var(--garis-istilah);text-decoration-thickness:2px;text-underline-offset:3px}
+.fg-ruby.is-term:hover{background:var(--accent-soft)}
+.fg-ruby.is-term:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* desktop sedikit lebih rapat — HARUS di atas rule varian, spesifisitasnya sama */
+@media(min-width:768px){.fg[lang="ja"]{line-height:2.2}.fg-ruby{margin-inline:.085em}.fg-rt{font-size:max(14px,.55em)}}
+/* mode ID — latin, tidak pernah punya ruby */
+.fg--id{font-family:var(--font-latin);font-weight:600;font-size:clamp(16px,.3vw + 14.5px,19px);line-height:1.65;letter-spacing:0}
+/* varian ukuran kontainer (setelah media query & .fg--id supaya menang) */
+.fg--opt{font-size:clamp(15px,.25vw + 14px,17px);font-weight:600}
+.fg--lg{font-size:clamp(26px,4vw + 14px,38px)}
+/* min diturunkan 38->30px: lebar token ruby = max(base 1em/kanji, bacaan .55em/kana), jadi
+   istilah 8 kanji + 16 kana = 8.8em dan pada 38px itu 334px — tidak muat di layar 360px
+   sementara .fg-rt & .fg-ruby dua-duanya nowrap (tidak ada titik pecah baris di 1 token).
+   Hanya berpengaruh di viewport <633px; di atas itu 6vw sudah >=38px, jadi tablet/desktop
+   tidak berubah sama sekali. Batas nyata: `npm run validate:furigana:measure`. */
+.fg--xl{font-size:min(clamp(26px,6vw,56px),11cqi)}
+.fg--tight[lang="ja"]{line-height:2.0}
+.fg--lg[lang="ja"],.fg--xl[lang="ja"]{line-height:2.1}
+.fg__p{display:block;margin:0 0 1em}.fg__p:last-child{margin-bottom:0}
+.fg__note{color:var(--muted);font-weight:500;font-size:.82em;font-style:italic}
