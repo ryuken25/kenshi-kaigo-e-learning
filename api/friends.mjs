@@ -56,8 +56,11 @@ export default async function handler(req, res) {
         if (target.id === user.id) return res.status(200).json({ result: { ...publicUser(target), relationship: 'self' } });
         const rows = await pairRows(sql, user.id, target.id);
         const mine = rows.find(r => r.user_id === user.id), theirs = rows.find(r => r.user_id === target.id);
+        // Diblokir orang lain: jawab seolah username-nya tidak ada. Dulu tampil tombol "Buka blokir"
+        // yang tidak mungkin bekerja, sekaligus membocorkan siapa yang memblokir.
+        if (theirs?.status === 'blocked' && mine?.status !== 'blocked') return res.status(200).json({ result: null });
         let relationship = 'none';
-        if (mine?.status === 'blocked' || theirs?.status === 'blocked') relationship = 'blocked';
+        if (mine?.status === 'blocked') relationship = 'blocked';
         else if (mine?.status === 'accepted' || theirs?.status === 'accepted') relationship = 'friend';
         else if (mine?.status === 'pending') relationship = 'outgoing';
         else if (theirs?.status === 'pending') relationship = 'incoming';
@@ -106,7 +109,8 @@ export default async function handler(req, res) {
       const mine = rows.find(r => r.user_id === user.id), theirs = rows.find(r => r.user_id === target.id);
 
       if (action === 'request') {
-        if (mine?.status === 'blocked' || theirs?.status === 'blocked') return res.status(403).json({ error: 'blocked', message: 'Tidak bisa mengirim permintaan' });
+        if (theirs?.status === 'blocked') return res.status(404).json({ error: 'user_not_found', message: 'Handle tidak ditemukan' });
+        if (mine?.status === 'blocked') return res.status(403).json({ error: 'blocked', message: 'Tidak bisa mengirim permintaan' });
         if (mine?.status === 'accepted' || theirs?.status === 'accepted') return res.status(409).json({ error: 'already_friends', message: 'Kalian sudah berteman' });
         if (mine?.status === 'pending') return res.status(409).json({ error: 'already_requested', message: 'Permintaan sudah dikirim' });
         let autoAccepted = false;

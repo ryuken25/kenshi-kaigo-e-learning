@@ -12,6 +12,16 @@ const CLIENT_ID_KEY = 'kaigoKittyClientId';
 // terjadi DI DALAM catch-nya jalur gagal-jaringan, jadi promise submitAttempt reject,
 // setSaving(false) di Quiz.doSubmit tidak pernah jalan, dan tombolnya nyangkut di
 // "Menyimpan…" selamanya tanpa pesan error apa pun.
+/* Nilai yang gagal terkirim (internet putus, sesi habis). Dikirim ulang dengan attemptId yang
+   sama, jadi server tidak pernah menghitungnya dua kali. Tiap baris menyimpan pemiliknya. */
+const ANTRE_KEY = 'kk_nilai_antre';
+const bacaAntre = () => { try { const a = JSON.parse(localStorage.getItem(ANTRE_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
+const tulisAntre = (a) => { try { a.length ? localStorage.setItem(ANTRE_KEY, JSON.stringify(a.slice(-50))) : localStorage.removeItem(ANTRE_KEY); } catch { /* kuota / storage mati */ } };
+const buangAntre = (id) => tulisAntre(bacaAntre().filter(x => x.kirim?.attemptId !== id));
+const kirimNilai = (kirim) => fetch('/api/progress', {
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(kirim),
+});
+
 export function readGuestProgress() {
   let p = null;
   try { p = JSON.parse(localStorage.getItem(GUEST_KEY) || 'null'); } catch { /* JSON rusak */ }
@@ -42,22 +52,37 @@ function getOrCreateClientId() {
 }
 
 export function ProgressProvider({ children }) {
-  const { status, isAuthenticated, refresh: refreshAuth } = useAuth();
+  const { user, status, isAuthenticated, refresh: refreshAuth } = useAuth(), userId = user?.id;
   const [serverProgress, setServerProgress] = useState(null);
   const [guestProgress, setGuestProgress] = useState(readGuestProgress);
   const [loading, setLoading] = useState(true);
+  const [gagal, setGagal] = useState(false);
   const [mergedForSession, setMergedForSession] = useState(false);
 
   const fetchServerProgress = useCallback(async () => {
     try {
       const r = await fetch('/api/progress', { credentials: 'same-origin' });
-      if (r.status === 401) { setServerProgress(null); return; }
-      const d = await r.json();
-      setServerProgress(d);
+      if (r.status === 401) { setServerProgress(null); await refreshAuth(); return; }
+      if (!r.ok) throw new Error('progres ' + r.status);
+      setServerProgress(await r.json());
+      setGagal(false);
     } catch {
-      setServerProgress(null);
+      // Data terakhir yang berhasil dimuat tetap dipakai, jangan ditimpa kosong.
+      setGagal(true);
     }
-  }, []);
+  }, [refreshAuth]);
+
+  const kirimAntrean = useCallback(async () => {
+    let ada = false;
+    for (const x of bacaAntre().filter(x => x.user === userId)) {
+      try {
+        const r = await kirimNilai(x.kirim);
+        if (r.status === 401 || r.status === 429 || r.status >= 500) break;
+        buangAntre(x.kirim.attemptId); ada = true;
+      } catch { break; }
+    }
+    return ada;
+  }, [userId]);
 
   const mergeGuestIntoAccount = useCallback(async () => {
     const guest = readGuestProgress();
@@ -92,6 +117,7 @@ export function ProgressProvider({ children }) {
         if (!mergedForSession) {
           await mergeGuestIntoAccount();
           setMergedForSession(true);
+          await kirimAntrean();
         }
         await fetchServerProgress();
       } else {
@@ -99,7 +125,15 @@ export function ProgressProvider({ children }) {
       }
       setLoading(false);
     })();
-  }, [status, mergedForSession, mergeGuestIntoAccount, fetchServerProgress]);
+  }, [status, mergedForSession, mergeGuestIntoAccount, fetchServerProgress, kirimAntrean]);
+
+  // Internet kembali: kirim nilai yang tertahan, dan muat progres kalau tadi gagal.
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const f = async () => { if (await kirimAntrean() || gagal) { await fetchServerProgress(); await refreshAuth(); } };
+    addEventListener('online', f);
+    return () => removeEventListener('online', f);
+  }, [isAuthenticated, gagal, kirimAntrean, fetchServerProgress, refreshAuth]);
 
   useEffect(() => {
     const onStorage = () => setGuestProgress(readGuestProgress());
@@ -111,24 +145,18 @@ export function ProgressProvider({ children }) {
   // submit a completed quiz attempt; returns server response for authenticated users
   const submitAttempt = useCallback(async ({ sectionId, levelId, correctCount, totalCount, score, durationMs, attemptId }) => {
     if (isAuthenticated) {
+      const kirim = { sectionId, levelId, score, correctCount, totalCount, durationMs, attemptId };
       try {
-        const r = await fetch('/api/progress', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'same-origin',
-          body: JSON.stringify({ sectionId, levelId, score, correctCount, totalCount, durationMs, attemptId }),
-        });
+        const r = await kirimNilai(kirim);
         if (r.status === 401) throw new Error('not_signed_in');
         const d = await r.json();
         if (!r.ok) throw new Error(d.message || d.error || 'progress_failed');
+        buangAntre(attemptId);
         await fetchServerProgress();
         await refreshAuth();
         return { ok: true, data: d };
       } catch (e) {
-        // fallback to local queue on network/server failure, will not double count once synced
-        const guest = readGuestProgress();
-        guest.done[`${sectionId}-${levelId}`] = { score, pending: true };
-        saveGuestProgress(guest);
+        if (!bacaAntre().some(x => x.kirim?.attemptId === attemptId)) tulisAntre([...bacaAntre(), { user: userId, kirim }]);
         return { ok: false, error: e.message };
       }
     } else {
@@ -139,7 +167,7 @@ export function ProgressProvider({ children }) {
       setGuestProgress(guest);
       return { ok: true, guest: true, data: { xpDelta: Math.max(10, Math.round(score / 10) * 10) } };
     }
-  }, [isAuthenticated, fetchServerProgress, refreshAuth]);
+  }, [isAuthenticated, userId, fetchServerProgress, refreshAuth]);
 
   const totalXp = isAuthenticated ? (serverProgress?.totalXp ?? 0) : (guestProgress.xp ?? 0);
   const streakCurrent = isAuthenticated ? (serverProgress?.streak?.current ?? 0) : (guestProgress.streak ?? 0);
@@ -149,7 +177,7 @@ export function ProgressProvider({ children }) {
 
   return (
     <ProgressContext.Provider value={{
-      isAuthenticated, loading, serverProgress, guestProgress,
+      isAuthenticated, loading, gagal: gagal && !serverProgress, serverProgress, guestProgress,
       totalXp, streakCurrent, completedCount,
       submitAttempt, refresh: fetchServerProgress,
     }}>

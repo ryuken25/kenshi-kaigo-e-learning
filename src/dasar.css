@@ -6,6 +6,9 @@
 
    Aturan bentuk: permukaan rata, tanpa garis tepi, tanpa gradasi, tanpa bayangan kabur.
    Pemisah antarbaris satu garis tipis. Hanya tombol dan rumah yang boleh menonjol. */
+/* Selama huruf judul diunduh, pakai Arial yang dilebarkan sampai selebar Mochiy Pop One, supaya
+   judul tidak pindah baris waktu huruf aslinya datang. */
+@font-face{font-family:'Judul Sementara';src:local('Arial'),local('Roboto'),local('Helvetica Neue');size-adjust:127%;font-weight:400 900;unicode-range:U+0-24F}
 
 :root{
   color-scheme:light;
@@ -15,7 +18,7 @@
   --second:#2f7a4d;--lamp:#ffd36b;--lamp-ink:#5a3a00;
   --ok:#24734a;--ok-soft:#d8f0df;--bad:#b3341f;--bad-soft:#ffdfd5;
   --atap:#a3274f;--atap2:#7d1a3b;--balok:#84492f;--balok-ink:#fff6ea;--tanah:#8cc48a;--tanah2:#6dae74;
-  --font-title:'Judul','Antarmuka','Hiragino Maru Gothic ProN',system-ui,sans-serif;
+  --font-title:'Judul','Judul Sementara','Antarmuka','Hiragino Maru Gothic ProN',system-ui,sans-serif;
   --font-latin:'Antarmuka','Hiragino Maru Gothic ProN',system-ui,sans-serif;
   --font-jp:'Jepang','Hiragino Sans','Yu Gothic','Noto Sans JP',system-ui,sans-serif;
   --r:18px;--r-s:12px;

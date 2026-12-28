@@ -75,7 +75,7 @@ try {
 
   console.log('\n[2] PATCH profile — set handle + identitas lengkap (user A)');
   r = await call(profileHandler, { method: 'PATCH', cookie: A.cookie, body: {
-    handle: 'E2E_AtAr_A', displayName: 'Atar Uji', avatarKey: 'hk-pink-bow',
+    handle: 'E2E_AtAr_A', displayName: 'Atar Uji', characterId: 'sora',
     theme: 'sora', gender: 'male', visibility: 'public', onboardedStep: 'done',
   }});
   assert(r.statusCode === 200, 'PATCH 200');
@@ -135,7 +135,7 @@ try {
   r = await call(friendsHandler, { method: 'POST', cookie: B.cookie, body: { action: 'block', handle: 'e2e_atar_a' } });
   assert(r.statusCode === 200, 'B block A');
   r = await call(friendsHandler, { method: 'POST', cookie: A.cookie, body: { action: 'request', handle: 'e2e_atar_b' } });
-  assert(r.statusCode === 403 && r.body.error === 'blocked', 'A request saat diblokir → 403');
+  assert(r.statusCode === 404 && r.body.error === 'user_not_found', 'A request saat diblokir → 404, blokirnya tidak dibocorkan');
 
   // OTORISASI: A TIDAK BOLEH bisa melepas blokir milik B. Dulu bisa, dua panggilan
   // saja: 'block' menghapus baris dua arah tanpa filter status (ikut membuang baris
@@ -148,7 +148,7 @@ try {
   const blokirB = await sql`SELECT status FROM friendships WHERE user_id=${B.id} AND friend_id=${A.id}`;
   assert(blokirB[0]?.status === 'blocked', 'blokir milik B SELAMAT dari block+unblock milik A');
   r = await call(friendsHandler, { method: 'POST', cookie: A.cookie, body: { action: 'request', handle: 'e2e_atar_b' } });
-  assert(r.statusCode === 403 && r.body.error === 'blocked', 'A tetap tertahan blokir B sesudahnya');
+  assert(r.statusCode === 404, 'A tetap tertahan blokir B sesudahnya');
 
   // block dua kali beruntun tidak boleh 500 (INSERT tanpa ON CONFLICT dulu bisa).
   r = await call(friendsHandler, { method: 'POST', cookie: B.cookie, body: { action: 'block', handle: 'e2e_atar_a' } });

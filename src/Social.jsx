@@ -4,10 +4,10 @@ import {ChevronRight,Search,UserPlus,Check,X,BookOpenText,NotebookPen,Users,Star
 import {useAuth} from './context/AuthContext.jsx';
 import {sfx} from './lib/sfx.js';
 import {bicara} from './lib/suara.js';
-import {Atas,Memuat} from './Kerangka.jsx';
+import {Atas,Memuat,GagalMuat,Lembar} from './Kerangka.jsx';
 import Maskot from './Maskot.jsx';
 import {T,Tj,kata,tanggal,capaian} from './lib/bahasa.js';
-import {GENDERS,CHARACTERS,PICKABLE_CHARS,GENDER_PAIRS,applyCharTheme,charThemeOf,useDarkMode,skinOf,MaskotAktif,CATEGORY_META,FRAME_META,HANDLE_RE,patchProfile,friendsAction,Avatar,useAchToast} from './lib/social.jsx';
+import {GENDERS,CHARACTERS,PICKABLE_CHARS,GENDER_PAIRS,applyCharTheme,charThemeOf,useDarkMode,skinOf,MaskotAktif,CATEGORY_META,FRAME_META,HANDLE_RE,patchProfile,friendsAction,Avatar,useAchToast,useMuat} from './lib/social.jsx';
 
 /* ============================================================================
    KOMPONEN SOSIAL — onboarding, teman, papan peringkat, achievement, editor profil.
@@ -90,7 +90,8 @@ export function OnboardingWizard({onDone}){
     setSaving(true);
     const r = await patchProfile({onboardedStep:'done'});
     setSaving(false);
-    if(r.ok) await refresh();
+    if(!r.ok) return setError(pesanGalat(r));
+    await refresh();
     onDone?.();
   };
 
@@ -133,24 +134,16 @@ export const Sakelar=({judul,isi,on,onClick})=><button type="button" className="
 export function ProfileEditor(){
   const {refresh} = useAuth();
   const toast = useAchToast();
-  const [data,setData] = useState(null);
+  const {data,gagal,muat,setData} = useMuat('/api/profile');
   const [displayName,setDisplayName] = useState('');
   const [handle,setHandle] = useState('');
   const [busy,setBusy] = useState(false);
   const [msg,setMsg] = useState(''),[beres,setBeres] = useState(false);
 
-  const load = async ()=>{
-    try{
-      const r = await fetch('/api/profile',{credentials:'same-origin'});
-      if(!r.ok) return;
-      const d = await r.json();
-      setData(d);
-      setDisplayName(d.profile.displayName || '');
-      setHandle(d.profile.handle || '');
-    }catch{}
-  };
-  useEffect(()=>{load()},[]);
-  if(!data) return null;
+  // Kolom diisi sekali waktu data pertama datang, supaya ketikan tidak tertimpa sesudah menyimpan.
+  const ada = Boolean(data);
+  useEffect(()=>{if(ada){setDisplayName(data.profile.displayName || '');setHandle(data.profile.handle || '')}},[ada]);
+  if(!data) return gagal?<GagalMuat onUlang={muat}/>:<Memuat/>;
   const p = data.profile;
 
   const save = async (fields)=>{
@@ -221,23 +214,16 @@ export function ThemePage(){
 export function FriendsPage(){
   const {status} = useAuth();
   const toast = useAchToast();
-  const [data,setData] = useState(null);
-  const [tab,setTab] = useState('friends');
+  const {data,gagal,muat:load} = useMuat('/api/friends');
+  const [tab,setTab] = useState('friends'),[tanya,setTanya] = useState(null); // tanya={u,aksi} sebelum hapus/blokir
   const [q,setQ] = useState('');
   const [result,setResult] = useState(undefined); // undefined=belum cari, null=tak ditemukan
-  const [busy,setBusy] = useState(false);
+  const [busy,setBusy] = useState(false),[galat,setGalat] = useState('');
 
-  const load = async ()=>{
-    try{
-      const r = await fetch('/api/friends',{credentials:'same-origin'});
-      if(r.ok) setData(await r.json());
-    }catch{}
-  };
-  useEffect(()=>{load()},[]);
   if(status!=='authenticated') return <Navigate to="/login" replace/>;
 
   const act = async (action,handle,after)=>{
-    setBusy(true);
+    setBusy(true); setGalat('');
     const r = await friendsAction(action,handle);
     setBusy(false);
     if(r.ok){
@@ -245,20 +231,21 @@ export function FriendsPage(){
       await load();
       if(after==='clearSearch') setResult(undefined);
       else if(after==='refreshSearch') search(handle);
-    } else setResult(prev=>prev ? {...prev,_err:pesanGalat(r,T('Gagal. Coba lagi.'))} : prev);
+    } else setGalat(pesanGalat(r,T('Gagal. Coba lagi.')));
   };
 
   const search = async (val)=>{
     const h = String(val ?? q).trim().toLowerCase();
     if(!h) return;
+    setGalat('');
     try{
       const r = await fetch(`/api/friends?q=${encodeURIComponent(h)}`,{credentials:'same-origin'});
-      const d = await r.json();
-      setResult(d.result); // null kalau tidak ditemukan
-    }catch{}
+      if(!r.ok) throw new Error(r.status);
+      setResult((await r.json()).result); // null kalau tidak ditemukan
+    }catch{setGalat(T('Pencarian gagal. Cek internetmu, lalu coba lagi.'))}
   };
 
-  if(!data) return <main className="page"><Atas/><TabSosial/><Memuat/></main>;
+  if(!data) return <main className="page"><Atas/><TabSosial/><h1>{T('Teman')}</h1>{gagal?<GagalMuat onUlang={load}/>:<Memuat/>}</main>;
 
   const list = tab==='friends' ? data.friends : tab==='incoming' ? data.incoming : data.outgoing;
 
@@ -266,12 +253,13 @@ export function FriendsPage(){
     <h1>{T('Teman')}</h1>
     <form className="cariTeman" onSubmit={e=>{e.preventDefault();search()}}><label className="isian"><span>{T('Cari username teman')}</span><input value={q} onChange={e=>setQ(e.target.value)} placeholder="kenshi_satu" autoCapitalize="none"/></label><button className="primary tap"><Search/> {T('Cari')}</button></form>
     {result!==undefined&&<div className="daftar" aria-live="polite">{result===null?<p className="kosongBaris">{T('Username itu tidak ditemukan. Cek lagi tulisannya.')}</p>
-      :<Orang u={result} ket={`@${result.handle}, ${result.totalXp} XP`} galat={result._err}>{result.relationship==='none'?<button className="primary tap" onClick={()=>act('request',result.handle,'refreshSearch')} disabled={busy}><UserPlus/> {T('Tambah')}</button>
+      :<Orang u={result} ket={`@${result.handle}, ${result.totalXp} XP`}>{result.relationship==='none'?<button className="primary tap" onClick={()=>act('request',result.handle,'refreshSearch')} disabled={busy}><UserPlus/> {T('Tambah')}</button>
         :result.relationship==='incoming'?<button className="primary tap" onClick={()=>act('accept',result.handle,'refreshSearch')} disabled={busy}><Check/> {T('Terima')}</button>
         :result.relationship==='outgoing'?<button className="secondary tap" onClick={()=>act('cancel',result.handle,'refreshSearch')} disabled={busy}>{T('Batalkan')}</button>
-        :result.relationship==='friend'?<button className="secondary tap" onClick={()=>act('remove',result.handle,'refreshSearch')} disabled={busy}>{T('Hapus')}</button>
+        :result.relationship==='friend'?<button className="secondary tap" onClick={()=>setTanya({u:result,aksi:'remove',lalu:'refreshSearch'})} disabled={busy}>{T('Hapus')}</button>
         :result.relationship==='blocked'?<button className="secondary tap" onClick={()=>act('unblock',result.handle,'refreshSearch')} disabled={busy}>{T('Buka blokir')}</button>
         :<span className="muted">{T('Ini kamu')}</span>}</Orang>}</div>}
+    {galat&&<p className="galat" role="alert">{galat}</p>}
     <div className="segmen" role="group" aria-label={T('Daftar teman')}>
       <button type="button" className={tab==='friends'?'on':''} aria-pressed={tab==='friends'} onClick={()=>setTab('friends')}>{T('Teman')}<em>{data.friends.length}</em></button>
       <button type="button" className={tab==='incoming'?'on':''} aria-pressed={tab==='incoming'} onClick={()=>setTab('incoming')}>{T('Permintaan')}<em>{data.incoming.length}</em></button>
@@ -281,11 +269,12 @@ export function FriendsPage(){
       :<div className="daftar">{list.map(u=><Orang key={u.handle} u={u} ket={T('@{h}, {xp} XP, {n} hari beruntun',{h:u.handle,xp:u.totalXp,n:u.streak})}>
         {tab==='incoming'&&<><button className="primary tap" onClick={()=>act('accept',u.handle)} disabled={busy}><Check/> {T('Terima')}</button><button className="secondary tap" onClick={()=>act('decline',u.handle)} disabled={busy} aria-label={T('Tolak {nama}',{nama:u.displayName})}><X/></button></>}
         {tab==='outgoing'&&<button className="secondary tap" onClick={()=>act('cancel',u.handle)} disabled={busy}>{T('Batalkan')}</button>}
-        {tab==='friends'&&<><button className="secondary tap" onClick={()=>act('remove',u.handle)} disabled={busy}>{T('Hapus')}</button><button className="secondary tap" onClick={()=>act('block',u.handle)} disabled={busy}>{T('Blokir')}</button></>}
+        {tab==='friends'&&<><button className="secondary tap" onClick={()=>setTanya({u,aksi:'remove'})} disabled={busy}>{T('Hapus')}</button><button className="secondary tap" onClick={()=>setTanya({u,aksi:'block'})} disabled={busy}>{T('Blokir')}</button></>}
       </Orang>)}</div>}
+    {tanya&&<Lembar onClose={()=>setTanya(null)} label={tanya.aksi==='block'?T('Blokir {nama}?',{nama:tanya.u.displayName}):T('Hapus {nama} dari daftar teman?',{nama:tanya.u.displayName})} className="tanya"><h2>{tanya.aksi==='block'?T('Blokir {nama}?',{nama:tanya.u.displayName}):T('Hapus {nama} dari daftar teman?',{nama:tanya.u.displayName})}</h2><p className="muted">{tanya.aksi==='block'?T('Kalian tidak berteman lagi dan dia tidak bisa mengajakmu berteman. Untuk membuka blokirnya, cari username-nya di halaman ini.'):T('Kalau berubah pikiran, kalian bisa saling menambahkan lagi.')}</p><div className="tombolBaris"><button type="button" className="secondary tap" onClick={()=>setTanya(null)}>{T('Batal')}</button><button type="button" className="primary tap" disabled={busy} onClick={()=>{const {u,aksi,lalu}=tanya;setTanya(null);act(aksi,u.handle,lalu)}}>{tanya.aksi==='block'?T('Blokir'):T('Hapus')}</button></div></Lembar>}
   </main>;
 }
-function Orang({u,ket,galat,children}){return <div className="orang"><Avatar characterId={u.characterId} frame={u.avatarFrame} size={48}/><div className="orangTeks"><b>{u.displayName}</b><small>{ket}</small>{galat&&<small className="galat">{galat}</small>}</div><div className="orangAksi">{children}</div></div>}
+function Orang({u,ket,children}){return <div className="orang"><Avatar characterId={u.characterId} frame={u.avatarFrame} size={48}/><div className="orangTeks"><b>{u.displayName}</b><small>{ket}</small></div><div className="orangAksi">{children}</div></div>}
 function Kosong({children}){return <div className="kosong"><MaskotAktif sapa/><p>{children}</p></div>}
 
 /* ---------- Papan peringkat mingguan ---------- */
@@ -293,29 +282,17 @@ export function LeaderboardPage(){
   const {status,user} = useAuth();
   const toast = useAchToast();
   const [tab,setTab] = useState('friends');
-  const [data,setData] = useState(null);
-
-  useEffect(()=>{
-    let live = true;
-    (async ()=>{
-      try{
-        const r = await fetch(`/api/leaderboard?scope=${tab}`,{credentials:'same-origin'});
-        if(!r.ok) return;
-        const d = await r.json();
-        if(live){ setData(d); if(tab==='global') toast(d.newAchievements); }
-      }catch{}
-    })();
-    return ()=>{live=false};
-  },[tab]);
+  const {data,gagal,muat} = useMuat(`/api/leaderboard?scope=${tab}`);
+  useEffect(()=>{if(tab==='global'&&data)toast(data.newAchievements)},[data]);
 
   if(status!=='authenticated') return <Navigate to="/login" replace/>;
 
-  const ganti=t=>{if(t===tab)return;setTab(t);setData(null)};
+  const ganti=t=>{if(t===tab)return;setTab(t)};
   return <main className="page"><Atas/><TabSosial/>
     <h1>{T('Peringkat minggu ini')}</h1>
     <p className="muted">{T('Diurutkan dari XP yang terkumpul sejak hari Senin (waktu Jepang).')}</p>
     <div className="segmen" role="group" aria-label={T('Peringkat')}><button type="button" className={tab==='friends'?'on':''} aria-pressed={tab==='friends'} onClick={()=>ganti('friends')}>{T('Teman')}</button><button type="button" className={tab==='global'?'on':''} aria-pressed={tab==='global'} onClick={()=>ganti('global')}>{T('Semua orang')}</button></div>
-    {!data?<Memuat/>:data.rows.length===0?<Kosong>{tab==='friends'?T('Masih kosong. Tambah teman dulu supaya bisa saling lihat peringkat.'):T('Belum ada yang dapat XP minggu ini.')}</Kosong>
+    {!data?gagal?<GagalMuat onUlang={muat}/>:<Memuat/>:data.rows.length===0?<Kosong>{tab==='friends'?T('Masih kosong. Tambah teman dulu supaya bisa saling lihat peringkat.'):T('Belum ada yang dapat XP minggu ini.')}</Kosong>
       :<ol className="daftar peringkat">{data.rows.map(r=><li className={`orang ${r.isMe?'orangAku':''}`} key={r.handle}><b className={`juara juara${r.rank}`}>{r.rank}</b><Avatar characterId={r.characterId} frame={r.avatarFrame} size={44}/><div className="orangTeks"><b>{r.isMe?T('{nama} (kamu)',{nama:r.displayName}):r.displayName}</b><small>{T('@{h}, {n} hari beruntun',{h:r.handle,n:r.streak})}</small></div><b className="orangXp">{r.weeklyXp} XP</b></li>)}</ol>}
     {tab==='global'&&data?.me&&<div className="posisiku"><Avatar characterId={user?.characterId} frame={user?.avatarFrame} size={44}/><div className="orangTeks"><b>{data.me.rank===null?T('Kamu belum dapat XP minggu ini'):T('Kamu di peringkat {n}',{n:data.me.rank})}</b><small>{T('{n} XP minggu ini',{n:data.me.weeklyXp})}{data.me.delta>0?T(', naik {n} peringkat',{n:data.me.delta}):data.me.delta<0?T(', turun {n} peringkat',{n:-data.me.delta}):''}</small></div></div>}
     {tab==='global'&&data&&data.me===null&&<p className="teksKecil">{Tj('Mau ikut peringkat ini? Isi username dan nyalakan pilihannya di {tautan}.',{tautan:<Link to="/profile/ubah">{T('pengaturan akun')}</Link>})}</p>}
@@ -326,19 +303,10 @@ const IKON_KATEGORI={learning:BookOpenText,exam:NotebookPen,social:Users,glossar
 /* ---------- Halaman achievement + bingkai avatar ---------- */
 export function AchievementsPage(){
   const {status,user} = useAuth();
-  const [data,setData] = useState(null);
-
-  useEffect(()=>{
-    (async ()=>{
-      try{
-        const r = await fetch('/api/achievements',{credentials:'same-origin'});
-        if(r.ok) setData(await r.json());
-      }catch{}
-    })();
-  },[]);
+  const {data,gagal,muat} = useMuat('/api/achievements');
 
   if(status!=='authenticated') return <Navigate to="/login" replace/>;
-  if(!data) return <main className="page"><Atas/><TabSosial/><Memuat/></main>;
+  if(!data) return <main className="page"><Atas/><TabSosial/><h1>{T('Pencapaian')}</h1>{gagal?<GagalMuat onUlang={muat}/>:<Memuat/>}</main>;
 
   const groups = Object.entries(CATEGORY_META).map(([cat,meta])=>({cat,meta,items:data.achievements.filter(a=>a.category===cat)})).filter(g=>g.items.length);
 

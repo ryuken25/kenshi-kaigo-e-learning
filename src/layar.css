@@ -9,6 +9,8 @@
 .merek b{font-family:var(--font-title);font-weight:400;font-size:18px;white-space:nowrap}
 .kepalaAngka{display:flex;align-items:center;gap:4px;margin-left:auto}
 .kepalaAngka a{display:flex;align-items:center;gap:5px;min-width:44px;min-height:44px;padding:0 8px;font-variant-numeric:tabular-nums}
+.kepalaAngka b{min-width:2ch;text-align:right}
+.kepalaAngka a+a b{min-width:4ch}
 .kepalaAngka small{font-weight:700;color:var(--muted)}
 .kepalaAngka svg{color:var(--accent)}
 .kepalaAngka a svg{fill:currentColor}
@@ -172,7 +174,7 @@ li:last-child>.jadwalKini{margin-bottom:-4px;border-radius:0 0 var(--r) var(--r)
 .kuis .barFokus{position:relative;margin:0}
 .kuis .barFokus,.kuis .nomorPita{padding-inline:0}
 .kuis .nomorPita{position:relative;top:0;margin:0 -3px}
-.kuis .nomorPita button{flex:1 1 0;min-width:32px}
+.kuis .nomorPita button{flex:1 0 0;min-width:44px}
 .kuis .fokusAlat{position:relative;z-index:1;flex:none;width:calc(48.78% - 2vw);margin:4px 0 10px}
 .kuis .kuisIsi{grid-template-columns:minmax(0,var(--kiri,1fr)) minmax(0,1.05fr);flex:1;min-height:0;grid-template-rows:minmax(0,1fr);gap:clamp(28px,4vw,72px);padding:0 0 calc(18px + env(safe-area-inset-bottom));align-items:stretch}
 .kuis .soal{position:static;max-height:100%;overflow:hidden auto}
@@ -457,3 +459,10 @@ li:last-child>.jadwalKini{margin-bottom:-4px;border-radius:0 0 var(--r) var(--r)
 @media(max-width:480px){.kakiHalte{display:none!important}.kakiMobil{left:auto;right:14px;margin-left:0}}
 @media(min-width:900px){.kakiIsi{padding-inline:34px}.kakiDalam{grid-template-columns:auto 1fr;align-items:center}.kakiTaut{justify-content:flex-end}.kakiKredit{grid-column:1/-1}}
 .privasi section{display:grid;gap:8px}.privasi section p{line-height:1.65;text-wrap:pretty}.privasi a[href^=mailto]{color:var(--accent);font-weight:700;padding:3px 0;text-decoration:underline;text-underline-offset:3px}
+
+/* ---------- halaman gagal dimuat dan pintasan keyboard ---------- */
+.gagalMuat{width:100%;min-height:40vh;align-content:center}
+.gagalMuat .mk{width:130px}
+.lewati{position:fixed;left:12px;top:-80px;z-index:60;padding:12px 18px;border-radius:12px;background:var(--accent);color:var(--on-accent);font-weight:700}
+.lewati:focus{top:calc(12px + env(safe-area-inset-top))}
+#isi:focus{outline:none}

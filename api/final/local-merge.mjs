@@ -2,7 +2,7 @@ import { db } from '../_db.mjs';
 import { tooManyWrites } from '../_rate.mjs';
 import { requireUser, rejectCrossSite } from '../_auth.mjs';
 import finalData from '../../src/content/final/index.js';
-import { PARTS, PER_PART, sanitizeAnswers } from '../_final.mjs';
+import { PARTS, PER_PART, sanitizeAnswers, isCorrectAnswer } from '../_final.mjs';
 
 // POST /api/final/local-merge — angkat progress ujian dari localStorage ke server.
 // Dua klien pemanggil:
@@ -44,7 +44,7 @@ export default async function handler(req, res) {
       // kosong, dan {} itu truthy.)
       const qsMerge = finalData[year].questions.slice((part - 1) * PER_PART, part * PER_PART);
       let benar = 0;
-      for (const q of qsMerge) if (clean[String(q.no)] === q.answer) benar++;
+      for (const q of qsMerge) if (clean[String(q.no)] !== undefined && isCorrectAnswer(q, clean[String(q.no)])) benar++;
       const terjawab = Object.keys(clean).length;
       const mode = e.mode === 'exam' ? 'exam' : 'practice';
       await sql`

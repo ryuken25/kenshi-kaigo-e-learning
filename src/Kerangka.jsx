@@ -20,6 +20,15 @@ export function LangSwitch({mode,setMode}){
    terbelah di batas kata dan tidak meluber di layar sempit. */
 export const patahJa=t=>String(t).split(/(?<=[^ァ-ヶー])(?=[ァ-ヶー]{5,})/).flatMap((x,i)=>i?[<wbr key={i}/>,x]:[x]);
 export function Memuat({label}){return <div className="memuat" role="status"><MaskotAktif mood="sleepy"/><p>{label||T('Sebentar ya…')}</p></div>}
+/** Halaman yang datanya gagal diambil. Selalu ada jalan mencoba lagi, jangan berputar selamanya. */
+export function GagalMuat({onUlang}){return <div className="kosong gagalMuat" role="alert"><MaskotAktif mood="sad"/><h2>{T('Halaman ini gagal dimuat')}</h2><p>{T('Cek internetmu, lalu coba lagi.')}</p><button type="button" className="primary big tap" onClick={onUlang}>{T('Muat ulang')}</button></div>}
+/* Jaring terakhir: satu komponen yang error tidak boleh membuat seluruh layar putih. */
+export class Jaring extends React.Component{
+  state={rusak:false};
+  static getDerivedStateFromError(){return {rusak:true}}
+  componentDidUpdate(lama){if(this.state.rusak&&lama.alamat!==this.props.alamat)this.setState({rusak:false})}
+  render(){return this.state.rusak?<main className="page"><div className="kosong gagalMuat" role="alert"><MaskotAktif mood="sad"/><h1>{T('Halaman ini bermasalah')}</h1><p>{T('Muat ulang dulu. Kalau masih begini, kembali ke Beranda.')}</p><div className="tombolBaris"><button type="button" className="primary big tap" onClick={()=>location.reload()}>{T('Muat ulang')}</button><a className="secondary big tap" href="/belajar">{T('Beranda')}</a></div></div></main>:this.props.children}
+}
 /** Terjemahan soal, pembahasan, dan materi baru ada bahasa Indonesianya. Bilang terus terang di mode lain. */
 export const CatatanIsi=()=>bahasa()==='id'?null:<p className="catatanIsi">{T('Bagian ini baru ada dalam bahasa Indonesia.')}</p>;
 
@@ -66,23 +75,34 @@ const NAV=[
 ];
 const FOKUS=/^\/section\/[^/]+\/level\/[^/]+\/(materi|quiz)$|^\/ujian\/(latihan$|[^/]+\/bagian\/[^/]+$)|^\/practice$|^\/onboarding$/;
 
+/* Judul tab browser per halaman. null = halaman itu mengatur judulnya sendiri (rincian istilah). */
+function judulHalaman(p){
+  const [,a,b,,d]=p.split('/');
+  if(a==='glossary')return b?null:T('Daftar istilah');
+  if(a==='section')return d?`${T('Bab {n}',{n:b})}, level ${d}`:T('Bab {n}',{n:b});
+  if(a==='ujian')return b==='latihan'?T('Latihan soal acak'):b?T('Ujian {y}',{y:b}):T('Ujian');
+  return {login:T('Masuk'),privasi:T('Privasi'),belajar:T('Beranda'),practice:T('Soal acak'),friends:T('Teman'),leaderboard:T('Peringkat'),achievements:T('Pencapaian'),profile:T('Profil'),tema:T('Tema'),onboarding:T('Kenalan dulu')}[a]||'';
+}
+
 export function Shell({children}){
   const {pathname:p,search}=useLocation();
   const {status}=useAuth();
-  const {loading,streakCurrent,totalXp}=useProgress();
-  const skin=useSkin();useBahasa();
-  const [gelap,setGelap]=useDarkMode();
+  const {loading,gagal,refresh,streakCurrent,totalXp}=useProgress();
+  const skin=useSkin();
+  const [gelap,setGelap]=useDarkMode(),kini=useBahasa();
   useEffect(()=>{window.scrollTo(0,0)},[p,search.includes('q=')?'':search]);
+  useEffect(()=>{const j=judulHalaman(p);if(j!==null)document.title=j?`${j} · Kenshi Kaigo`:'Kenshi Kaigo E-Learning'},[p,kini]);
   const polos=p==='/'||p==='/login'||p==='/privasi'||status!=='authenticated',fokus=FOKUS.test(p);
   const isi=n=>loading?'…':n;
   if(polos||fokus)return <div className={`app ${fokus?'appFokus':'appPolos'}`}>{children}{(p==='/'||p==='/login'||p==='/privasi')&&<Kaki/>}</div>;
   return <div className="app">
+    <a className="lewati" href="#isi" onClick={e=>{e.preventDefault();document.getElementById('isi')?.focus()}}>{T('Lewati ke isi')}</a>
     <header className="kepala"><div className="kepalaIsi">
       <Link to="/belajar" className="merek" aria-label={T('Kenshi Kaigo, ke beranda')}><img src={charPath(skin)} alt="" width="40" height="40"/><b>Kenshi Kaigo</b></Link>
       <nav className="navUtama" aria-label={T('Menu utama')}>{NAV.map(({to,I:gambar,label,match})=>{const Ikon=gambar;return <Link key={to} to={to} className="navTaut tap" aria-current={match(p)?'page':undefined}><Ikon size={22} strokeWidth={2.2}/><span>{T(label)}</span></Link>})}</nav>
       <div className="kepalaAngka"><Link to="/profile" title={T('Hari belajar berturut-turut')}><Flame size={18}/><b>{isi(streakCurrent)}</b><span className="sr-only">{T('Hari belajar berturut-turut')}</span></Link><Link to="/leaderboard" title={T('Total XP')}><Star size={18}/><b>{isi(totalXp)}</b><small>XP</small></Link>
         <button type="button" className="tombolMode tap" data-sfx="own" aria-label={gelap?T('Pakai mode terang'):T('Pakai mode gelap')} onClick={()=>{sfx(gelap?'on':'off');setGelap(!gelap)}}>{gelap?<Sun size={20}/>:<Moon size={20}/>}</button></div>
     </div></header>
-    {children}<Kaki masuk/>
+    <div id="isi" tabIndex={-1}>{gagal?<main className="page"><GagalMuat onUlang={refresh}/></main>:children}</div><Kaki masuk/>
   </div>;
 }

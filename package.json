@@ -28,11 +28,11 @@
     "@neondatabase/serverless": "^1.1.0",
     "@vitejs/plugin-react": "latest",
     "lucide-react": "latest",
-    "nodemailer": "^9.0.3",
+    "nodemailer": "^11.4.1",
     "postgres": "^3.4.9",
     "react": "latest",
     "react-dom": "latest",
-    "react-router-dom": "latest",
+    "react-router-dom": "^7.18.8",
     "vite": "latest"
   },
   "devDependencies": {

@@ -18,10 +18,7 @@ import y2024 from './data/2024.json' with { type: 'json' };
 import y2025 from './data/2025.json' with { type: 'json' };
 import y2026 from './data/2026.json' with { type: 'json' };
 
-// Kunci non-tunggal ujian asli lewat field OPSIONAL `accepted` (array key '1'-'5').
-// DUPLIKAT SADAR di api/_final.mjs (buildReview tidak boleh menyeret modul konten
-// ~1MB ke tiap cold start) — ubah dua-duanya.
-export const isCorrectAnswer=(q,v)=>Array.isArray(q.accepted)?q.accepted.includes(v):v===q.answer;
+export {isCorrectAnswer} from './tahun.js';
 
 // Bagian 1-5 × 25 soal = pembagian UI milik app (PK final_progress CHECK part 1..5),
 // bukan pembagian mapel resmi — mapel resmi tersimpan per soal di `subject`.

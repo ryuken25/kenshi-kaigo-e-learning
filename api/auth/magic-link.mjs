@@ -1,12 +1,13 @@
 import crypto from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { db } from '../_db.mjs';
-import { hash } from '../_auth.mjs';
+import { hash, safeNext } from '../_auth.mjs';
 import { takeRate } from '../_rate.mjs';
 import { loginEmail } from '../_login-email.mjs';
 
 const json = (res, b, s = 200) => res.status(s).setHeader('Cache-Control', 'no-store').json(b);
-const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Tanda kurung, kutip, koma, dan <> ditolak: sah menurut RFC, tapi dipakai untuk membelokkan penerima.
+const emailRe = /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[^\s@<>()[\]\\,;:"]+$/;
 
 // Rate-limit in-memory per email + per IP: tanpa ini endpoint bisa dipakai untuk
 // email-bombing satu alamat. Instanceless (tiap serverless instance punya Map sendiri),
@@ -38,7 +39,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return json(res, { error: 'Method not allowed' }, 405);
   try {
     const email = String(req.body?.email || '').trim().toLowerCase();
-    if (!emailRe.test(email)) return json(res, { error: 'Alamat email belum benar.' }, 400);
+    if (email.length > 254 || !emailRe.test(email)) return json(res, { error: 'Alamat email belum benar.' }, 400);
 
     const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim() || 'unknown';
     if (!rlTake(`e:${email}`, 3, 10 * 60 * 1000) || !rlTake(`i:${ip}`, 20, 10 * 60 * 1000)) {
@@ -47,8 +48,7 @@ export default async function handler(req, res) {
 
     // v8: tujuan asal (dari /login?next=...) dibawa lewat link. Hanya terima path
     // relatif internal — tolak apapun yang bisa jadi open redirect (//host, skema).
-    let next = String(req.body?.next || '');
-    if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) next = '';
+    const next = safeNext(req.body?.next, '');
 
     const sql = db();
     // Lapis kedua, tahan lintas instance: batas di memori di atas berlaku per
@@ -73,7 +73,7 @@ export default async function handler(req, res) {
     });
     await transporter.sendMail({
       from: process.env.SMTP_FROM || process.env.SMTP_USER,
-      to: email,
+      to: { name: '', address: email },
       ...loginEmail({ link, base }),
     });
 

@@ -64,7 +64,9 @@ export function Soal({ja,id,mode,glossary,onTerm,gambar,info,opsi=[]}){
   </section>;
 }
 
-/** opsi=[{ja,id}]. `kunci` null = jangan bocorkan jawaban benar, cuma tandai pilihan user.
+/** Kanji di pilihan baru bisa dibuka artinya SESUDAH pilihan itu dipilih. Sebelumnya hampir seluruh
+    baris berisi kanji yang bisa disentuh, jadi mau menjawab malah kamusnya yang terbuka.
+    opsi=[{ja,id}]. `kunci` null = jangan bocorkan jawaban benar, cuma tandai pilihan user.
     `nilai` true/false/null = apakah pilihan user benar (null = belum/tidak dinilai). */
 export function Pilihan({opsi,pilih,nilai=null,kunci=null,kunciTerkunci=false,onPilih,mode,glossary,onTerm}){
   const {bagian}=usePembaca(),pilihIni=i=>{hentikan();onPilih(i)},ref=useRef(null);
@@ -74,7 +76,7 @@ export function Pilihan({opsi,pilih,nilai=null,kunci=null,kunciTerkunci=false,on
     const ini=pilih===i,benar=nilai!==null&&(kunci===i||(ini&&nilai)),salah=nilai===false&&ini;
     return <div key={i} role="button" tabIndex={0} aria-pressed={ini} aria-disabled={kunciTerkunci||undefined} className={`opsi tap ${ini?'opsiPilih':''} ${benar?'opsiBenar':''} ${salah?'opsiSalah':''} ${kunciTerkunci&&!benar&&!salah?'opsiLewat':''} ${bagian===i?'opsiDibaca':''}`} onClick={()=>pilihIni(i)} onKeyDown={e=>{if(e.target===e.currentTarget&&(e.key==='Enter'||e.key===' ')&&!(kunciTerkunci&&e.key==='Enter')){e.preventDefault();pilihIni(i)}}}>
       <span className="opsiNomor">{benar?<Check size={19} strokeWidth={3} aria-label={T('Benar')}/>:salah?<X size={19} strokeWidth={3} aria-label={T('Salah')}/>:i+1}</span>
-      <Furigana field={o} mode={mode} variant="opt" glossary={glossary} onTerm={onTerm}/>
+      <Furigana field={o} mode={mode} variant="opt" glossary={ini||kunciTerkunci?glossary:undefined} onTerm={onTerm}/>
     </div>})}</div>;
 }
 

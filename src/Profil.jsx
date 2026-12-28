@@ -1,7 +1,7 @@
 /* Profil.jsx: halaman profil. Semua pengaturan ada di sini, dikelompokkan menurut yang mau diubah:
    tampilan, bahasa, suara, akun. Teman, peringkat, dan pencapaian punya tempat sendiri di Sosial. */
-import React from 'react';
-import {Link,Navigate,useNavigate} from 'react-router-dom';
+import React,{useState} from 'react';
+import {Link,Navigate} from 'react-router-dom';
 import {ChevronRight,LogOut,Pencil,UserRoundPen} from 'lucide-react';
 import {useAuth} from './context/AuthContext.jsx';
 import {useProgress} from './context/ProgressContext.jsx';
@@ -14,7 +14,7 @@ import {Sakelar,ProfileEditor} from './Social.jsx';
 export function Profile(){
   const {user,logout}=useAuth();
   const {totalXp,streakCurrent,completedCount,loading}=useProgress();
-  const nav=useNavigate(),kini=bahasa();
+  const kini=bahasa(),[gagalKeluar,setGagalKeluar]=useState(false);
   const [gelap,setGelap]=useDarkMode(),[efek,setEfek]=useSfxToggle(),[suara,setSuara]=useSuaraToggle();
   // User baru yang belum memilih karakter dan username diarahkan ke perkenalan, sekali saja.
   // Yang dicek gender + handle juga, supaya user lama yang sudah lengkap tidak ikut terseret.
@@ -36,7 +36,7 @@ export function Profile(){
         <Sakelar judul={T('Suara maskot')} isi={T('Maskot menyapa dan menyemangati kamu dalam bahasa Jepang.')} on={suara} onClick={()=>{sfx(suara?'off':'on');setSuara(!suara)}}/></div></section>
       <section><h2>{T('Akun')}</h2><div className="daftar">
         <Link className="pintu tap" to="/profile/ubah"><UserRoundPen size={24}/><span><b>{T('Nama dan username')}</b><small>{T('Termasuk pilihan ikut peringkat umum')}</small></span><ChevronRight size={20}/></Link>
-        <button type="button" className="pintu tap" onClick={async()=>{await logout();nav('/')}}><LogOut size={24}/><span><b>{T('Keluar dari akun')}</b></span></button></div></section>
+        <button type="button" className="pintu tap" onClick={async()=>{setGagalKeluar(false);if(!await logout())setGagalKeluar(true)}}><LogOut size={24}/><span><b>{T('Keluar dari akun')}</b></span></button></div>{gagalKeluar&&<p className="galat" role="alert">{T('Belum berhasil keluar. Cek internetmu, lalu coba lagi.')}</p>}</section>
     </div>
     <p className="teksKecil">{T('Mode gelap, bahasa, dan suara cuma tersimpan di perangkat ini.')}</p>
   </main>;

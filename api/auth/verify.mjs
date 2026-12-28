@@ -2,6 +2,15 @@ import { db } from '../_db.mjs';
 import { hash, issueSession, safeNext } from '../_auth.mjs';
 import { googleStart, googleCallback } from '../_google.mjs';
 
+/* Tautan yang gagal mendarat di halaman masuk dengan penjelasan, bukan teks polos tanpa tombol.
+   Kalau orangnya ternyata sudah masuk (tautan dibuka dua kali), /login langsung meneruskannya. */
+function kembali(req, res, galat) {
+  const next = safeNext(req.query?.next, '');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Location', `${process.env.APP_URL || ''}/login?galat=${galat}${next ? `&next=${encodeURIComponent(next)}` : ''}`);
+  return res.status(302).end();
+}
+
 export default async function handler(req, res) {
   try {
     // Dua langkah masuk dengan Google menumpang di function ini (batas 12 function).
@@ -9,7 +18,7 @@ export default async function handler(req, res) {
     if (req.query?.google === 'callback') return await googleCallback(db(), req, res);
 
     const token = String(req.query?.token || '');
-    if (!token) return res.status(400).send('Tautan masuk tidak lengkap.');
+    if (!token) return kembali(req, res, 'tautan');
 
     const sql = db();
     // Single-use atomik: satu UPDATE ... RETURNING menandai token terpakai SEKALIGUS
@@ -20,7 +29,7 @@ export default async function handler(req, res) {
       WHERE token_hash = ${hash(token)} AND used_at IS NULL AND expires_at > now()
       RETURNING email
     `;
-    if (!rows[0]) return res.status(400).send('Tautan ini sudah kedaluwarsa atau sudah pernah dipakai. Minta tautan baru di halaman masuk.');
+    if (!rows[0]) return kembali(req, res, 'tautan');
 
     const email = rows[0].email;
     const users = await sql`
@@ -47,6 +56,6 @@ export default async function handler(req, res) {
     return res.status(302).send('Berhasil masuk. Mengalihkan…');
   } catch (e) {
     console.error(e);
-    return res.status(500).send('Layanan masuk sedang bermasalah. Coba lagi sebentar lagi.');
+    return kembali(req, res, 'server');
   }
 }

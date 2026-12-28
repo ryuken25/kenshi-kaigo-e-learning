@@ -1,5 +1,5 @@
 import {Medal} from 'lucide-react';
-import React,{createContext,useContext,useEffect,useRef,useState} from 'react';
+import React,{createContext,useCallback,useContext,useEffect,useRef,useState} from 'react';
 import {sfx,sfxEnabled,setSfxEnabled,onSfxChange} from './sfx.js';
 import {suaraAktif,setSuaraAktif,onSuaraChange,bicara} from './suara.js';
 import Maskot from '../Maskot.jsx';
@@ -211,16 +211,33 @@ export const HANDLE_RE = /^[a-z0-9_]{4,14}$/;
 
 /* ===== helper API ===== */
 
+/* Internet putus dijawab {ok:false}, bukan dilempar: pemanggilnya mematikan tombol selama
+   menunggu, dan lemparan yang tidak ditangkap membuat tombol itu mati selamanya. */
+async function kirimJson(url,method,isi){
+  try{
+    const r = await fetch(url,{method,headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(isi)});
+    return {ok:r.ok, status:r.status, data:await r.json().catch(()=>({}))};
+  }catch{return {ok:false, status:0, data:{}}}
+}
+
+/** Ambil JSON untuk satu halaman: data, gagal, dan muat() untuk mencoba lagi. */
+export function useMuat(url){
+  const [isi,setIsi]=useState({});
+  const muat=useCallback(async()=>{
+    setIsi(x=>x.url===url?{...x,gagal:false}:{url});
+    try{const r=await fetch(url,{credentials:'same-origin'});if(!r.ok)throw new Error(r.status);const data=await r.json();setIsi(x=>x.url===url?{url,data}:x)}
+    catch{setIsi(x=>x.url===url?{...x,gagal:true}:x)}
+  },[url]);
+  useEffect(()=>{muat()},[muat]);
+  return {data:isi.url===url?isi.data??null:null,gagal:Boolean(isi.gagal)&&isi.url===url&&!isi.data,muat,setData:f=>setIsi(x=>({...x,data:f(x.data)}))};
+}
+
 export async function patchProfile(fields){
-  const r = await fetch('/api/profile',{method:'PATCH',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(fields)});
-  const d = await r.json().catch(()=>({}));
-  return {ok:r.ok, status:r.status, data:d};
+  return kirimJson('/api/profile','PATCH',fields);
 }
 
 export async function friendsAction(action,handle){
-  const r = await fetch('/api/friends',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({action,handle})});
-  const d = await r.json().catch(()=>({}));
-  return {ok:r.ok, status:r.status, data:d};
+  return kirimJson('/api/friends','POST',{action,handle});
 }
 
 /* Sakelar efek suara: state hidup di lib/sfx.js (localStorage kk_sfx), hook ini cuma

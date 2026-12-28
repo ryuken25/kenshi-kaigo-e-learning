@@ -20,7 +20,7 @@ export default function Beranda(){
   const {user}=useAuth();
   const buka=useSectionUnlockMap(),skin=useSkin(),lebar=useMedia('(min-width:1024px)');
   const [pilih,setPilih]=useState(null),[lembar,setLembar]=useState(false);
-  if(loading)return <main className="page"><Memuat/></main>;
+  if(loading)return <main key="muat" className="page"><Memuat/></main>;
   const stop=nextStop(buka),kini=stop?.s.id??null,aktif=pilih??kini??13;
   const sapaan=(user?.displayName||user?.name||'Kenshi').split(' ')[0];
   const jam=new Date().getHours(),salam=jam<11?T('Selamat pagi, {nama}.',{nama:sapaan}):jam<15?T('Selamat siang, {nama}.',{nama:sapaan}):jam<18?T('Selamat sore, {nama}.',{nama:sapaan}):T('Selamat malam, {nama}.',{nama:sapaan});
