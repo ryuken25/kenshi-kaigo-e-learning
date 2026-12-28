@@ -75,6 +75,7 @@ export default async function handler(req, res) {
     if (req.method === 'POST') {
       // ===== SUBMIT SATU BAGIAN =====
       const body = req.body || {};
+      if (body.pemilik && body.pemilik !== user.id) return res.status(401).json({ error: 'Not signed in' }); // ujian milik akun lain
       const year = Number(body.year), part = Number(body.part);
       const attemptId = String(body.attemptId || '');
       if (!finalData[year])

@@ -2,7 +2,8 @@
    Semua teks Jepang tetap lewat <Furigana>. Di HP: soal, pilihan, lalu kaki yang menempel di
    bawah. Di layar lebar: soal di kiri, pilihan dan pembahasan di kanan. */
 import React,{useEffect,useId,useLayoutEffect,useRef} from 'react';
-import {Check,X,Volume2,Square} from 'lucide-react';
+import {Check,X,Square} from 'lucide-react';
+import {IkonDengar} from './Ikon.jsx';
 import Furigana from './Furigana.jsx';
 import {MaskotAktif} from './lib/social.jsx';
 import {caraGulir,tombolAngkaAktif} from './lib/gerak.js';
@@ -61,7 +62,7 @@ export function Soal({ja,id,mode,glossary,onTerm,gambar,info,opsi=[]}){
   const {bagian,gagal}=usePembaca(),bicara=bagian!==null;
   useEffect(()=>hentikan,[ja]); // pindah soal atau keluar layar: berhenti membaca
   return <section className="soal" tabIndex={-1}>
-    <div className="soalAtas">{info&&<p className="soalInfo">{info}</p>}<button type="button" className="soalDengar tap" data-sfx="own" aria-pressed={bicara} onClick={()=>bicara?hentikan():bacakan(ja,opsi.map(o=>o.ja))}>{bicara?<Square size={16} fill="currentColor"/>:<Volume2 size={19}/>} {bicara?T('Berhenti'):gagal?T('Suaranya gagal diputar'):T('Dengarkan soal')}</button></div>
+    <div className="soalAtas">{info&&<p className="soalInfo">{info}</p>}<button type="button" className="soalDengar tap" data-sfx="own" aria-pressed={bicara} onClick={()=>bicara?hentikan():bacakan(ja,opsi.map(o=>o.ja))}>{bicara?<Square size={16} fill="currentColor"/>:<IkonDengar size={21}/>} {bicara?T('Berhenti'):gagal?T('Suaranya gagal diputar'):T('Dengarkan soal')}</button></div>
     <Furigana field={{ja,id}} mode={mode} as="h1" className="soalTeks" glossary={glossary} onTerm={onTerm}/>
     {gambar&&<img className="soalGambar" src={gambar} alt={T('Gambar soal')}/>}
   </section>;

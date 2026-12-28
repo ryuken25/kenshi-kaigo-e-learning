@@ -1,6 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {Link,useNavigate} from 'react-router-dom';
-import {ArrowLeft,MailCheck} from 'lucide-react';
+import {IkonSurat} from './Ikon.jsx';
 import {useAuth} from './context/AuthContext.jsx';
 import {MaskotAktif} from './lib/social.jsx';
 import {T,Tj} from './lib/bahasa.js';
@@ -10,7 +10,7 @@ const LogoGoogle=()=><svg aria-hidden="true" viewBox="0 0 48 48"><path fill="#EA
    email yang membuka tautan lebih dulu tidak menghanguskannya. Token langsung dihapus dari alamat dan
    disimpan di modul, jadi efek yang jalan dua kali tetap mengirim satu POST. */
 let tokenMasuk='',kiriman=null;
-const ambilToken=()=>{const p=new URLSearchParams(window.location.search),t=p.get('masuk');if(t){if(t!==tokenMasuk)kiriman=null;tokenMasuk=t;p.delete('masuk');const s=p.toString();window.history.replaceState(window.history.state,'',window.location.pathname+(s?`?${s}`:''))}return tokenMasuk};
+const ambilToken=()=>{const p=new URLSearchParams(window.location.search),t=p.get('masuk');if(!t&&!tokenMasuk)try{tokenMasuk=sessionStorage.getItem('kk_masuk')||''}catch{}if(t){try{sessionStorage.setItem('kk_masuk',t)}catch{}if(t!==tokenMasuk)kiriman=null;tokenMasuk=t;p.delete('masuk');const s=p.toString();window.history.replaceState(window.history.state,'',window.location.pathname+(s?`?${s}`:''))}return tokenMasuk};
 /* Hasilnya {next} kalau berhasil, {galat:'tautan'} kalau tokennya ditolak, {galat:'putus'} kalau boleh dicoba lagi. */
 const kirimToken=next=>kiriman??=fetch('/api/auth/verify',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:tokenMasuk,next})}).then(async r=>r.ok?{next:(await r.json()).next||'/profile'}:{galat:r.status>=500||r.status===429?'putus':'tautan'}).catch(()=>({galat:'putus'}));
 /* Masuk dengan Google atau lewat magic-link, tanpa password. Petunjuknya sengaja ada tepat di bawah kolom email:
@@ -23,7 +23,7 @@ export default function Login(){
   // Tautannya sering dibuka di tab lain. Begitu halaman ini dilihat lagi, sesinya dicek ulang.
   const {isAuthenticated,refresh}=useAuth(),navigate=useNavigate();
   // `token` terisi = sedang masuk lewat tautan. Selama itu jangan pindah halaman, juga kalau akun lain masih masuk.
-  useEffect(()=>{if(!token||putus)return;let batal=false;kirimToken(next).then(h=>{if(batal)return;if(h.next){window.location.replace(h.next);return}if(h.galat==='putus'){setPutus(true);return}tokenMasuk='';setTautanGagal(true);setToken('')});return()=>{batal=true}},[token,putus,next]);
+  useEffect(()=>{if(!token||putus)return;let batal=false;kirimToken(next).then(h=>{if(h.galat!=='putus')try{sessionStorage.removeItem('kk_masuk')}catch{}if(batal)return;if(h.next){window.location.replace(h.next);return}if(h.galat==='putus'){setPutus(true);return}tokenMasuk='';setTautanGagal(true);setToken('')});return()=>{batal=true}},[token,putus,next]);
   useEffect(()=>{if(state!=='sent')return;const cek=()=>{if(document.visibilityState==='visible')refresh()};document.addEventListener('visibilitychange',cek);return()=>document.removeEventListener('visibilitychange',cek)},[state,refresh]);
   useEffect(()=>{if(isAuthenticated&&!token)navigate(next.startsWith('/')&&!next.startsWith('//')&&!next.includes('\\')?next:'/profile',{replace:true})},[isAuthenticated,token,next,navigate]);
   const submit=async e=>{e.preventDefault();setState('sending');try{const r=await fetch('/api/auth/magic-link',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,next})});const d=await r.json();if(!r.ok)throw Error(r.status===429?T('Terlalu sering meminta tautan. Tunggu beberapa menit, lalu coba lagi.'):T('Tautan gagal dikirim. Coba lagi.'));setState('sent')}catch(e){setState(e instanceof TypeError?T('Tautan gagal dikirim. Coba lagi.'):e.message)}};
@@ -31,7 +31,7 @@ export default function Login(){
   if(token)return <main className="masuk"><div className="masukMaskot"><MaskotAktif sapa mood={putus?'sad':'happy'}/></div>
     <section className="masukIsi"><div role="status"><h1>{putus?T('Belum bisa terhubung'):T('Sebentar ya, kamu sedang masuk')}</h1>{putus&&<p>{T('Tautanmu masih berlaku. Cek internetmu, lalu coba lagi.')}</p>}</div>{putus&&<button type="button" className="primary big tap" onClick={()=>{kiriman=null;setPutus(false)}}>{T('Coba lagi')}</button>}</section></main>;
   return <main className="masuk"><div className="masukMaskot"><MaskotAktif sapa mood={state==='sent'?'clap':'idle'}/></div>
-    <section className="masukIsi">{state==='sent'?<div role="status"><MailCheck size={34} className="masukIkon"/><h1>{T('Cek email kamu')}</h1><p>{Tj('Tautan masuk sudah dikirim ke {email}.',{email:<b>{email}</b>})}</p><p className="muted">{T('Buka tautannya di perangkat ini dalam 20 menit. Kalau emailnya tidak kelihatan, cek folder spam.')}</p><button type="button" className="tautan" onClick={()=>setState('idle')}>{T('Pakai email lain')}</button></div>
+    <section className="masukIsi">{state==='sent'?<div role="status"><IkonSurat size={40} className="masukIkon"/><h1>{T('Cek email kamu')}</h1><p>{Tj('Tautan masuk sudah dikirim ke {email}.',{email:<b>{email}</b>})}</p><p className="muted">{T('Buka tautannya di perangkat ini dalam 20 menit. Kalau emailnya tidak kelihatan, cek folder spam.')}</p><button type="button" className="tautan" onClick={()=>setState('idle')}>{T('Pakai email lain')}</button></div>
       :<><h1>{T('Masuk')}</h1><a className="secondary big tap masukGoogle" href={`/api/auth/google/start${next?`?next=${encodeURIComponent(next)}`:''}`}><LogoGoogle/> {T('Lanjutkan dengan Google')}</a>{galatGoogle&&state==='idle'&&<p className="galat" role="alert">{galatGoogle()}</p>}<p className="masukAtau"><span>{T('atau pakai email')}</span></p><form onSubmit={submit}><label className="isian"><span>{T('Email kamu')}</span><input required type="email" autoComplete="email" inputMode="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder={T('nama@email.com')}/></label><p className="teksKecil">{T('Kami kirim tautan masuk ke email ini, jadi kamu tidak perlu password. Satu tautan cuma bisa dipakai sekali.')}</p><button className="primary big tap" disabled={kirim}>{kirim?T('Mengirim…'):T('Kirim tautan masuk')}</button>{state!=='idle'&&!kirim&&<p className="galat" role="alert">{state}</p>}</form></>}
-      <Link className="atasMundur tap" to="/"><ArrowLeft size={18}/><span>{T('Halaman depan')}</span></Link></section></main>;
+      <Link className="atasMundur tap" to="/"><span>{T('Halaman depan')}</span></Link></section></main>;
 }

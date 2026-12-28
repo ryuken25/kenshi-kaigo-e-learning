@@ -1,6 +1,9 @@
 import React,{useState,useEffect,useRef} from 'react';
-import {Link,useNavigate,useParams,useSearchParams} from 'react-router-dom';
-import {ChevronRight,ChevronLeft,Menu,Shuffle} from 'lucide-react';
+import {Link,useNavigate,useParams} from 'react-router-dom';
+import {ChevronRight,ChevronLeft,Menu} from 'lucide-react';
+import {IkonAcak} from './Ikon.jsx';
+import Furigana from './Furigana.jsx';
+import {bacaAntreUjian,buangAntreUjian,kirimAntreUjian,kirimUjian,saatUjianTerkirim,tambahAntreUjian} from './lib/antreUjian.js';
 import {META,isCorrectAnswer,muatTahun,soalTahun} from './content/final/tahun.js';
 import {useAuth} from './context/AuthContext.jsx';
 import {MaskotAktif,useLangMode,useAchToast} from './lib/social.jsx';
@@ -60,27 +63,18 @@ async function fetchProgress(){
 const getProgress=()=>cache,tidakAdaData=()=>gagalAmbil&&!Object.keys(cache).length;
 /** null = tidak bisa dimuat, {} = memang belum pernah dikerjakan. */
 async function loadPart(y,n){if(!cache[y]?.[n])await ensureProgress();return cache[y]?.[n]||(gagalAmbil?null:{})}
-/* Ujian yang dikerjakan tanpa internet dikirim ulang apa adanya ke /api/final dengan attemptId yang
-   sama, jadi XP-nya tetap dapat dan tidak pernah dihitung dua kali. */
-const ANTRE='kk_ujian_antre';
-const bacaAntre=()=>{try{const a=JSON.parse(localStorage.getItem(ANTRE)||'[]');return Array.isArray(a)?a.filter(x=>x?.attemptId):[]}catch{return []}};
-const tulisAntre=a=>{try{a.length?localStorage.setItem(ANTRE,JSON.stringify(a.slice(-30))):localStorage.removeItem(ANTRE)}catch{}};
-const kirimUjian=x=>fetch('/api/final',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(x),signal:AbortSignal.timeout?.(20000)});
 const buangLokal=(y,n)=>{const all=readProgress();if(all[y]?.[n]){delete all[y][n];saveProgress(all)}};
-let mengirim=null;
-function kirimAntre(){return mengirim??=(async()=>{for(const x of bacaAntre()){
-  const r=await kirimUjian(x).catch(()=>null);if(!r||r.status===401||r.status===429||r.status>=500)return;
-  tulisAntre(bacaAntre().filter(z=>z.attemptId!==x.attemptId));
-  if(r.ok&&!bacaAntre().some(z=>z.year===x.year&&z.part===x.part)){buangLokal(x.year,x.part);const b=await r.json();cache[x.year]={...(cache[x.year]||{}),[x.part]:{best:b.best,answered:Object.keys(x.answers).length,answers:x.answers,mode:x.mode,saved:true,review:b.review}}}
-}})().finally(()=>{mengirim=null})}
-addEventListener('online',()=>{kirimAntre()});
+let pemilik=null; // id akun yang sedang masuk, diisi tiap layar ujian lewat usePemilik
+const usePemilik=()=>{pemilik=useAuth().user?.id??pemilik;return pemilik};
+const kirimAntre=()=>kirimAntreUjian(pemilik);
+saatUjianTerkirim((x,b)=>{if(bacaAntreUjian().some(z=>z.kirim.year===x.year&&z.kirim.part===x.part))return;buangLokal(x.year,x.part);cache[x.year]={...(cache[x.year]||{}),[x.part]:{best:b.best,answered:Object.keys(x.answers).length,answers:x.answers,mode:x.mode,saved:true,review:b.review}}});
 /* Data lama dari sebelum ada antrean (dan era tanpa akun) digabung sekali lewat local-merge, tanpa XP.
    Upsert server tidak menaikkan attempts saat konflik, jadi aman dipanggil berulang-ulang. */
-function mergeLocalToServer(){const loc=readProgress(),antre=bacaAntre(),kirim=JSON.stringify(loc),entries=[];for(const [y,ps] of Object.entries(loc))for(const [n,e] of Object.entries(ps))if(!antre.some(x=>x.year===Number(y)&&x.part===Number(n)))entries.push({year:Number(y),part:Number(n),best:Number(e.best)||0,answered:Number(e.answered)||0,answers:e.answers||{},mode:e.mode});if(!entries.length)return;fetch('/api/final/local-merge',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({entries})}).then(r=>{/* Sudah diterima server: salinan lokalnya dibuang, kecuali ada yang berubah selama dikirim. */if(r.ok&&JSON.stringify(readProgress())===kirim)entries.forEach(e=>buangLokal(e.year,e.part))}).catch(()=>{});}
+function mergeLocalToServer(){const loc=readProgress(),antre=bacaAntreUjian().map(x=>x.kirim),kirim=JSON.stringify(loc),entries=[];for(const [y,ps] of Object.entries(loc))for(const [n,e] of Object.entries(ps))if(!antre.some(x=>x.year===Number(y)&&x.part===Number(n)))entries.push({year:Number(y),part:Number(n),best:Number(e.best)||0,answered:Number(e.answered)||0,answers:e.answers||{},mode:e.mode});if(!entries.length)return;fetch('/api/final/local-merge',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({entries})}).then(r=>{/* Sudah diterima server: salinan lokalnya dibuang, kecuali ada yang berubah selama dikirim. */if(r.ok&&JSON.stringify(readProgress())===kirim)entries.forEach(e=>buangLokal(e.year,e.part))}).catch(()=>{});}
 function simpanTertunda(y,n,best,kirim){
   const all=readProgress(),e={best:Math.max(all[y]?.[n]?.best||0,cache[y]?.[n]?.best||0,best),answered:Object.keys(kirim.answers).length,answers:kirim.answers,mode:kirim.mode};
   all[y]={...(all[y]||{}),[n]:e};saveProgress(all);cache[y]={...(cache[y]||{}),[n]:{...e,saved:false}};
-  if(!bacaAntre().some(x=>x.attemptId===kirim.attemptId))tulisAntre([...bacaAntre(),kirim]);
+  tambahAntreUjian(pemilik,kirim);
 }
 /* Jawaban yang belum dikirim disimpan di perangkat, satu draf per bagian dan cara mengerjakan
    (sepuluh yang terbaru), jadi menutup aplikasi atau memuat ulang halaman tidak menghapusnya. */
@@ -122,16 +116,16 @@ return <main className="fokus kuis">{termSheetEl}
 /* Soalnya tetap bisa dibuka walau nilainya gagal dimuat. */
 const NilaiGagal=({onUlang})=><p className="galat" role="alert">{T('Nilaimu belum bisa dimuat.')} <button type="button" className="tautan" onClick={onUlang}>{T('Coba lagi')}</button></p>;
 /* Beranda ujian: enam tahun sebagai baris, latihan bebas sebagai satu ajakan di atasnya. */
-export function FinalHome(){const [prog,setProg]=useState(getProgress),[gagal,setGagal]=useState(false);const muat=()=>{setGagal(false);ensureProgress().then(()=>{setProg({...getProgress()});setGagal(tidakAdaData())})};useEffect(muat,[]);
+export function FinalHome(){usePemilik();const [prog,setProg]=useState(getProgress),[gagal,setGagal]=useState(false);const muat=()=>{setGagal(false);ensureProgress().then(()=>{setProg({...getProgress()});setGagal(tidakAdaData())})};useEffect(muat,[]);
   return <main className="page ujianPage"><Atas/>
     <h1>{T('Ujian asli')}</h1><p className="muted">{Tj('Soal asli dari ujian nasional {ujian}. Satu tahun ada 125 soal, dibagi jadi 5 bagian.',{ujian:<span lang="ja">介護福祉士</span>})}</p>
-    <Link className="ujianBebas tap" to="/ujian/latihan"><Shuffle size={26}/><span><b>{T('Latihan soal acak')}</b><small>{T('Soal diambil acak dari semua tahun. Tidak dinilai.')}</small></span><ChevronRight size={22}/></Link>
+    <Link className="ujianBebas tap" to="/ujian/latihan"><IkonAcak size={30}/><span><b>{T('Latihan soal acak')}</b><small>{T('Soal diambil acak dari semua tahun. Tidak dinilai.')}</small></span><ChevronRight size={22}/></Link>
     <h2>{T('Pilih tahun')}</h2>{gagal&&<NilaiGagal onUlang={muat}/>}
     <ol className="daftar">{years.map(y=>{const p=prog[y]||{},n=selesaiBagian(p);return <li key={y}><Link className="tahun tap" to={`/ujian/${y}`}><b className="tahunAngka">{y}</b><span className="tahunTeks"><b>{namaUjian(y)}</b><small>{n?T('{a} dari {n} benar',{a:jumlahBenar(p),n:125}):gagal?'':T('Belum dikerjakan')}</small></span><span className="tahunBagian" role="img" aria-label={T('{n} dari 5 bagian selesai',{n})}>{parts.map(x=><i key={x} className={p[x]?'isi':''}/>)}</span><ChevronRight size={20}/></Link></li>})}</ol></main>}
 /* Mode dipilih DI SINI, sebelum mengerjakan — bukan lagi lewat <select> kecil di dalam
    quiz yang baru ketahuan setelah soal pertama tampil. Pilihannya disimpan lokal
    (kk_final_mode) DAN dikirim ke server (pref_final_mode) supaya ikut di perangkat lain. */
-export function FinalYear(){const {year}=useParams(),y=Number(year),d=META[y];const [p,setP]=useState(()=>getProgress()[y]||{});const [mode,setMode]=useState(()=>{try{return localStorage.getItem('kk_final_mode')||'practice'}catch{return 'practice'}});const [gagal,setGagal]=useState(false);const muat=()=>{setGagal(false);ensureProgress().then(()=>{setP({...(getProgress()[y]||{})});setGagal(tidakAdaData())})};useEffect(muat,[y]);
+export function FinalYear(){usePemilik();const {year}=useParams(),y=Number(year),d=META[y];const [p,setP]=useState(()=>getProgress()[y]||{});const [mode,setMode]=useState(()=>{try{return localStorage.getItem('kk_final_mode')||'practice'}catch{return 'practice'}});const [gagal,setGagal]=useState(false);const muat=()=>{setGagal(false);ensureProgress().then(()=>{setP({...(getProgress()[y]||{})});setGagal(tidakAdaData())})};useEffect(muat,[y]);
   const pilihMode=m=>{setMode(m);try{localStorage.setItem('kk_final_mode',m)}catch{};fetch('/api/final',{method:'PATCH',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:m})}).catch(()=>{})};
   if(!d)return <main className="page"><Atas ke="/ujian" label={T('Ujian')}/><h1>{T('Soal tahun ini belum ada')}</h1><p className="muted">{T('Yang tersedia tahun 2021 sampai 2026.')}</p></main>;
   return <main className="page ujianPage"><Atas ke="/ujian" label={T('Semua tahun')}/><h1>{T('Ujian {y}',{y})}</h1><p className="muted">{namaUjian(y)}, {tanggal(d.examDate)}{selesaiBagian(p)>0&&<><br/>{T('Nilai terbaikmu {n} dari 125.',{n:jumlahBenar(p)})}</>}</p>
@@ -149,7 +143,7 @@ function NomorSoal({kelas,qs,qi,answers,onKe}){const ref=useRef(null);
 // bagian). Number.isInteger sekaligus nolak NaN, jadi param non-numerik ikut ketangkep.
 const bagianAda=(y,n)=>Boolean(META[y])&&Number.isInteger(n)&&n>=1&&n<=parts.length;
 export function FinalQuiz(){const {year,part}=useParams(),y=Number(year),n=Number(part);if(!bagianAda(y,n))return <main className="page"><Atas ke="/ujian" label={T('Ujian')}/><h1>{T('Soal ini tidak ada')}</h1></main>;return <TungguSoal y={y}>{soal=><LayarUjian key={`${y}-${n}`} y={y} n={n} qs={soal.slice((n-1)*25,n*25)}/>}</TungguSoal>}
-function LayarUjian({y,n,qs}){const nav=useNavigate();const mode=(()=>{try{return localStorage.getItem('kk_final_mode')||'practice'}catch{return 'practice'}})(),[lang,setLang]=useLangMode(),kunciDraf=`${y}-${n}-${mode}`,[draf]=useState(()=>bacaDraf(kunciDraf)),[cari]=useSearchParams(),[lanjutan,setLanjutan]=useState(Boolean(draf)),[answers,setAnswers]=useState(draf?.answers||{}),[qi,setQi]=useState(()=>{const i=qs.findIndex(x=>x.no===Number(cari.get('soal')));return i>=0?i:draf?.qi||0}),[attemptId,setAttemptId]=useState(uuid),[submitErr,setSubmitErr]=useState(null);const {glossary:gloss,openTerm,sheet:termSheetEl}=useTermSheet(lang);const q=qs[qi];const [kosong,setKosong]=useState(null),[kirim,setKirim]=useState(false),[daftar,setDaftar]=useState(false),aksi={};useEffect(()=>{if(Object.keys(answers).length)simpanDraf(kunciDraf,{answers,qi})},[answers,qi]);const {refresh:cekSesi}=useAuth();useTombolKuis({jumlah:5,onPilih:i=>aksi.jawab?.(i),onLanjut:()=>aksi.lanjut?.(),onMundur:()=>aksi.mundur?.()});const choose=k=>{if(answers[q.no]===k)return;const ok=isCorrectAnswer(q,k);sfx(mode!=='practice'?'select':ok?'correct':'wrong');if(mode==='practice')bicara(ok?'benar':'salah',{tunda:420});setLanjutan(false);setAnswers(a=>({...a,[q.no]:k}))};
+function LayarUjian({y,n,qs}){usePemilik();const nav=useNavigate();const mode=(()=>{try{return localStorage.getItem('kk_final_mode')||'practice'}catch{return 'practice'}})(),[lang,setLang]=useLangMode(),kunciDraf=`${y}-${n}-${mode}`,[draf]=useState(()=>bacaDraf(kunciDraf)),[lanjutan,setLanjutan]=useState(Boolean(draf)),[answers,setAnswers]=useState(draf?.answers||{}),[qi,setQi]=useState(draf?.qi||0),[attemptId,setAttemptId]=useState(uuid),[submitErr,setSubmitErr]=useState(null);const {glossary:gloss,openTerm,sheet:termSheetEl}=useTermSheet(lang);const q=qs[qi];const [kosong,setKosong]=useState(null),[kirim,setKirim]=useState(false),[daftar,setDaftar]=useState(false),aksi={};useEffect(()=>{if(Object.keys(answers).length)simpanDraf(kunciDraf,{answers,qi})},[answers,qi]);const {refresh:cekSesi}=useAuth();useTombolKuis({jumlah:5,onPilih:i=>aksi.jawab?.(i),onLanjut:()=>aksi.lanjut?.(),onMundur:()=>aksi.mundur?.()});const choose=k=>{if(answers[q.no]===k)return;const ok=isCorrectAnswer(q,k);sfx(mode!=='practice'?'select':ok?'correct':'wrong');if(mode==='practice')bicara(ok?'benar':'salah',{tunda:420});setLanjutan(false);setAnswers(a=>({...a,[q.no]:k}))};
 /* Submit server-first: jawaban dikirim mentah, skor dihitung ulang di server dari
    bank soal deterministik. Gagal jaringan → simpan lokal (saved:false) lalu tetap
    lanjut ke Result; entri itu direplay otomatis saat Result terbuka lagi online.
@@ -162,11 +156,11 @@ const submit=async()=>{if(kirim)return;setKosong(null);setSubmitErr(null);setKir
   // Kalau orangnya sudah pindah layar, nilainya tetap disimpan tapi layarnya tidak ditarik balik.
   const keHasil=()=>{if(hidup.current)nav(`/ujian/${y}/bagian/${n}/hasil`,{replace:true})};
   try{
-    const r=await kirimUjian(data);
+    const r=await kirimUjian(pemilik,data);
     if(r.status===400&&(await r.clone().json().catch(()=>({}))).message==='attemptId must be a UUID'){setAttemptId(uuid());return}
-    if(r.status===401){simpanTertunda(y,n,hitung(),data);setSubmitErr('sesi');return}
+    if(r.status===401){hapusDraf(kunciDraf);simpanTertunda(y,n,hitung(),data);setSubmitErr('sesi');return}
     if(!r.ok){setSubmitErr(T('Jawaban gagal dikirim. Coba lagi.'));return}
-    const b=await r.json();hapusDraf(kunciDraf);tulisAntre(bacaAntre().filter(x=>x.attemptId!==attemptId));buangLokal(y,n);
+    const b=await r.json();hapusDraf(kunciDraf);buangAntreUjian(attemptId);buangLokal(y,n);
     cache[y]={...(cache[y]||{}),[n]:{best:b.best,answered:Object.keys(answers).length,answers,mode,saved:true,review:b.review}};
     if(hidup.current)sfx(b.best>=15?'complete':'select');keHasil();
   }catch{hapusDraf(kunciDraf);simpanTertunda(y,n,hitung(),data);keHasil()}finally{setKirim(false)}};
@@ -181,7 +175,7 @@ return <main className="fokus kuis">{termSheetEl}
   <div className="fokusAlat"><LangSwitch mode={lang} setMode={setLang}/><p className="ulangInfo">{lanjutan?T('Melanjutkan jawaban yang tadi.'):mode==='practice'?T('Mode latihan'):T('Mode ujian')}</p>{lanjutan&&<button type="button" className="tautan" onClick={()=>{hapusDraf(kunciDraf);setAnswers({});setLanjutan(false);ke(0)}}>{T('Mulai dari awal')}</button>}</div>
   <IsiKuis key={qi}><Soal opsi={opsiSoal(q)} ja={q.prompt.ja} id={q.prompt.id} mode={lang} glossary={gloss} onTerm={openTerm} gambar={gambarSoal(q)} info={T('Soal {n}',{n:q.no})}/>
     <div className="kuisKanan"><Pilihan opsi={opsiSoal(q)} pilih={answers[q.no]===undefined?null:q.options.findIndex(o=>o.key===answers[q.no])} nilai={nilai} kunci={nilai===false?q.options.findIndex(o=>isCorrectAnswer(q,o.key)):null} onPilih={i=>choose(q.options[i].key)} mode={lang} glossary={gloss} onTerm={openTerm}/>
-      <KakiKuis><div role="status">{nilai!==null&&<Pembahasan key={answers[q.no]} benar={nilai} urut={qi}><p>{q.explanation.id}</p></Pembahasan>}</div>{submitErr&&<p className="galat" role="alert">{submitErr==='sesi'?<>{T('Kamu perlu masuk lagi. Nilai ini terkirim sendiri setelah kamu masuk.')} <button type="button" className="tautan" onClick={cekSesi}>{T('Masuk lagi')}</button></>:submitErr}</p>}
+      <KakiKuis><div role="status">{nilai!==null&&<Pembahasan key={answers[q.no]} benar={nilai} urut={qi}><p>{q.explanation.id}</p></Pembahasan>}</div>{submitErr&&<p className="galat" role="alert">{submitErr==='sesi'?<>{T('Kamu perlu masuk lagi. Nilai ini terkirim sendiri setelah kamu masuk.')} <button type="button" className="tautan" onClick={()=>{nav(`/ujian/${y}/bagian/${n}/hasil`,{replace:true});cekSesi()}}>{T('Masuk lagi')}</button></>:submitErr}</p>}
         <div className="kakiTombol"><button type="button" className="secondary big tap" disabled={qi===0} onClick={()=>ke(qi-1)} aria-label={T('Soal sebelumnya')}><ChevronLeft/></button>{qi<24?<button type="button" className="primary big tap" onClick={()=>ke(qi+1)}>{answers[q.no]===undefined?T('Lewati dulu'):T('Berikutnya')} <ChevronRight/></button>:<button type="button" className="primary big tap" disabled={kirim} onClick={selesai}>{kirim?T('Mengirim…'):T('Kirim jawaban')}</button>}</div></KakiKuis></div></IsiKuis>
   {daftar&&<Lembar onClose={()=>setDaftar(false)} label={T('Daftar nomor soal')} className="laciNomor"><h2>{T('Nomor soal')}</h2><p className="muted">{terjawab?T('{a} sudah dijawab, {b} masih kosong.',{a:terjawab,b:25-terjawab}):T('Belum ada yang dijawab.')}</p><NomorSoal kelas="nomorSoal" qs={qs} qi={qi} answers={answers} onKe={loncat}/></Lembar>}
   {kosong!==null&&<Lembar onClose={()=>setKosong(null)} label={T('Masih ada {n} soal kosong',{n:25-terjawab})} className="tanya"><h2>{T('Masih ada {n} soal kosong',{n:25-terjawab})}</h2><p className="muted">{T('Soal yang kosong dihitung salah.')}</p><div className="tombolBaris"><button type="button" className="primary tap" onClick={()=>{ke(kosong);setKosong(null)}}>{T('Isi soal {n}',{n:qs[kosong].no})}</button><button type="button" className="secondary tap" onClick={submit}>{T('Kirim saja')}</button></div></Lembar>}
@@ -194,15 +188,29 @@ return <main className="fokus kuis">{termSheetEl}
    dari layar hasil. */
 function localReview(y,n,answers){const qs=(soalTahun(y)||[]).slice((n-1)*25,n*25);return qs.map(q=>{const c=answers?.[q.no]??answers?.[String(q.no)]??null;return {no:q.no,chosen:c||null,correct:!!c&&isCorrectAnswer(q,c)};});}
 
-function ReviewList({review,ke,mode}){
+/* Satu soal dari halaman hasil: jawaban kamu, jawaban yang benar, dan pembahasannya. */
+function Tinjau({y,review,i,onKe,onClose}){
+  const r=review[i],q=soalTahun(y)[r.no-1],[lang,setLang]=useLangMode(),ref=useRef(null);
+  useEffect(()=>{ref.current?.closest('.lembar')?.scrollTo(0,0)},[i]);
+  return <Lembar onClose={onClose} label={T('Soal {n}',{n:r.no})} className="tinjau"><div ref={ref}>
+    <h2>{T('Soal {n}',{n:r.no})}</h2><LangSwitch mode={lang} setMode={setLang}/>
+    {q.image&&<img className="soalGambar" src={gambarSoal(q)} alt=""/>}
+    <Furigana field={q.prompt} mode={lang} as="p" className="soalTeks"/>
+    <ol className="tinjauOpsi">{q.options.map((o,k)=>{const benar=isCorrectAnswer(q,o.key),kamu=r.chosen===o.key;return <li key={o.key} className={benar?'opsiBenar':kamu?'opsiSalah':''}><b className="opsiNomor">{k+1}</b><div><Furigana field={o.text} mode={lang}/>{(benar||kamu)&&<small>{benar&&kamu?T('Jawabanmu, dan ini benar'):benar?T('Jawaban yang benar'):T('Jawabanmu')}</small>}</div></li>})}</ol>
+    {!r.chosen&&<p className="muted">{T('Soal ini kamu kosongkan.')}</p>}
+    <p className="tinjauBahas">{q.explanation.id}</p>
+    <div className="tombolBaris"><button type="button" className="secondary tap" disabled={i===0} onClick={()=>onKe(i-1)}>{T('Soal sebelumnya')}</button><button type="button" className="primary tap" disabled={i===review.length-1} onClick={()=>onKe(i+1)}>{T('Soal berikutnya')}</button></div>
+  </div></Lembar>}
+function ReviewList({review,y}){const [buka,setBuka]=useState(null),[gagal,setGagal]=useState(false);const lihat=i=>{setGagal(false);muatTahun(y).then(()=>setBuka(i),()=>setGagal(true))};
   const benar=review.filter(r=>r.correct).length,kosong=review.filter(r=>!r.chosen).length,salah=review.length-benar-kosong;
   return <section className="rekap"><h2>{T('Hasil tiap soal')}</h2><p className="muted">{T('{b} benar, {s} salah, {k} kosong',{b:benar,s:salah,k:kosong})}</p>
-    <ol className="rekapGrid">{review.map(r=>{const k=r.correct?'benar':r.chosen?'salah':'kosong',ket=r.correct?T('benar'):r.chosen?T('salah'):T('kosong');return <li key={r.no} className={`rekap-${k}`} ><Link className="tap" to={`${ke}?soal=${r.no}`} aria-label={`${T('Soal {n}',{n:r.no})}, ${ket}`}><b>{r.no}</b><small>{ket}</small></Link></li>})}</ol>
-    <p className="teksKecil">{mode==='exam'?T('Mau tahu jawaban yang benar? Kerjakan lagi bagian ini dengan mode latihan.'):T('Ketuk nomornya untuk membuka soal itu lagi.')}</p>
+    <ol className="rekapGrid">{review.map((r,i)=>{const k=r.correct?'benar':r.chosen?'salah':'kosong',ket=r.correct?T('benar'):r.chosen?T('salah'):T('kosong');return <li key={r.no} className={`rekap-${k}`} ><button type="button" className="tap" onClick={()=>lihat(i)} aria-label={`${T('Soal {n}',{n:r.no})}, ${ket}`}><b>{r.no}</b><small>{ket}</small></button></li>})}</ol>
+    <p className="teksKecil">{T('Ketuk nomornya untuk melihat jawaban yang benar dan pembahasannya.')}</p>{gagal&&<p className="galat" role="alert">{T('Soalnya gagal dimuat. Cek internetmu, lalu coba lagi.')}</p>}
+    {buka!==null&&<Tinjau y={y} review={review} i={buka} onKe={setBuka} onClose={()=>setBuka(null)}/>}
   </section>;
 }
 
-export function FinalResult(){const {year,part}=useParams(),y=Number(year),n=Number(part);const [p,setP]=useState(null),[gagal,setGagal]=useState(false);const muat=()=>{setGagal(false);loadPart(y,n).then(async e=>{if(e&&!e.review?.length&&e.answers)await muatTahun(y).catch(()=>{});if(e&&!e.saved)kirimAntre();setP(e);setGagal(e===null)})};useEffect(()=>{if(bagianAda(y,n))muat()},[y,n]);if(!bagianAda(y,n))return <main className="page"><Atas ke="/ujian" label={T('Ujian')}/><h1>{T('Hasil ini tidak ada')}</h1></main>;
+export function FinalResult(){usePemilik();const {year,part}=useParams(),y=Number(year),n=Number(part);const [p,setP]=useState(null),[gagal,setGagal]=useState(false);const muat=()=>{setGagal(false);loadPart(y,n).then(async e=>{if(e&&!e.review?.length&&e.answers)await muatTahun(y).catch(()=>{});if(e&&!e.saved)kirimAntre();setP(e);setGagal(e===null)})};useEffect(()=>{if(bagianAda(y,n))muat()},[y,n]);if(!bagianAda(y,n))return <main className="page"><Atas ke="/ujian" label={T('Ujian')}/><h1>{T('Hasil ini tidak ada')}</h1></main>;
   const review=p?.review?.length?p.review:(p&&p.answers?localReview(y,n,p.answers):null);
   // Angka besar = percobaan yang baru saja dikirim. `best` nilai terbaik, bisa lebih tinggi.
   const kini=review?review.filter(r=>r.correct).length:p?.best||0,terbaik=Math.max(kini,p?.best||0),lulus=kini>=15;
@@ -210,5 +218,5 @@ export function FinalResult(){const {year,part}=useParams(),y=Number(year),n=Num
     <span className="hasilMaskot"><MaskotAktif sapa mood={kini===25?'clap':lulus?'happy':'sad'}/></span>
     <h1>{T('{a} dari {n} benar',{a:kini,n:25})}</h1><p className="muted hasilTeks">{T('Ujian {y}, bagian {n}.',{y,n})} {terbaik>kini?T('Nilai terbaikmu {n}.',{n:terbaik}):T('Ini nilai terbaikmu.')}</p>
     <div className="tombolBaris hasilTombol">{n<5?<Link className="primary big tap" to={`/ujian/${y}/bagian/${n+1}`}>{T('Lanjut ke bagian {n}',{n:n+1})} <ChevronRight/></Link>:<Link className="primary big tap" to="/ujian">{T('Pilih tahun lain')} <ChevronRight/></Link>}<Link className="secondary big tap" to={`/ujian/${y}/bagian/${n}`}>{T('Kerjakan ulang')}</Link></div>
-    {review&&<ReviewList review={review} ke={`/ujian/${y}/bagian/${n}`} mode={p?.mode}/>}</>}
+    {review&&<ReviewList review={review} y={y}/>}</>}
   </main>}

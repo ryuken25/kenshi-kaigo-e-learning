@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Navigate,Link,useLocation} from 'react-router-dom';
-import {ChevronRight,Search,UserPlus,Check,X,BookOpenText,NotebookPen,Users,Star,Library,Trophy,Medal,Ellipsis} from 'lucide-react';
+import {ChevronRight,Search,UserPlus,Check,X,Ellipsis} from 'lucide-react';
+import {IkonTeman,IkonPodium,IkonMedali,IkonBuku,IkonUjian,IkonKamus,IkonXp} from './Ikon.jsx';
 import {useAuth} from './context/AuthContext.jsx';
 import {sfx} from './lib/sfx.js';
 import {bicara} from './lib/suara.js';
@@ -28,8 +29,8 @@ const pesanGalat=(r,lain)=>({
 }[r.data?.error]||lain||T('Gagal disimpan. Coba lagi.'));
 
 /* Tiga halaman sosial berbagi satu baris tab di atas, jadi pindahnya cukup satu ketukan. */
-const TAB=[['/friends',Users,kata('Teman')],['/leaderboard',Trophy,kata('Peringkat')],['/achievements',Medal,kata('Pencapaian')]];
-const TabSosial=()=>{const {pathname}=useLocation();return <nav className="tabSosial" aria-label={T('Sosial')}>{TAB.map(([to,gambar,l])=>{const Ikon=gambar;return <Link key={to} to={to} className="tap" aria-current={pathname===to?'page':undefined}><Ikon size={20}/><span>{T(l)}</span></Link>})}</nav>};
+const TAB=[['/friends',IkonTeman,kata('Teman')],['/leaderboard',IkonPodium,kata('Peringkat')],['/achievements',IkonMedali,kata('Pencapaian')]];
+const TabSosial=()=>{const {pathname}=useLocation();return <nav className="tabSosial" aria-label={T('Sosial')}>{TAB.map(([to,gambar,l])=>{const Ikon=gambar;return <Link key={to} to={to} className="tap" aria-current={pathname===to?'page':undefined}><Ikon size={23}/><span>{T(l)}</span></Link>})}</nav>};
 
 /* ---------- Onboarding: gender+karakter → handle (doc 49: karakter menentukan tema) ---------- */
 export function OnboardingWizard({onDone}){
@@ -303,7 +304,7 @@ export function LeaderboardPage(){
   </main>;
 }
 
-const IKON_KATEGORI={learning:BookOpenText,exam:NotebookPen,social:Users,glossary:Library,meta:Star};
+const IKON_KATEGORI={learning:IkonBuku,exam:IkonUjian,social:IkonTeman,glossary:IkonKamus,meta:IkonXp};
 /* ---------- Halaman achievement + bingkai avatar ---------- */
 export function AchievementsPage(){
   const {status,user} = useAuth();
@@ -318,8 +319,8 @@ export function AchievementsPage(){
   return <main className="page"><Atas/><TabSosial/>
     <div className="pencapaianKepala"><Avatar characterId={user?.characterId} frame={data.currentFrame} size={92}/><div><h1>{T('Pencapaian')}</h1><p>{T('Kamu sudah dapat {a} dari {n}. Bingkai fotomu sekarang {bingkai}.',{a:data.unlockedCount,n:data.achievements.length,bingkai:T(FRAME_META[data.currentFrame]?.label||'polos')})}</p>
       {berikut&&<p className="muted">{T('Kurang {n} lagi untuk dapat bingkai {bingkai}.',{n:berikut.min-data.unlockedCount,bingkai:T(FRAME_META[berikut.frame]?.label||'')})}</p>}</div></div>
-    {groups.map(g=>{const Ikon=IKON_KATEGORI[g.cat]||Star;return <section key={g.cat} className="pencapaianGrup"><h2>{T(g.meta.label)} <small>{g.items.filter(a=>a.unlocked).length}/{g.items.length}</small></h2>
-      <ul className="daftar pencapaianDaftar">{g.items.map(a=><li key={a.id} className={a.unlocked?'terbuka':''}><span className="medali">{/\d+$/.test(a.id)&&a.id!=='section-1'?<b>{a.id.match(/\d+$/)[0]}</b>:<Ikon size={22}/>}</span><div><b>{capaian(a)[0]}</b><small>{capaian(a)[1]}</small></div>{a.unlocked?<Check size={20} aria-label={T('Sudah dapat')}/>:<span className="sr-only">{T('Belum dapat')}</span>}</li>)}</ul></section>})}
+    {groups.map(g=>{const Ikon=IKON_KATEGORI[g.cat]||IkonXp;return <section key={g.cat} className="pencapaianGrup"><h2>{T(g.meta.label)} <small>{g.items.filter(a=>a.unlocked).length}/{g.items.length}</small></h2>
+      <ul className="daftar pencapaianDaftar">{g.items.map(a=><li key={a.id} className={a.unlocked?'terbuka':''}><span className="medali">{/\d+$/.test(a.id)&&a.id!=='section-1'?<b>{a.id.match(/\d+$/)[0]}</b>:<Ikon size={26}/>}</span><div><b>{capaian(a)[0]}</b><small>{capaian(a)[1]}</small></div>{a.unlocked?<Check size={20} aria-label={T('Sudah dapat')}/>:<span className="sr-only">{T('Belum dapat')}</span>}</li>)}</ul></section>})}
     <p className="teksKecil">{T('Pencapaian tidak menambah XP.')}</p>
   </main>;
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {ChevronRight,X} from 'lucide-react';
+import {ChevronDown,ChevronRight,X} from 'lucide-react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { buildIndex, searchGlossary, topTerms, highlight, getBySlug } from './lib/glossarySearch.js';
 import glossaryData from './content/glossary.index.json';
@@ -7,8 +7,10 @@ import Furigana from './Furigana.jsx';
 import {MaskotAktif,useLangMode,useAchToast} from './lib/social.jsx';
 import {lihatIstilah} from './lib/laporan.js';
 import {T} from './lib/bahasa.js';
-import {Atas,LangSwitch,CatatanIsi} from './Kerangka.jsx';
-import {NAMA_RUANG} from './Rumah.jsx';
+import {Atas,LangSwitch,CatatanIsi,Lembar,patahJa} from './Kerangka.jsx';
+import {NAMA_RUANG,Ruang} from './Rumah.jsx';
+import {RumahMini} from './Ikon.jsx';
+import {sections} from './data.js';
 
 const PAGE=24, STATE_KEY='kk_glossary_state';
 buildIndex(glossaryData.terms);
@@ -20,7 +22,7 @@ const termField=t=>KANJI_ONLY.test(t.kanji)?{ja:`${t.kanji}[${t.reading}]`,id:t.
 
 export function GlossaryPage(){
  const [params,setParams]=useSearchParams(),q=params.get('q')||'',section=params.get('section')?Number(params.get('section')):null;
- const [input,setInput]=useState(q),[loaded,setLoaded]=useState(PAGE),[lang,setLang]=useLangMode();const newItemRef=useRef(null),restored=useRef(false);
+ const [input,setInput]=useState(q),[loaded,setLoaded]=useState(PAGE),[lang,setLang]=useLangMode(),[daftarBab,setDaftarBab]=useState(false);const newItemRef=useRef(null),restored=useRef(false);
  useEffect(()=>{setInput(q)},[q]);
  useEffect(()=>{const t=setTimeout(()=>{if(input===q)return;const n=new URLSearchParams(params);input?n.set('q',input):n.delete('q');setParams(n,{replace:true});setLoaded(PAGE)},150);return()=>clearTimeout(t)},[input,q,params,setParams]);
  const {results,total}=useMemo(()=>searchGlossary(q,{limit:loaded,section}),[q,loaded,section]),top=useMemo(()=>topTerms(10),[]);
@@ -32,13 +34,24 @@ export function GlossaryPage(){
   <h1>{T('Daftar istilah')}</h1>
   <CatatanIsi/>
   <div className="istilahCari"><label className="isian"><span>{T('Cari kanji, cara baca, atau artinya')}</span><input id="gsearch" type="search" value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==='Escape'&&setInput('')} placeholder="songen, 尊厳, martabat" inputMode="search" autoComplete="off" autoCorrect="off" spellCheck={false}/></label>{input&&<button type="button" className="istilahHapus tap" onClick={()=>{setInput('');document.getElementById('gsearch')?.focus()}} aria-label={T('Hapus pencarian')}><X size={20}/></button>}</div>
-  <div className="istilahAlat"><label className="pilihBab"><span className="sr-only">{T('Pilih bab')}</span><select value={section||''} onChange={e=>changeSection(e.target.value||null)}><option value="">{T('Semua bab')}</option>{NAMA_RUANG.map((n,i)=><option key={n} value={i+1}>{i+1}. {T(n)}</option>)}</select></label><LangSwitch mode={lang} setMode={setLang}/></div>
+  <div className="istilahAlat"><button type="button" className="pilihBab tap" aria-haspopup="dialog" aria-expanded={daftarBab} onClick={()=>setDaftarBab(true)}><span className="kamarKecil">{section?<Ruang n={section}/>:<RumahMini size={34}/>}</span><span className="pilihBabTeks"><span className="sr-only">{T('Pilih bab')}, </span>{section?`${section}. ${T(NAMA_RUANG[section-1])}`:T('Semua bab')}</span><ChevronDown size={20}/></button><LangSwitch mode={lang} setMode={setLang}/></div>
   {!q&&!section&&<section className="istilahSering"><h2>{T('Paling sering keluar')}</h2><div>{top.map(t=><Link key={t.slug} to={`/glossary/${t.slug}`} onClick={simpan} className="istilahKeping tap"><b lang="ja">{t.kanji}</b><small>{T('{n} kali',{n:t.occurrences})}</small></Link>)}</div></section>}
   <p className="muted" aria-live="polite">{total===glossaryData.terms.length?T('{n} istilah',{n:total}):T('{a} dari {n} istilah',{a:total,n:glossaryData.terms.length})}</p>
   {total===0?<div className="kosong"><MaskotAktif mood="surprised"/><p>{T('“{kata}” tidak ditemukan.',{kata:q})}</p><button type="button" className="secondary tap" onClick={()=>setInput('')}>{T('Lihat semua istilah')}</button></div>
    :<ul className="daftar istilahDaftar">{results.map((t,i)=><li key={t.slug}><Link to={`/glossary/${t.slug}`} className="istilahBaris tap" onClick={simpan} ref={i===loaded-PAGE?newItemRef:null}><span className="istilahKata">{q?<b lang="ja">{highlight(t.kanji,q).map((p,j)=>p.hit?<mark key={j}>{p.t}</mark>:<span key={j}>{p.t}</span>)}</b>:<Furigana field={termField(t)} mode={lang} as="b"/>}<small>{(lang==='kanji'||q)&&<><span lang="ja">{t.reading}</span>, </>}{t.romaji}</small></span><span className="istilahArti">{t.id.short}</span><ChevronRight size={20}/></Link></li>)}</ul>}
   {remaining>0&&<button type="button" className="secondary big tap" onClick={loadMore}>{T('Tampilkan {n} lagi',{n:Math.min(PAGE,remaining)})}</button>}
+  {daftarBab&&<PilihBab kini={section} onPilih={s=>{changeSection(s);setDaftarBab(false)}} onClose={()=>setDaftarBab(false)}/>}
  </main>;
+}
+
+/* Pilihan bab: ruangan yang sama dengan di beranda. Lampunya menyala di bab yang sedang dipakai. */
+function PilihBab({kini,onPilih,onClose}){
+ const ref=useRef(null);
+ useEffect(()=>{const b=ref.current?.querySelector('[aria-pressed=true]');b?.focus({preventScroll:true});b?.scrollIntoView({block:'center'})},[]);
+ return <Lembar onClose={onClose} label={T('Pilih bab')} className="lembarBab"><h2>{T('Pilih bab')}</h2><div className="babPilihan" ref={ref}>
+  <button type="button" className="babPilih tap" aria-pressed={!kini} onClick={()=>onPilih(null)}><span className="kamarKecil"><RumahMini size={42}/></span><span><b>{T('Semua bab')}</b></span></button>
+  {sections.map(s=><button key={s.id} type="button" className="babPilih tap" aria-pressed={kini===s.id} onClick={()=>onPilih(s.id)}><span className="kamarKecil"><Ruang n={s.id} nyala={kini===s.id}/></span><span><b><i>{s.id}</i> {T(NAMA_RUANG[s.id-1])}</b><small lang="ja">{patahJa(s.titleJa)}</small></span></button>)}
+ </div></Lembar>;
 }
 
 export function GlossaryDetail(){

@@ -137,6 +137,7 @@ export default async function handler(req, res) {
 
     if (req.method === 'POST') {
       const body = req.body || {};
+      if (body.pemilik && body.pemilik !== user.id) return res.status(401).json({ error: 'Not signed in' }); // nilai milik akun lain, jangan dicatat ke akun ini
       const sectionId = Number(body.sectionId);
       const levelId = Number(body.levelId);
       const scoreClient = Number(body.score);

@@ -3,7 +3,8 @@
    yang cuma punya satu bilah tipis di atas supaya tidak ada yang mengganggu waktu belajar. */
 import React,{useEffect,useRef,useState} from 'react';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
-import {House,NotebookPen,BookOpenText,Users,CircleUserRound,Flame,Star,Moon,Sun,X,ArrowLeft} from 'lucide-react';
+import {X} from 'lucide-react';
+import {IkonRumah,IkonUjian,IkonKamus,IkonTeman,IkonProfil,IkonHari,IkonXp,IkonLampu,RumahMini} from './Ikon.jsx';
 import {useAuth} from './context/AuthContext.jsx';
 import {useProgress} from './context/ProgressContext.jsx';
 import {MaskotAktif,charPath,useSkin,useDarkMode} from './lib/social.jsx';
@@ -55,10 +56,10 @@ export function Lembar({onClose,label,className='',children}){
 }
 
 /** Tombol pulang. Ada di kiri atas SEMUA layar selain beranda. */
-export function TombolBeranda({onClick}){return <Link to="/belajar" className="tombolBeranda tap" onClick={onClick}><House size={20}/><span>{T('Beranda')}</span></Link>}
+export function TombolBeranda({onClick}){return <Link to="/belajar" className="tombolBeranda tap" onClick={onClick}><RumahMini/><span>{T('Beranda')}</span></Link>}
 
 /** Baris atas layar biasa: Beranda, lalu (kalau ada) satu langkah mundur. */
-export function Atas({ke,label,children}){return <div className="atas"><TombolBeranda/>{ke&&<Link to={ke} className="atasMundur tap"><ArrowLeft size={18}/><span>{label}</span></Link>}{children}</div>}
+export function Atas({ke,label,children}){return <div className="atas"><TombolBeranda/>{ke&&<Link to={ke} className="atasMundur tap"><span>{label}</span></Link>}{children}</div>}
 
 /** Bilah layar fokus. `jaga` = ada jawaban yang belum tersimpan, jadi keluar ditanya dulu. */
 export function BarFokus({keluar,maju=null,teks,jaga=false,pesan,children}){
@@ -69,11 +70,11 @@ export function BarFokus({keluar,maju=null,teks,jaga=false,pesan,children}){
 }
 
 const NAV=[
-  {to:'/belajar',I:House,label:kata('Beranda'),match:p=>p==='/belajar'||p.startsWith('/section')||p==='/practice'},
-  {to:'/ujian',I:NotebookPen,label:kata('Ujian'),match:p=>p.startsWith('/ujian')},
-  {to:'/glossary',I:BookOpenText,label:kata('Istilah'),match:p=>p.startsWith('/glossary')},
-  {to:'/friends',I:Users,label:kata('Sosial'),match:p=>['/friends','/leaderboard','/achievements'].includes(p)},
-  {to:'/profile',I:CircleUserRound,label:kata('Profil'),match:p=>p.startsWith('/profile')||p==='/tema'},
+  {to:'/belajar',I:IkonRumah,label:kata('Beranda'),match:p=>p==='/belajar'||p.startsWith('/section')||p==='/practice'},
+  {to:'/ujian',I:IkonUjian,label:kata('Ujian'),match:p=>p.startsWith('/ujian')},
+  {to:'/glossary',I:IkonKamus,label:kata('Istilah'),match:p=>p.startsWith('/glossary')},
+  {to:'/friends',I:IkonTeman,label:kata('Sosial'),match:p=>['/friends','/leaderboard','/achievements'].includes(p)},
+  {to:'/profile',I:IkonProfil,label:kata('Profil'),match:p=>p.startsWith('/profile')||p==='/tema'},
 ];
 const FOKUS=/^\/section\/[^/]+\/level\/[^/]+\/(materi|quiz)$|^\/ujian\/(latihan$|[^/]+\/bagian\/[^/]+$)|^\/practice$|^\/onboarding$/;
 
@@ -105,10 +106,10 @@ export function Shell({children}){
   return <div className="app">
     <a className="lewati" href="#isi" onClick={e=>{e.preventDefault();document.getElementById('isi')?.focus()}}>{T('Lewati ke isi')}</a>
     <header className="kepala"><div className="kepalaIsi">
-      <Link to="/belajar" className="merek" aria-label={T('Kenshi Kaigo, ke beranda')}><img src={charPath(skin)} alt="" width="40" height="40"/><b>Kenshi Kaigo</b></Link>
-      <nav className="navUtama" aria-label={T('Menu utama')}>{NAV.map(({to,I:gambar,label,match})=>{const Ikon=gambar;return <Link key={to} to={to} className="navTaut tap" aria-current={match(p)?'page':undefined}><Ikon size={22} strokeWidth={2.2}/><span>{T(label)}</span></Link>})}</nav>
-      <div className="kepalaAngka"><Link to="/profile" title={T('Hari belajar berturut-turut')}><Flame size={18}/><b>{isi(streakCurrent)}</b><span className="sr-only">{T('Hari belajar berturut-turut')}</span></Link><Link to="/leaderboard" title={T('Total XP')}><Star size={18}/><b>{isi(totalXp)}</b><small>XP</small></Link>
-        <button type="button" className="tombolMode tap" data-sfx="own" aria-label={gelap?T('Pakai mode terang'):T('Pakai mode gelap')} onClick={()=>{sfx(gelap?'on':'off');setGelap(!gelap)}}>{gelap?<Sun size={20}/>:<Moon size={20}/>}</button></div>
+      <Link to="/belajar" className="merek" aria-label={T('Kenshi Kaigo, ke beranda')}><img src={charPath(skin)} alt="" width="40" height="40"/><b><span>Kenshi </span>Kaigo</b></Link>
+      <nav className="navUtama" aria-label={T('Menu utama')}>{NAV.map(({to,I:gambar,label,match})=>{const Ikon=gambar;return <Link key={to} to={to} className="navTaut tap" aria-current={match(p)?'page':undefined}><Ikon size={24}/><span>{T(label)}</span></Link>})}</nav>
+      <div className="kepalaAngka"><Link to="/profile" title={T('Hari belajar berturut-turut')}><IkonHari size={20}/><b>{isi(streakCurrent)}</b><span className="sr-only">{T('Hari belajar berturut-turut')}</span></Link><Link to="/leaderboard" title={T('Total XP')}><IkonXp size={21}/><b>{isi(totalXp)}</b><small>XP</small></Link>
+        <button type="button" className="tombolMode tap" data-sfx="own" aria-label={gelap?T('Pakai mode terang'):T('Pakai mode gelap')} onClick={()=>{sfx(gelap?'on':'off');setGelap(!gelap)}}><IkonLampu size={24} nyala={!gelap}/></button></div>
     </div></header>
     <div id="isi" tabIndex={-1}>{gagal?<main className="page"><GagalMuat onUlang={refresh}/></main>:children}</div><Kaki masuk/>
   </div>;

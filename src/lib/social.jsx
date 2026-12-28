@@ -1,4 +1,4 @@
-import {Medal} from 'lucide-react';
+import {IkonMedali} from '../Ikon.jsx';
 import React,{createContext,useCallback,useContext,useEffect,useRef,useState} from 'react';
 import {sfx,sfxEnabled,setSfxEnabled,onSfxChange} from './sfx.js';
 import {suaraAktif,setSuaraAktif,onSuaraChange,bicara} from './suara.js';
@@ -185,7 +185,7 @@ export function ToastProvider({children}){
     <div className="achToastLayer" aria-live="polite">
       {items.map(a=>a._kind==='char'
         ? <div className="achToast charToast" key={a._k}><img className="achToastChar" src={charPath(a.id)} alt=""/><div className="achToastCopy"><small>{T('Teman baru')}</small><b>{T('{nama} sekarang bisa kamu pilih',{nama:CHARACTERS[a.id]?.name||a.id})}</b><p>{T(CHARACTERS[a.id]?.desc||'')}</p></div></div>
-        : <div className="achToast" key={a._k}><span className="medali"><Medal size={22}/></span><div className="achToastCopy"><small>{T('Pencapaian baru')}</small><b>{capaian(a)[0]}</b><p>{capaian(a)[1]}</p></div></div>)}
+        : <div className="achToast" key={a._k}><span className="medali"><IkonMedali size={26}/></span><div className="achToastCopy"><small>{T('Pencapaian baru')}</small><b>{capaian(a)[0]}</b><p>{capaian(a)[1]}</p></div></div>)}
     </div>
   </ToastCtx.Provider>;
 }

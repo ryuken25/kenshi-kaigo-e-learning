@@ -2,13 +2,12 @@
    Isinya harus cocok dengan yang benar-benar disimpan api/_auth.mjs, api/_google.mjs, dan api/profile.mjs. */
 import React from 'react';
 import {Link} from 'react-router-dom';
-import {ArrowLeft} from 'lucide-react';
 import {T,Tj} from './lib/bahasa.js';
 
 const SURAT='atar@wyna.dev';
 export default function Privasi(){
   return <main className="page privasi">
-    <Link className="atasMundur tap" to="/"><ArrowLeft size={18}/><span>{T('Halaman depan')}</span></Link>
+    <Link className="atasMundur tap" to="/"><span>{T('Halaman depan')}</span></Link>
     <h1>{T('Privasi')}</h1>
     <section><h2>{T('Data akun')}</h2><p>{T('Kalau kamu masuk lewat email, kami menyimpan alamat email itu. Kalau masuk dengan Google, kami menyimpan nama, alamat email, dan ID akun Google kamu. Kami tidak bisa melihat password atau isi Gmail kamu.')}</p><p>{T('Selama kamu masuk, kami juga mencatat jenis browser dan alamat IP yang sudah diubah jadi kode. Kode itu masih bisa dicocokkan dengan alamat aslinya, jadi kami cuma memakainya untuk menjaga akun dan membatasi permintaan yang terlalu sering.')}</p></section>
     <section><h2>{T('Data belajar')}</h2><p>{T('Jawaban, nilai, XP, hari belajar, pencapaian, dan daftar teman disimpan supaya bisa kamu buka dari perangkat lain. Pengaturan seperti bahasa dan suara disimpan di browser.')}</p></section>

@@ -2,7 +2,8 @@
    Di atas rumah cuma ada satu ajakan: lanjut dari level terakhir. Angka-angka menyusul di bawah. */
 import React,{useState} from 'react';
 import {Link} from 'react-router-dom';
-import {ChevronRight,NotebookPen,BookOpenText,Shuffle,Medal} from 'lucide-react';
+import {ChevronRight} from 'lucide-react';
+import {IkonUjian,IkonAcak,IkonKamus,IkonMedali} from './Ikon.jsx';
 import {sections} from './data.js';
 import {dailyQuote} from './data/quotes.js';
 import {useAuth} from './context/AuthContext.jsx';
@@ -83,12 +84,12 @@ function Catatan(){
       <p className="mingguXp">{Tj('{xp} XP sejak Senin',{xp:<b>{mingguXp}</b>})}</p>
       <div className="mingguBatang" aria-hidden="true">{pekan.map(d=><span key={d.k} className={d.k===today?'kini':''}><i style={{['--t']:Math.max(.04,d.xp/puncak)}}/><small>{T(d.lbl)}</small></span>)}</div></section>
     <nav className="catatanPintu daftar" aria-label={T('Latihan lain')}>
-      <Pintu to="/ujian" I={NotebookPen} judul={T('Ujian asli')} isi={T('Soal tahun 2021 sampai 2026')}/>
-      <Pintu to="/practice" I={Shuffle} judul={T('Soal acak')} isi={T('Latihan dari semua bab, tidak dinilai')}/>
-      <Pintu to="/glossary" I={BookOpenText} judul={T('Daftar istilah')} isi={T('Cari kata, cara baca, dan artinya')}/>
-      <Pintu to="/achievements" I={Medal} judul={T('Pencapaian')} isi={T('Lihat apa saja yang sudah kamu dapat')}/></nav>
+      <Pintu to="/ujian" I={IkonUjian} judul={T('Ujian asli')} isi={T('Soal tahun 2021 sampai 2026')}/>
+      <Pintu to="/practice" I={IkonAcak} judul={T('Soal acak')} isi={T('Latihan dari semua bab, tidak dinilai')}/>
+      <Pintu to="/glossary" I={IkonKamus} judul={T('Daftar istilah')} isi={T('Cari kata, cara baca, dan artinya')}/>
+      <Pintu to="/achievements" I={IkonMedali} judul={T('Pencapaian')} isi={T('Lihat apa saja yang sudah kamu dapat')}/></nav>
     <blockquote className="kutipan"><p lang="ja">{quote.text}</p><footer>{quote[bahasa()]}</footer></blockquote>
   </div>;
 }
 function Target({label,n,dari}){return <div className="target"><span>{label}</span><div className="batang"><i style={{['--p']:Math.min(1,n/dari)}}/></div><b>{n}/{dari}</b></div>}
-function Pintu({to,I:gambar,judul,isi}){const Ikon=gambar;return <Link to={to} className="pintu tap"><Ikon size={24} strokeWidth={2.1}/><span><b>{judul}</b><small>{isi}</small></span><ChevronRight size={20}/></Link>}
+function Pintu({to,I:gambar,judul,isi}){const Ikon=gambar;return <Link to={to} className="pintu tap"><Ikon size={28}/><span><b>{judul}</b><small>{isi}</small></span><ChevronRight size={20}/></Link>}

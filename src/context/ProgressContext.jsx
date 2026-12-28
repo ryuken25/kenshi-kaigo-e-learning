@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 import { useAuth } from './AuthContext.jsx';
+import { bacaAntreUjian, kirimAntreUjian } from '../lib/antreUjian.js';
 
 const ProgressContext = createContext(null);
 
@@ -18,8 +19,9 @@ const ANTRE_KEY = 'kk_nilai_antre';
 const bacaAntre = () => { try { const a = JSON.parse(localStorage.getItem(ANTRE_KEY) || '[]'); return Array.isArray(a) ? a.filter(x => x?.kirim?.attemptId) : []; } catch { return []; } };
 const tulisAntre = (a) => { try { a.length ? localStorage.setItem(ANTRE_KEY, JSON.stringify(a.slice(-50))) : localStorage.removeItem(ANTRE_KEY); } catch { /* kuota / storage mati */ } };
 const buangAntre = (id) => tulisAntre(bacaAntre().filter(x => x.kirim.attemptId !== id));
-const kirimNilai = (kirim) => fetch('/api/progress', {
-  method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(kirim), signal: AbortSignal.timeout?.(20000),
+// `pemilik` membuat server menolak (401) kalau yang sedang masuk di browser ini ternyata akun lain.
+const kirimNilai = (pemilik, kirim) => fetch('/api/progress', {
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ ...kirim, pemilik }), signal: AbortSignal.timeout?.(20000),
 });
 const tunggu = (ms) => new Promise(r => setTimeout(r, ms));
 
@@ -77,16 +79,20 @@ export function ProgressProvider({ children }) {
   // kalau level sebelumnya sudah sampai di server.
   const putaran = useRef(null);
   const kirimAntrean = useCallback(() => putaran.current ??= (async () => {
-    let ada = false;
+    let ada = false, sesi = false;
     for (const x of bacaAntre().filter(x => x.user === userId)) {
       try {
-        const r = await kirimNilai(x.kirim);
+        const r = await kirimNilai(userId, x.kirim);
+        if (r.status === 401) sesi = true;
+        // Nilai yang lima kali ditolak server yang bermasalah tidak boleh menahan nilai lain di belakangnya.
+        if (r.status >= 500 && (x.coba || 0) >= 5) continue;
         if (r.status >= 500) tulisAntre(bacaAntre().map(y => y.kirim.attemptId === x.kirim.attemptId ? { ...y, coba: (y.coba || 0) + 1 } : y));
         if (r.status === 401 || r.status === 429 || r.status >= 500) break;
         buangAntre(x.kirim.attemptId); ada = true;
       } catch { break; }
     }
-    return ada;
+    if (!sesi && await kirimAntreUjian(userId)) ada = true;
+    return { ada, sesi };
   })().finally(() => { putaran.current = null; }), [userId]);
 
   const mergeGuestIntoAccount = useCallback(async () => {
@@ -135,7 +141,7 @@ export function ProgressProvider({ children }) {
   // Internet kembali: kirim nilai yang tertahan, dan muat progres kalau tadi gagal.
   useEffect(() => {
     if (!isAuthenticated) return;
-    const f = async () => { if (document.visibilityState === 'hidden' || !gagal && !bacaAntre().some(x => x.user === userId)) return; if (await kirimAntrean() || gagal) { await fetchServerProgress(); await refreshAuth(); } };
+    const f = async () => { if (document.visibilityState === 'hidden' || !gagal && ![...bacaAntre(), ...bacaAntreUjian()].some(x => x.user === userId)) return; const { ada, sesi } = await kirimAntrean(); if (ada || sesi || gagal) { await fetchServerProgress(); await refreshAuth(); } };
     addEventListener('online', f); document.addEventListener('visibilitychange', f);
     return () => { removeEventListener('online', f); document.removeEventListener('visibilitychange', f); };
   }, [isAuthenticated, userId, gagal, kirimAntrean, fetchServerProgress, refreshAuth]);
@@ -153,8 +159,8 @@ export function ProgressProvider({ children }) {
       const kirim = { sectionId, levelId, score, correctCount, totalCount, durationMs, attemptId };
       const tertahan = () => bacaAntre().some(x => x.user === userId && x.kirim.attemptId !== attemptId && (x.coba || 0) < 5);
       try {
-        if (tertahan()) { await kirimAntrean(); if (tertahan()) throw new Error('antre'); }
-        const r = await kirimNilai(kirim);
+        if (tertahan()) { const { sesi } = await kirimAntrean(); if (tertahan()) throw new Error(sesi ? 'not_signed_in' : 'antre'); }
+        const r = await kirimNilai(userId, kirim);
         if (r.status === 401) throw new Error('not_signed_in');
         const d = await r.json();
         if (!r.ok) throw new Error(d.message || d.error || 'progress_failed');

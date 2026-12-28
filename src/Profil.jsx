@@ -2,7 +2,8 @@
    tampilan, bahasa, suara, akun. Teman, peringkat, dan pencapaian punya tempat sendiri di Sosial. */
 import React,{useState} from 'react';
 import {Link,Navigate} from 'react-router-dom';
-import {ChevronRight,LogOut,Pencil,UserRoundPen} from 'lucide-react';
+import {ChevronRight} from 'lucide-react';
+import {IkonPensil,IkonProfil,IkonKeluar} from './Ikon.jsx';
 import {useAuth} from './context/AuthContext.jsx';
 import {useProgress} from './context/ProgressContext.jsx';
 import {Avatar,CHARACTERS,useDarkMode,useSfxToggle,useSuaraToggle} from './lib/social.jsx';
@@ -23,7 +24,7 @@ export function Profile(){
   if(loading)return <main className="page"><Memuat/></main>;
   const teman=CHARACTERS[user?.characterId]||CHARACTERS.momo;
   return <main className="page profilPage"><Atas/>
-    <div className="profilKepala"><Avatar characterId={user?.characterId} frame={user?.avatarFrame} size={84}/><div><h1>{user?.displayName||user?.name||'Kenshi'}</h1>{user?.handle&&<p className="muted">@{user.handle}</p>}</div><Link className="profilUbah tap" to="/profile/ubah" aria-label={T('Ubah nama dan username')}><Pencil size={20}/></Link></div>
+    <div className="profilKepala"><Avatar characterId={user?.characterId} frame={user?.avatarFrame} size={84}/><div><h1>{user?.displayName||user?.name||'Kenshi'}</h1>{user?.handle&&<p className="muted">@{user.handle}</p>}</div><Link className="profilUbah tap" to="/profile/ubah" aria-label={T('Ubah nama dan username')}><IkonPensil size={23}/></Link></div>
     <dl className="profilAngka"><div><dt>XP</dt><dd>{totalXp}</dd></div><div><dt>{T('Hari beruntun')}</dt><dd>{streakCurrent}</dd></div><div><dt>{T('Level selesai')}</dt><dd>{completedCount}</dd></div></dl>
     <div className="setelan">
       <section><h2>{T('Tampilan')}</h2><div className="daftar">
@@ -38,8 +39,8 @@ export function Profile(){
         <Sakelar judul={T('Bunyi tombol')} isi={T('Bunyi kecil saat kamu menekan tombol atau menjawab soal.')} on={efek} onClick={()=>{if(efek)sfx('off');setEfek(!efek)}}/>
         <Sakelar judul={T('Suara maskot')} isi={T('Maskot menyapa dan menyemangati kamu dalam bahasa Jepang.')} on={suara} onClick={()=>{sfx(suara?'off':'on');setSuara(!suara)}}/></div></section>
       <section><h2>{T('Akun')}</h2><div className="daftar">
-        <Link className="pintu tap" to="/profile/ubah"><UserRoundPen size={24}/><span><b>{T('Nama dan username')}</b><small>{T('Termasuk pilihan ikut peringkat umum')}</small></span><ChevronRight size={20}/></Link>
-        <button type="button" className="pintu tap" onClick={async()=>{setGagalKeluar(false);if(!await logout())setGagalKeluar(true)}}><LogOut size={24}/><span><b>{T('Keluar dari akun')}</b></span></button></div>{gagalKeluar&&<p className="galat" role="alert">{T('Belum berhasil keluar. Cek internetmu, lalu coba lagi.')}</p>}</section>
+        <Link className="pintu tap" to="/profile/ubah"><IkonProfil size={26}/><span><b>{T('Nama dan username')}</b><small>{T('Termasuk pilihan ikut peringkat umum')}</small></span><ChevronRight size={20}/></Link>
+        <button type="button" className="pintu tap" onClick={async()=>{setGagalKeluar(false);if(!await logout())setGagalKeluar(true)}}><IkonKeluar size={26}/><span><b>{T('Keluar dari akun')}</b></span></button></div>{gagalKeluar&&<p className="galat" role="alert">{T('Belum berhasil keluar. Cek internetmu, lalu coba lagi.')}</p>}</section>
     </div>
     <p className="teksKecil">{T('Mode gelap, bahasa, dan suara cuma tersimpan di perangkat ini.')}</p>
   </main>;

@@ -3,7 +3,8 @@
    sini. Halaman depan, masuk, dan Beranda jadi tidak ikut mengunduhnya. */
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {Link,useNavigate,useParams,useLocation,Navigate} from 'react-router-dom';
-import {ChevronRight,RotateCcw,BookOpenText,Pencil} from 'lucide-react';
+import {ChevronRight,RotateCcw} from 'lucide-react';
+import {IkonBuku,IkonPensil} from './Ikon.jsx';
 import {getSection,getLevel,randomQuestion} from './data.js';
 import Furigana,{CompareTerm,stripRuby} from './Furigana.jsx';
 import s1l1Content from './content/s1l1.json';
@@ -61,7 +62,7 @@ export function LevelHub(){
       <div><p className="kamarNomor">{T('Level {l} dari {n}',{l:l.id,n:s.levelCount})}</p><h1 lang="ja">{patahJa(l.titleJa)}</h1><p className="babArti">{arti(l)}</p>
         <p className="levelTujuan">{l.isReview?T('Ulangi isi bab ini, lalu kerjakan 5 soal.'):T('Baca materinya dulu, lalu kerjakan 5 soal. Kalau sudah paham, boleh langsung kuis.')}</p>
         {!buka&&(resmi?<p className="teksKecil">{T('Level {n} belum selesai. Kamu tetap boleh coba level ini, tapi belum dihitung selesai dan XP-nya cuma 3.',{n:l.id-1})}</p>:<BelumResmi bab={s.id}/>)}
-        <div className="levelTombol"><Link className="primary big tap" to={`${dasar}/materi`}><BookOpenText/> {T('Baca materi')} <small>{T('{n} kartu',{n:l.materi.length})}</small></Link><Link className="secondary big tap" to={`${dasar}/quiz`}><Pencil/> {T('Langsung kuis')} <small>{T('{n} soal',{n:l.questions.length})}</small></Link></div></div></div>
+        <div className="levelTombol"><Link className="primary big tap" to={`${dasar}/materi`}><IkonBuku/> {T('Baca materi')} <small>{T('{n} kartu',{n:l.materi.length})}</small></Link><Link className="secondary big tap" to={`${dasar}/quiz`}><IkonPensil/> {T('Langsung kuis')} <small>{T('{n} soal',{n:l.questions.length})}</small></Link></div></div></div>
   </main>;
 }
 
@@ -311,7 +312,7 @@ export function Result(){
     <h1>{sempurna?T('Semua benar!'):coba?T('Kuis selesai'):lulus?T('Level selesai'):T('Belum lulus')}</h1>
     <p className="hasilAngka">{Tj('{a} dari {n} benar',{a:<b>{state?.score||0}</b>,n:state?.total||5})}{xp>0&&<span>+{xp} XP</span>}</p>
     <p className="muted hasilTeks">{coba?T('Level ini belum dihitung selesai karena level atau bab sebelumnya belum beres. Nanti kerjakan sekali lagi ya.'):sempurna?T('Level ini sudah kamu selesaikan tanpa salah.'):lulus?T('Coba ulangi besok supaya kamu makin ingat.'):T('Level ini selesai kalau minimal 3 dari 5 jawabanmu benar. Baca materinya, lalu coba lagi.')}</p>
-    <div className="tombolBaris hasilTombol">{lulus||coba?<><Link className="primary big tap" to={terakhir?`/section/${s.id}/recap`:`/section/${s.id}/level/${Number(levelId)+1}`}>{terakhir?T('Lihat bab ini'):T('Level berikutnya')} <ChevronRight/></Link><Link className="secondary big tap" to={`/section/${s.id}/level/${levelId}/quiz`}><RotateCcw/> {T('Ulangi')}</Link></>:<><Link className="primary big tap" to={`/section/${s.id}/level/${levelId}/quiz`}><RotateCcw/> {T('Coba lagi')}</Link><Link className="secondary big tap" to={`/section/${s.id}/level/${levelId}/materi`}><BookOpenText/> {T('Baca materi')}</Link></>}</div>
+    <div className="tombolBaris hasilTombol">{lulus||coba?<><Link className="primary big tap" to={terakhir?`/section/${s.id}/recap`:`/section/${s.id}/level/${Number(levelId)+1}`}>{terakhir?T('Lihat bab ini'):T('Level berikutnya')} <ChevronRight/></Link><Link className="secondary big tap" to={`/section/${s.id}/level/${levelId}/quiz`}><RotateCcw/> {T('Ulangi')}</Link></>:<><Link className="primary big tap" to={`/section/${s.id}/level/${levelId}/quiz`}><RotateCcw/> {T('Coba lagi')}</Link><Link className="secondary big tap" to={`/section/${s.id}/level/${levelId}/materi`}><IkonBuku/> {T('Baca materi')}</Link></>}</div>
   </main>;
 }
 
