@@ -116,16 +116,16 @@ h1[lang=ja],h2[lang=ja],h1 [lang=ja]{font-family:var(--font-title)}
 .sakelar>span:first-child{flex:1}
 .sakelar b{display:block}
 .sakelar small{display:block;color:var(--muted);line-height:1.45}
-.sakelarTuas{flex:none;width:54px;height:32px;border-radius:999px;background:var(--line);padding:4px;transition:background-color .22s}
-.sakelarTuas i{display:block;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .3s var(--pegas)}
+.sakelarTuas{flex:none;width:54px;height:32px;border-radius:999px;background:var(--muted);padding:4px;transition:background-color .22s}
+.sakelarTuas i{display:block;width:24px;height:24px;border-radius:50%;background:var(--surface);transition:transform .3s var(--pegas)}
 .sakelar[aria-checked=true] .sakelarTuas{background:var(--accent)}
 .sakelar[aria-checked=true] .sakelarTuas i{transform:translateX(22px)}
 
 /* ---------- isian ---------- */
 .isian{display:block;font-weight:700}
 .isian>span{display:block;margin-bottom:6px}
-input,select{width:100%;min-height:52px;padding:10px 16px;border:2px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font-weight:500;font-size:17px;transition:border-color .16s}
-input:focus,select:focus{outline:0;border-color:var(--accent)}
+input,select{width:100%;min-height:52px;padding:10px 16px;border:2px solid var(--muted);border-radius:14px;background:var(--surface);color:var(--ink);font-weight:500;font-size:17px;transition:border-color .16s}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent)}
 input::placeholder{color:var(--muted);opacity:.8}
 .galat{color:var(--bad);font-weight:700;font-size:15px}
 .berhasil{color:var(--ok);font-weight:700;font-size:15px}
@@ -154,3 +154,4 @@ input::placeholder{color:var(--muted);opacity:.8}
 @keyframes naik{from{transform:translateY(40px);opacity:0}}
 @keyframes masukLayar{from{opacity:0;transform:translateY(10px)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+[data-diam] *,[data-diam] *::before,[data-diam] *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.01ms!important;scroll-behavior:auto!important}

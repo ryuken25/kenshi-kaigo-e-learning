@@ -13,7 +13,7 @@ import Kaki from './Kaki.jsx';
 
 const LANG_MODES=[['kanji','漢字','Kanji'],['furigana','ふり','Furigana'],['id','ID','Bahasa Indonesia']];
 export function LangSwitch({mode,setMode}){
-  return <div className="segmen segmenBahasa" role="group" aria-label={T('Tampilan teks')}>{LANG_MODES.map(([k,l,n])=><button key={k} type="button" className={mode===k?'on':''} aria-pressed={mode===k} aria-label={n} lang={k==='id'?undefined:'ja'} onClick={()=>setMode(k)}>{l}</button>)}</div>;
+  return <div className="segmen segmenBahasa" role="group" aria-label={T('Tampilan teks')}>{LANG_MODES.map(([k,l,n])=><button key={k} type="button" className={mode===k?'on':''} aria-pressed={mode===k} aria-label={`${l}, ${n}`} lang={k==='id'?undefined:'ja'} onClick={()=>setMode(k)}>{l}</button>)}</div>;
 }
 
 /* Judul Jepang: beri titik patah sebelum deretan katakana panjang, supaya 非言語コミュニケーション
@@ -21,7 +21,7 @@ export function LangSwitch({mode,setMode}){
 export const patahJa=t=>String(t).split(/(?<=[^ァ-ヶー])(?=[ァ-ヶー]{5,})/).flatMap((x,i)=>i?[<wbr key={i}/>,x]:[x]);
 export function Memuat({label}){return <div className="memuat" role="status"><MaskotAktif mood="sleepy"/><p>{label||T('Sebentar ya…')}</p></div>}
 /** Halaman yang datanya gagal diambil. Selalu ada jalan mencoba lagi, jangan berputar selamanya. */
-export function GagalMuat({onUlang}){return <div className="kosong gagalMuat" role="alert"><MaskotAktif mood="sad"/><h2>{T('Halaman ini gagal dimuat')}</h2><p>{T('Cek internetmu, lalu coba lagi.')}</p><button type="button" className="primary big tap" onClick={onUlang}>{T('Muat ulang')}</button></div>}
+export function GagalMuat({onUlang}){return <div className="kosong gagalMuat" role="alert"><MaskotAktif mood="sad"/><h1>{T('Halaman ini gagal dimuat')}</h1><p>{T('Cek internetmu, lalu coba lagi.')}</p><button type="button" className="primary big tap" onClick={onUlang}>{T('Muat ulang')}</button></div>}
 /* Jaring terakhir: satu komponen yang error tidak boleh membuat seluruh layar putih. */
 export class Jaring extends React.Component{
   state={rusak:false};
@@ -34,12 +34,12 @@ export const CatatanIsi=()=>bahasa()==='id'?null:<p className="catatanIsi">{T('B
 
 /* Dialog kecil. Fokus masuk ke lembarnya, Escape menutup, fokus kembali ke pemicunya. */
 export function Lembar({onClose,label,className='',children}){
-  const ref=useRef(null);
+  const ref=useRef(null),tutup=useRef(onClose);tutup.current=onClose;
   useEffect(()=>{
     const asal=document.activeElement,isi=ref.current;isi?.focus();
     const lama=document.body.style.overflow;document.body.style.overflow='hidden';
     const k=e=>{
-      if(e.key==='Escape'){e.stopPropagation();onClose();return}
+      if(e.key==='Escape'){e.stopPropagation();tutup.current();return}
       if(e.key!=='Tab'||!isi)return;
       const f=[...isi.querySelectorAll('a[href],button:not(:disabled),input')];if(!f.length)return;
       const a=f[0],z=f[f.length-1];
@@ -47,7 +47,9 @@ export function Lembar({onClose,label,className='',children}){
       else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}
     };
     document.addEventListener('keydown',k,true);
-    return ()=>{document.removeEventListener('keydown',k,true);document.body.style.overflow=lama;asal?.focus?.({preventScroll:true})};
+    // Tombol Kembali di Android menutup lembar ini, bukan meninggalkan kuisnya.
+    let penjaga=null;try{if('CloseWatcher' in window){penjaga=new CloseWatcher();penjaga.onclose=()=>tutup.current()}}catch{}
+    return ()=>{penjaga?.destroy();document.removeEventListener('keydown',k,true);document.body.style.overflow=lama;asal?.focus?.({preventScroll:true})};
   },[]);
   return <div className="tirai" onClick={onClose}><section ref={ref} tabIndex={-1} className={`lembar ${className}`} role="dialog" aria-modal="true" aria-label={label} onClick={e=>e.stopPropagation()}><button type="button" className="lembarTutup tap" aria-label={T('Tutup')} onClick={onClose}><X size={20}/></button>{children}</section></div>;
 }
@@ -59,10 +61,10 @@ export function TombolBeranda({onClick}){return <Link to="/belajar" className="t
 export function Atas({ke,label,children}){return <div className="atas"><TombolBeranda/>{ke&&<Link to={ke} className="atasMundur tap"><ArrowLeft size={18}/><span>{label}</span></Link>}{children}</div>}
 
 /** Bilah layar fokus. `jaga` = ada jawaban yang belum tersimpan, jadi keluar ditanya dulu. */
-export function BarFokus({keluar,maju,teks,jaga=false,pesan,children}){
+export function BarFokus({keluar,maju=null,teks,jaga=false,pesan,children}){
   const nav=useNavigate();const [tuju,setTuju]=useState(null);
   const cegah=to=>e=>{if(!jaga)return;e.preventDefault();setTuju(to)};
-  return <><div className="barFokus"><TombolBeranda onClick={cegah('/belajar')}/><div className="barFokusTengah"><div className="batang" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(maju*100)} aria-label={T('Sudah sejauh mana')}><i style={{['--p']:maju}}/></div><span>{teks}</span></div>{children}<Link to={keluar} className="barFokusTutup tap" aria-label={T('Keluar')} onClick={cegah(keluar)}><X size={22}/></Link></div>
+  return <><div className="barFokus"><TombolBeranda onClick={cegah('/belajar')}/><div className="barFokusTengah">{maju!==null&&<div className="batang" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(maju*100)} aria-label={T('Sudah sejauh mana')}><i style={{['--p']:maju}}/></div>}<span>{teks}</span></div>{children}<Link to={keluar} className="barFokusTutup tap" aria-label={T('Keluar')} onClick={cegah(keluar)}><X size={22}/></Link></div>
     {tuju&&<Lembar onClose={()=>setTuju(null)} label={T('Yakin mau keluar?')} className="tanya"><h2>{T('Yakin mau keluar?')}</h2><p className="muted">{pesan||T('Jawaban kuis ini belum disimpan. Kalau keluar, nanti kamu mulai lagi dari soal pertama.')}</p><div className="tombolBaris"><button type="button" className="primary tap" onClick={()=>setTuju(null)}>{T('Lanjut mengerjakan')}</button><button type="button" className="secondary tap" onClick={()=>nav(tuju)}>{T('Keluar')}</button></div></Lembar>}</>;
 }
 
@@ -79,7 +81,7 @@ const FOKUS=/^\/section\/[^/]+\/level\/[^/]+\/(materi|quiz)$|^\/ujian\/(latihan$
 function judulHalaman(p){
   const [,a,b,,d]=p.split('/');
   if(a==='glossary')return b?null:T('Daftar istilah');
-  if(a==='section')return d?`${T('Bab {n}',{n:b})}, level ${d}`:T('Bab {n}',{n:b});
+  if(a==='section')return d?`${T('Bab {n}',{n:b})}, ${T('level {n}',{n:d})}`:T('Bab {n}',{n:b});
   if(a==='ujian')return b==='latihan'?T('Latihan soal acak'):b?T('Ujian {y}',{y:b}):T('Ujian');
   return {login:T('Masuk'),privasi:T('Privasi'),belajar:T('Beranda'),practice:T('Soal acak'),friends:T('Teman'),leaderboard:T('Peringkat'),achievements:T('Pencapaian'),profile:T('Profil'),tema:T('Tema'),onboarding:T('Kenalan dulu')}[a]||'';
 }
@@ -91,10 +93,15 @@ export function Shell({children}){
   const skin=useSkin();
   const [gelap,setGelap]=useDarkMode(),kini=useBahasa();
   useEffect(()=>{window.scrollTo(0,0)},[p,search.includes('q=')?'':search]);
+  const awal=useRef(true);
+  // Tombol yang baru ditekan ikut hilang waktu pindah layar: fokus dipindah ke isi, tidak jatuh ke <body>.
+  useEffect(()=>{if(awal.current){awal.current=false;return}if(document.activeElement===document.body)document.getElementById('isi')?.focus({preventScroll:true})},[p]);
+  // Daftar istilah kembali ke posisi terakhir cuma kalau orangnya baru dari rincian istilah.
+  useEffect(()=>{if(!p.startsWith('/glossary'))try{sessionStorage.removeItem('kk_glossary_state')}catch{}},[p]);
   useEffect(()=>{const j=judulHalaman(p);if(j!==null)document.title=j?`${j} · Kenshi Kaigo`:'Kenshi Kaigo E-Learning'},[p,kini]);
   const polos=p==='/'||p==='/login'||p==='/privasi'||status!=='authenticated',fokus=FOKUS.test(p);
-  const isi=n=>loading?'…':n;
-  if(polos||fokus)return <div className={`app ${fokus?'appFokus':'appPolos'}`}>{children}{(p==='/'||p==='/login'||p==='/privasi')&&<Kaki/>}</div>;
+  const isi=n=>loading?'…':gagal?'–':n;
+  if(polos||fokus)return <div id="isi" tabIndex={-1} className={`app ${fokus?'appFokus':'appPolos'}`}>{children}{(p==='/'||p==='/login'||p==='/privasi')&&<Kaki/>}</div>;
   return <div className="app">
     <a className="lewati" href="#isi" onClick={e=>{e.preventDefault();document.getElementById('isi')?.focus()}}>{T('Lewati ke isi')}</a>
     <header className="kepala"><div className="kepalaIsi">

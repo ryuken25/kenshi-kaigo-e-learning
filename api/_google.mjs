@@ -60,13 +60,21 @@ export function bacaIdToken(idToken, { clientId, nonce, now = Date.now() }) {
 export async function akunGoogle(sql, { sub, email, name }) {
   const lama = await sql`SELECT id FROM app_users WHERE google_sub = ${sub}`;
   if (lama[0]) return lama[0].id;
-  const rows = await sql`
+  let rows;
+  try {
+    rows = await sql`
     INSERT INTO app_users(email, name, google_sub)
     VALUES(${email}, ${name || email.split('@')[0]}, ${sub})
     ON CONFLICT (lower(email)) DO UPDATE SET google_sub = EXCLUDED.google_sub, updated_at = now()
       WHERE app_users.google_sub IS NULL OR app_users.google_sub = EXCLUDED.google_sub
     RETURNING id
   `;
+  } catch (e) {
+    // Dua kali masuk pertama yang bersamaan: yang kalah menabrak index unik google_sub, padahal
+    // akunnya baru saja dibuat oleh yang menang.
+    if (e.code !== '23505') throw e;
+    rows = await sql`SELECT id FROM app_users WHERE google_sub = ${sub}`;
+  }
   if (!rows[0]) throw new Error('email ini sudah tersambung ke akun Google lain');
   return rows[0].id;
 }

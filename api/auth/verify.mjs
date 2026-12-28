@@ -1,61 +1,63 @@
 import { db } from '../_db.mjs';
-import { hash, issueSession, safeNext } from '../_auth.mjs';
+import { hash, rejectCrossSite, safeNext, sesiBaru } from '../_auth.mjs';
 import { googleStart, googleCallback } from '../_google.mjs';
 
-/* Tautan yang gagal mendarat di halaman masuk dengan penjelasan, bukan teks polos tanpa tombol.
-   Kalau orangnya ternyata sudah masuk (tautan dibuka dua kali), /login langsung meneruskannya. */
-function kembali(req, res, galat) {
+/* GET  /api/auth/verify?token=...  alamat di email. TIDAK memakai tokennya, cuma meneruskan ke /login:
+                                    pemindai tautan (SafeLinks, antivirus) membuka tautan lebih dulu, dan
+                                    dulu itu menghanguskannya sebelum orangnya sempat menekan.
+   POST /api/auth/verify {token,next}  dikirim sendiri oleh halaman /login. Baru di sini tokennya dipakai.
+   GET  ?google=start|callback      dua langkah masuk dengan Google menumpang di sini (batas 12 function). */
+function keLogin(req, res, isi) {
   const next = safeNext(req.query?.next, '');
   res.setHeader('Cache-Control', 'no-store');
-  res.setHeader('Location', `${process.env.APP_URL || ''}/login?galat=${galat}${next ? `&next=${encodeURIComponent(next)}` : ''}`);
+  res.setHeader('Location', `${process.env.APP_URL || ''}/login?${new URLSearchParams({ ...isi, ...(next ? { next } : {}) })}`);
   return res.status(302).end();
 }
 
-export default async function handler(req, res) {
-  try {
-    // Dua langkah masuk dengan Google menumpang di function ini (batas 12 function).
-    if (req.query?.google === 'start') return googleStart(req, res);
-    if (req.query?.google === 'callback') return await googleCallback(db(), req, res);
-
-    const token = String(req.query?.token || '');
-    if (!token) return kembali(req, res, 'tautan');
-
-    const sql = db();
-    // Single-use atomik: satu UPDATE ... RETURNING menandai token terpakai SEKALIGUS
-    // mengambil email. Pola lama (SELECT lalu UPDATE terpisah) membiarkan dua verify
-    // paralel sama-sama lolos. UPDATE hanya match baris used_at IS NULL & belum expired.
-    const rows = await sql`
+async function masuk(req, res) {
+  // no-store: respons ini membawa Set-Cookie sesi, proxy yang agresif tidak boleh menyimpannya.
+  res.setHeader('Cache-Control', 'no-store');
+  if (rejectCrossSite(req, res)) return;
+  if (!/^application\/json\b/i.test(req.headers['content-type'] || '')) return res.status(415).json({ error: 'invalid_input', message: 'Content-Type harus application/json' });
+  const token = typeof req.body?.token === 'string' ? req.body.token : '';
+  if (!token) return res.status(400).json({ error: 'tautan' });
+  const s = sesiBaru(req);
+  // Satu statement: token terpakai, akun, dan sesinya jadi bersamaan atau tidak sama sekali. Jadi
+  // galat di tengah jalan tidak menghanguskan token, dan dua kiriman kembar tidak bisa sama-sama lolos.
+  const rows = await db()`
+    WITH tok AS (
       UPDATE magic_tokens SET used_at = now()
       WHERE token_hash = ${hash(token)} AND used_at IS NULL AND expires_at > now()
       RETURNING email
-    `;
-    if (!rows[0]) return kembali(req, res, 'tautan');
-
-    const email = rows[0].email;
-    const users = await sql`
-      INSERT INTO app_users(email, name)
-      VALUES(${email}, ${email.split('@')[0]})
+    ), akun AS (
+      INSERT INTO app_users(email, name) SELECT email, split_part(email, '@', 1) FROM tok
       ON CONFLICT (lower(email)) DO UPDATE SET updated_at = now()
       RETURNING id
-    `;
-    const sesi = await issueSession(sql, req, users[0].id);
+    )
+    INSERT INTO app_sessions(user_id, token_hash, expires_at, user_agent, ip_hash)
+    SELECT id, ${s.tokenHash}::text, now() + interval '30 days', ${s.userAgent}::text, ${s.ipHash}::text FROM akun
+    RETURNING user_id
+  `;
+  if (!rows[0]) return res.status(400).json({ error: 'tautan' });
+  res.setHeader('Set-Cookie', s.cookie);
+  // Tanpa next tetap /profile, titik yang memicu perkenalan untuk user baru.
+  return res.status(200).json({ ok: true, next: safeNext(req.body?.next, '/profile') });
+}
 
-    // v8: kembalikan user ke tujuan asal (?next=). Tanpa next tetap /profile —
-    // itu titik yang memicu onboarding wizard untuk user baru.
-    // Sanitisasi sama seperti magic-link: hanya path relatif internal.
-    const next = safeNext(req.query?.next, '/profile');
-
-    // no-store pada respons yang MEMBAWA Set-Cookie sesi. 302 memang tidak
-    // heuristically-cacheable menurut RFC 7231 sehingga CDN patuh tidak menyimpannya,
-    // tapi proxy korporat/antivirus yang agresif bisa menyajikan ulang Set-Cookie
-    // satu user ke user lain di jaringan yang sama. Dua endpoint auth lain sudah
-    // memasang header ini; yang justru membagikan cookie malah belum.
-    res.setHeader('Cache-Control', 'no-store');
-    res.setHeader('Set-Cookie', sesi);
-    res.setHeader('Location', process.env.APP_URL ? `${process.env.APP_URL}${next}` : next);
-    return res.status(302).send('Berhasil masuk. Mengalihkan…');
+export default async function handler(req, res) {
+  const post = req.method === 'POST';
+  try {
+    if (post) return await masuk(req, res);
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      res.setHeader('Allow', 'GET, HEAD, POST');
+      return res.status(405).json({ error: 'Method not allowed' });
+    }
+    if (req.query?.google === 'start') return googleStart(req, res);
+    if (req.query?.google === 'callback') return await googleCallback(db(), req, res);
+    const token = String(req.query?.token || '');
+    return keLogin(req, res, token ? { masuk: token } : { galat: 'tautan' });
   } catch (e) {
     console.error(e);
-    return kembali(req, res, 'server');
+    return post ? res.status(500).json({ error: 'server' }) : keLogin(req, res, { galat: 'server' });
   }
 }

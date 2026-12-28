@@ -35,7 +35,8 @@ export function handleCooldownEnd(handleChangedAt) {
 async function fetchProfile(sql, userId) {
   const rows = await sql`
     SELECT handle, display_name, avatar_key, theme, gender, onboarded_step, visibility,
-           avatar_frame, total_xp, streak_current, streak_longest, handle_changed_at,
+           avatar_frame, total_xp, streak_longest, handle_changed_at,
+           CASE WHEN last_active_date >= (now() AT TIME ZONE timezone)::date - 1 THEN streak_current ELSE 0 END AS streak_current,
            character_id, characters_unlocked
     FROM app_users WHERE id=${userId}`;
   return rows[0] || null;
@@ -99,6 +100,9 @@ export default async function handler(req, res) {
       }
       if (body.displayName !== undefined) {
         const d = String(body.displayName).trim();
+        // Karakter kendali (NUL ditolak Postgres) dan nama yang tidak punya satu pun huruf terlihat.
+        if (/[\u0000-\u001f\u007f]/.test(d) || !/[\p{L}\p{N}\p{P}\p{S}]/u.test(d.replace(/[\u115f\u1160\u3164\uffa0\u2800]/g, '')))
+          return res.status(400).json({ error: 'invalid_input', message: 'Nama tampilan harus berisi huruf atau angka' });
         if (!d || d.length > 24) return res.status(400).json({ error: 'invalid_input', message: 'Nama tampilan: 1-24 karakter' });
         push('display_name', d);
       }

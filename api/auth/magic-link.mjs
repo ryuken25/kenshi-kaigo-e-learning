@@ -39,7 +39,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return json(res, { error: 'Method not allowed' }, 405);
   try {
     const email = String(req.body?.email || '').trim().toLowerCase();
-    if (email.length > 254 || !emailRe.test(email)) return json(res, { error: 'Alamat email belum benar.' }, 400);
+    if (email.length > 254 || /[\u0000-\u001f\u007f]/.test(email) || !emailRe.test(email)) return json(res, { error: 'Alamat email belum benar.' }, 400);
 
     const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim() || 'unknown';
     if (!rlTake(`e:${email}`, 3, 10 * 60 * 1000) || !rlTake(`i:${ip}`, 20, 10 * 60 * 1000)) {

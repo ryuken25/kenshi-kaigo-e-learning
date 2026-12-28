@@ -71,3 +71,6 @@
 .fg--lg[lang="ja"],.fg--xl[lang="ja"]{line-height:2.1}
 .fg__p{display:block;margin:0 0 1em}.fg__p:last-child{margin-bottom:0}
 .fg__note{color:var(--muted);font-weight:500;font-size:.82em;font-style:italic}
+
+.fg[data-mode="kanji"] .fg-ruby,.fg[data-mode="kanji"] .fg-rb{display:inline;margin-inline:0;line-height:inherit;white-space:inherit}
+.fg[data-mode="kanji"] .fg-ruby{vertical-align:baseline}

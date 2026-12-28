@@ -77,7 +77,7 @@ function Catatan(){
   const quote=dailyQuote(today+':'+(user?.id||'guest'));
   return <div className="catatan">
     <section className="catatanHari"><h2>{T('Hari ini')}</h2>
-      <Target label="XP" n={xp} dari={XP_GOAL}/><Target label="Level" n={lv} dari={LEVEL_GOAL}/>
+      <Target label="XP" n={xp} dari={XP_GOAL}/><Target label={T('Level')} n={lv} dari={LEVEL_GOAL}/>
       <p className="teksKecil">{xp>=XP_GOAL?T('Target hari ini sudah tercapai.'):T('Kurang {n} XP lagi untuk target hari ini.',{n:XP_GOAL-xp})}</p></section>
     <section className="catatanMinggu"><h2>{T('Minggu ini')}</h2>
       <p className="mingguXp">{Tj('{xp} XP sejak Senin',{xp:<b>{mingguXp}</b>})}</p>

@@ -8,13 +8,15 @@
 //
 // glossary.index.json memang sudah ikut bundle utama (Materi mengimpornya), jadi
 // memakai ulang di sini tidak menambah muatan apa pun.
-import React,{useMemo,useState} from 'react';
-import {Link} from 'react-router-dom';
+import React,{useEffect,useMemo,useState} from 'react';
+import {Link,useLocation} from 'react-router-dom';
 import glossaryData from '../content/glossary.index.json' with { type: 'json' };
 import Furigana from '../Furigana.jsx';
 import {kanaToRomaji} from './kana.js';
 import {Lembar,CatatanIsi} from '../Kerangka.jsx';
 import {T} from './bahasa.js';
+import {useAchToast} from './social.jsx';
+import {lihatIstilah} from './laporan.js';
 
 const PURE_KANJI=/^[一-鿿々〆ヶ]+$/;
 // Judul lembar: kanji murni dianotasi supaya bacaannya ikut tampil; istilah bercampur
@@ -36,12 +38,15 @@ export function useTermSheet(mode='kanji'){
 }
 
 export function TermSheet({term,mode='kanji',onClose}){
+  const toast=useAchToast(),diKuis=/\/quiz$|^\/practice$/.test(useLocation().pathname);
+  useEffect(()=>{lihatIstilah(term.slug,TERMS.length).then(toast)},[term.slug]);
   return <Lembar onClose={onClose} label={T('Istilah {kata}',{kata:term.kanji})} className="termSheet">
-    <p className="muted">{mode==='kanji'?`${term.reading}, `:''}{kanaToRomaji(term.reading)}</p>
+    <p className="muted">{mode==='kanji'&&<><span lang="ja">{term.reading}</span>, </>}{kanaToRomaji(term.reading)}</p>
     <Furigana field={termField(term)} mode={mode} as="h2" variant="xl"/>
     <CatatanIsi/>
     <p className="termSheetShort">{term.id.short}</p>
     <p>{term.id.long}</p>
-    <Link className="tautan" to={`/glossary/${term.slug}`}>{T('Lihat penjelasan lengkap')}</Link>
+    {/* Kuis pendek tidak menyimpan jawaban, jadi di sana tidak ada tautan yang meninggalkan layar. */}
+    {!diKuis&&<Link className="tautan" to={`/glossary/${term.slug}`}>{T('Lihat penjelasan lengkap')}</Link>}
   </Lembar>;
 }

@@ -6,9 +6,9 @@
 //      dan accept pertemanan.
 //   2. reportClientAchievements(sql, userId, ids) — unlock ID whitelist yang
 //      sumber datanya tidak bisa diverifikasi server penuh (glossary, unlimited
-//      practice). Achievement ujian (exam-*) sekarang di-unlock api/final.mjs
-//      lewat fungsi ini juga — final_progress terverifikasi server, tapi jalur
-//      dedupe + sync bingkainya sama. ID di luar whitelist DITOLAK diam-diam.
+//      practice). ID di luar whitelist DITOLAK diam-diam.
+//   3. unlockServer(sql, userId, ids) — untuk api/final.mjs: achievement ujian
+//      dihitung server dari final_progress, jadi tidak boleh dilaporkan client.
 //
 // XP REWARD BELUM DIBAYAR (sengaja): total_xp selalu direcompute dari
 // SUM(level_progress.xp_earned) — menyuntikkan XP dari luar merusak invariant
@@ -29,7 +29,7 @@ export const FRAME_TIERS = [
 export const frameForCount = (n) => FRAME_TIERS.find(t => n >= t.min)?.frame || 'none';
 
 // Yang BOLEH dilaporkan client. Di luar ini = dihitung server, laporan ditolak.
-const CLIENT_REPORTABLE = new Set(['exam-first','exam-pass','exam-gold','exam-all-years','perfect-part','unlimited-100','glossary-10','glossary-50','glossary-all']);
+const CLIENT_REPORTABLE = new Set(['unlimited-100','glossary-10','glossary-50','glossary-all']);
 
 async function fetchStats(sql, userId) {
   const u = await sql`SELECT total_xp, streak_longest, handle, display_name, character_id, gender, theme, timezone FROM app_users WHERE id=${userId}`;
@@ -145,6 +145,10 @@ export async function evaluateLeaderboardAchievements(sql, userId, rank) {
 // Jalur client-report: hanya whitelist, dedupe, max 10 per request.
 export async function reportClientAchievements(sql, userId, rawIds) {
   const ids = [...new Set((Array.isArray(rawIds) ? rawIds : []).map(String).filter(id => CLIENT_REPORTABLE.has(id)))].slice(0, 10);
+  return unlockServer(sql, userId, ids);
+}
+
+export async function unlockServer(sql, userId, ids) {
   const fresh = await unlock(sql, userId, ids);
   if (fresh.length) await syncAvatarFrame(sql, userId);
   return fresh;

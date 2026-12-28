@@ -1,6 +1,6 @@
 import { db } from './_db.mjs';
 import { tooManyWrites } from './_rate.mjs';
-import { requireUser, computeXpCandidate, computeStars, PREVIEW_XP_FLAT, recomputeAllXp, rejectCrossSite } from './_auth.mjs';
+import { requireUser, computeXpCandidate, computeStars, PREVIEW_XP_FLAT, recomputeAllXp, syncTotalXp, tungguHasil, rejectCrossSite } from './_auth.mjs';
 import { evaluateAchievements } from './_achievements.mjs';
 import { SECTION_COUNT, levelsInSection, meetsSectionGate, sectionPercent } from './_sections.mjs';
 import { LEVEL_UNLOCKS } from './_characters.mjs';
@@ -163,10 +163,10 @@ export default async function handler(req, res) {
 
       // Idempotency per attemptId, di-scope ke user: tanpa AND user_id, replay attemptId
       // user lain mengembalikan response mereka (bocor totalXp/streak orang lain).
-      const existingAttempt = await sql`SELECT response FROM level_attempts WHERE attempt_id = ${attemptId} AND user_id = ${user.id}`;
-      if (existingAttempt[0]) {
-        return res.status(200).json(existingAttempt[0].response);
-      }
+      const ambil = () => sql`SELECT response FROM level_attempts WHERE attempt_id = ${attemptId} AND user_id = ${user.id}`;
+      const simpan = (r) => sql`UPDATE level_attempts SET response = ${JSON.stringify(r)} WHERE attempt_id = ${attemptId} AND user_id = ${user.id}`;
+      const lama = await tungguHasil(ambil);
+      if (lama && !lama.pending) return res.status(200).json(lama);
 
       // check unlocked — sekarang cuma dipakai utk tentukan status resmi vs preview, BUKAN untuk blokir.
       const prevLevel = levelId > 1
@@ -184,40 +184,55 @@ export default async function handler(req, res) {
       }
       const levelUnlockedOfficially = levelPrereqMet && sectionPrereqMet;
 
-      const existing = await sql`SELECT * FROM level_progress WHERE user_id=${user.id} AND section_id=${sectionId} AND level_id=${levelId}`;
-      const prevXp = existing[0]?.xp_earned || 0;
-      const prevBest = existing[0]?.best_score || 0;
-      const prevAttempts = existing[0]?.attempts || 0;
-      const wasAlreadyCompleted = existing[0]?.status === 'completed';
       const passedThisAttempt = score >= 60;
+
+      // Baris kosong dibuat dulu supaya statement di bawah selalu punya baris untuk dikunci (attempts 0 =
+      // belum pernah dicoba). Klaim attemptId, nilai, dan aktivitas harian lalu ditulis dalam SATU
+      // statement (driver HTTP Neon: satu statement = satu transaksi), dan selisih XP dihitung dari baris
+      // yang terkunci. Dulu dari SELECT terpisah, jadi sepuluh kiriman bersamaan menghitung XP mingguan
+      // yang sama berkali-kali. Kiriman kembar (attemptId sama) tidak dapat baris klaim dan tidak menulis.
+      // `lama` terisi = klaimnya sudah ada tapi yang pertama mati sebelum selesai: tinggal lanjutkan.
+      if (!lama) await sql`
+        INSERT INTO level_progress(user_id, section_id, level_id, status)
+        VALUES (${user.id}, ${sectionId}, ${levelId}, ${levelUnlockedOfficially ? 'in_progress' : 'preview_attempt'})
+        ON CONFLICT (user_id, section_id, level_id) DO NOTHING`;
+      // Hasil statement klaim, atau (kalau attemptId-nya sudah diklaim) hasil kiriman yang pertama.
+      const selesaikan = async (rows) => {
+        if (rows?.[0]) return { row: rows[0], xpLama: rows[0].xp_lama, sudahSelesai: rows[0].status_lama === 'completed' };
+        const p = lama || await tungguHasil(ambil);
+        if (!p) return { konflik: true };
+        if (!p.pending) return { jawab: p };
+        const r = await sql`SELECT * FROM level_progress WHERE user_id=${user.id} AND section_id=${sectionId} AND level_id=${levelId}`;
+        return { row: r[0], xpLama: p.xpLama, sudahSelesai: p.statusLama === 'completed' };
+      };
+      const balasAwal = (h) => h.konflik
+        ? res.status(409).json({ error: 'attempt_conflict', message: 'attemptId sudah dipakai' })
+        : res.status(200).json(h.jawab);
 
       if (!levelUnlockedOfficially) {
         // ===== PREVIEW ATTEMPT: prasyarat belum lengkap. Diterima, dikasih feedback, TAPI
         // tidak menghitung sebagai completed resmi & tidak memengaruhi unlock berikutnya. =====
-        const prevPreviewXp = existing[0]?.preview_xp_earned || 0;
-        const prevPreviewBest = existing[0]?.preview_best_score || 0;
-        const prevPreviewAttempts = existing[0]?.preview_attempts || 0;
-        const previewXpCandidate = passedThisAttempt ? PREVIEW_XP_FLAT : 0;
-        const previewXpNew = Math.max(prevPreviewXp, previewXpCandidate);
-        const previewBestNew = Math.max(prevPreviewBest, score);
-
-        // upsert row tapi JANGAN sentuh status resmi kalau sudah pernah completed sebelumnya (harusnya
-        // tidak mungkin karena kalau completed berarti prereq level ini sendiri terpenuhi, tapi jaga2).
-        const previewUpsert = await sql`
-          INSERT INTO level_progress(user_id, section_id, level_id, status, best_score, last_score, stars, attempts,
-            xp_earned, preview_best_score, preview_attempts, preview_xp_earned, last_attempt_at)
-          VALUES (${user.id}, ${sectionId}, ${levelId}, 'preview_attempt', 0, ${score}, 0, 0,
-            0, ${previewBestNew}, 1, ${previewXpNew}, now())
-          ON CONFLICT (user_id, section_id, level_id) DO UPDATE SET
-            last_score = EXCLUDED.last_score,
-            preview_best_score = GREATEST(level_progress.preview_best_score, EXCLUDED.preview_best_score),
-            preview_attempts = level_progress.preview_attempts + 1,
-            preview_xp_earned = GREATEST(level_progress.preview_xp_earned, EXCLUDED.preview_xp_earned),
+        // XP latihan disimpan di preview_xp_earned dan tidak masuk total, jadi xpDelta-nya 0.
+        const h = await selesaikan(lama ? null : await sql`
+          WITH lama AS (
+            SELECT id, xp_earned, status FROM level_progress
+            WHERE user_id=${user.id} AND section_id=${sectionId} AND level_id=${levelId} FOR UPDATE
+          ), klaim AS (
+            INSERT INTO level_attempts(attempt_id, user_id, section_id, level_id, response, is_preview)
+            SELECT ${attemptId}::uuid, ${user.id}::uuid, ${sectionId}::int, ${levelId}::int,
+                   jsonb_build_object('pending', true, 'xpLama', lama.xp_earned, 'statusLama', lama.status), true FROM lama
+            ON CONFLICT (attempt_id) DO NOTHING RETURNING attempt_id
+          )
+          UPDATE level_progress p SET
+            last_score = ${score}::int,
+            preview_best_score = GREATEST(p.preview_best_score, ${score}::int),
+            preview_attempts = p.preview_attempts + 1,
+            preview_xp_earned = GREATEST(p.preview_xp_earned, ${passedThisAttempt ? PREVIEW_XP_FLAT : 0}::int),
             last_attempt_at = now()
-          RETURNING *
-        `;
-        const prow = previewUpsert[0];
-        const previewXpDelta = prow.preview_xp_earned - prevPreviewXp;
+          FROM lama, klaim WHERE p.id = lama.id
+          RETURNING p.*, lama.xp_earned AS xp_lama, lama.status AS status_lama`);
+        if (!h.row) return balasAwal(h);
+        const prow = h.row;
         const totalXp = await recomputeTotalXp(sql, user.id);
 
         const responseBody = {
@@ -225,7 +240,7 @@ export default async function handler(req, res) {
             sectionId, levelId, status: 'preview_attempt', bestScore: prow.preview_best_score,
             stars: 0, attempts: prow.preview_attempts, xpEarned: prow.preview_xp_earned,
           },
-          xpDelta: Math.max(0, previewXpDelta),
+          xpDelta: 0,
           totalXp,
           streak: { current: user.streak_current, longest: user.streak_longest, increased: false },
           unlocked: { nextLevel: null, nextSection: null },
@@ -233,53 +248,56 @@ export default async function handler(req, res) {
           isPreview: true,
           message: 'Level atau bab ini belum terbuka resmi, jadi percobaan kamu dicatat sebagai latihan.',
         };
-        await sql`INSERT INTO level_attempts(attempt_id, user_id, section_id, level_id, response, is_preview) VALUES (${attemptId}, ${user.id}, ${sectionId}, ${levelId}, ${JSON.stringify(responseBody)}, true)`;
+        await simpan(responseBody);
         return res.status(200).json(responseBody);
       }
 
       // ===== RESMI: prasyarat terpenuhi. Completion pertama = XP penuh, replay = XP kecil (20%, min 2). =====
       const isCompleted = passedThisAttempt;
-      const isRepeat = wasAlreadyCompleted; // sudah pernah completed sebelumnya -> ini replay/grinding
-
-      const xpCandidate = isCompleted ? computeXpCandidate({ score, attempts: prevAttempts, isRepeat }) : 0;
-      const xpEarnedNew = Math.max(prevXp, xpCandidate);
-      const bestScoreNew = Math.max(prevBest, score);
-      const stars = computeStars(bestScoreNew);
-
-      const upserted = await sql`
-        INSERT INTO level_progress(user_id, section_id, level_id, status, best_score, last_score, stars, attempts, xp_earned, first_completed_at, last_attempt_at)
-        VALUES (${user.id}, ${sectionId}, ${levelId}, ${isCompleted ? 'completed' : 'in_progress'}, ${bestScoreNew}, ${score}, ${stars}, 1, ${xpEarnedNew},
-                CASE WHEN ${isCompleted} THEN now() ELSE NULL END, now())
-        ON CONFLICT (user_id, section_id, level_id) DO UPDATE SET
-          status = CASE WHEN level_progress.status = 'completed' THEN 'completed' ELSE EXCLUDED.status END,
-          best_score = GREATEST(level_progress.best_score, EXCLUDED.best_score),
-          last_score = EXCLUDED.last_score,
-          stars = GREATEST(level_progress.stars, EXCLUDED.stars),
-          attempts = level_progress.attempts + 1,
-          xp_earned = GREATEST(level_progress.xp_earned, EXCLUDED.xp_earned),
-          first_completed_at = COALESCE(level_progress.first_completed_at, EXCLUDED.first_completed_at),
-          last_attempt_at = now()
-        RETURNING *
-      `;
-      const row = upserted[0];
-
-      const xpDelta = row.xp_earned - prevXp;
-      const totalXp = await recomputeTotalXp(sql, user.id);
-      await sql`UPDATE app_users SET total_xp = ${totalXp}, updated_at = now() WHERE id = ${user.id}`;
-
-      let streakResult = { current: user.streak_current, longest: user.streak_longest, increased: false };
-      if (isCompleted) {
-        streakResult = await applyStreak(sql, user);
-        const today = todayInTz(user.timezone);
-        await sql`
+      // XP bergantung pada keadaan baris SAAT dikunci (sudah pernah selesai? percobaan pertama?), jadi
+      // keempat kemungkinannya dihitung di sini dan SQL yang memilih.
+      const xp = (attempts, isRepeat) => isCompleted ? computeXpCandidate({ score, attempts, isRepeat }) : 0;
+      const h = await selesaikan(lama ? null : await sql`
+        WITH lama AS (
+          SELECT id, xp_earned, status, attempts FROM level_progress
+          WHERE user_id=${user.id} AND section_id=${sectionId} AND level_id=${levelId} FOR UPDATE
+        ), klaim AS (
+          INSERT INTO level_attempts(attempt_id, user_id, section_id, level_id, response)
+          SELECT ${attemptId}::uuid, ${user.id}::uuid, ${sectionId}::int, ${levelId}::int,
+                 jsonb_build_object('pending', true, 'xpLama', lama.xp_earned, 'statusLama', lama.status) FROM lama
+          ON CONFLICT (attempt_id) DO NOTHING RETURNING attempt_id
+        ), naik AS (
+          UPDATE level_progress p SET
+            status = CASE WHEN p.status = 'completed' THEN 'completed' ELSE ${isCompleted ? 'completed' : 'in_progress'}::text END,
+            best_score = GREATEST(p.best_score, ${score}::int),
+            last_score = ${score}::int,
+            stars = GREATEST(p.stars, ${computeStars(score)}::int),
+            attempts = p.attempts + 1,
+            xp_earned = GREATEST(p.xp_earned, CASE
+              WHEN lama.status = 'completed' AND lama.attempts = 0 THEN ${xp(0, true)}::int
+              WHEN lama.status = 'completed' THEN ${xp(1, true)}::int
+              WHEN lama.attempts = 0 THEN ${xp(0, false)}::int
+              ELSE ${xp(1, false)}::int END),
+            first_completed_at = CASE WHEN ${isCompleted}::boolean THEN COALESCE(p.first_completed_at, now()) ELSE p.first_completed_at END,
+            last_attempt_at = now()
+          FROM lama, klaim WHERE p.id = lama.id
+          RETURNING p.*, lama.xp_earned AS xp_lama, lama.status AS status_lama
+        ), harian AS (
           INSERT INTO daily_activity(user_id, activity_date, xp_gained, levels_completed, attempts)
-          VALUES (${user.id}, ${today}, ${Math.max(0, xpDelta)}, 1, 1)
+          SELECT user_id, ${todayInTz(user.timezone)}::date, xp_earned - xp_lama, 1, 1 FROM naik WHERE ${isCompleted}::boolean
           ON CONFLICT (user_id, activity_date) DO UPDATE SET
-            xp_gained = daily_activity.xp_gained + ${Math.max(0, xpDelta)},
+            xp_gained = daily_activity.xp_gained + EXCLUDED.xp_gained,
             levels_completed = daily_activity.levels_completed + 1,
             attempts = daily_activity.attempts + 1
-        `;
-      }
+        )
+        SELECT * FROM naik`);
+      if (!h.row) return balasAwal(h);
+      const row = h.row;
+      const xpDelta = row.xp_earned - h.xpLama;
+      const totalXp = await syncTotalXp(sql, user.id);
+
+      let streakResult = { current: user.streak_current, longest: user.streak_longest, increased: false };
+      if (isCompleted) streakResult = await applyStreak(sql, user);
 
       // ===== Unlock karakter (doc 49/008): completion resmi menambah hitungan;
       // pasangan gender lain terbuka di 5 level, kinako di 15. Idempoten —
@@ -314,12 +332,12 @@ export default async function handler(req, res) {
           nextLevel: nextLevelId ? { sectionId, levelId: nextLevelId } : null,
           nextSection: nextLevelId ? null : (sectionId < SECTION_COUNT ? { sectionId: sectionId + 1 } : null),
         },
-        isNewCompletion: isCompleted && !wasAlreadyCompleted,
+        isNewCompletion: isCompleted && !h.sudahSelesai,
         newAchievements,
         newCharacters,
       };
 
-      await sql`INSERT INTO level_attempts(attempt_id, user_id, section_id, level_id, response) VALUES (${attemptId}, ${user.id}, ${sectionId}, ${levelId}, ${JSON.stringify(responseBody)})`;
+      await simpan(responseBody);
 
       return res.status(200).json(responseBody);
     }

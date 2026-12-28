@@ -11,8 +11,8 @@ import { PARTS, PER_PART, sanitizeAnswers, isCorrectAnswer } from '../_final.mjs
 //  2. FinalResult: replay bagian yang tersimpan saat offline (entri saved:false).
 // Idempoten by-design: upsert dengan GREATEST + ON CONFLICT tidak menaikkan
 // attempts, jadi pemanggilan berulang tidak pernah mendobel statistik.
-// XP TIDAK dibayar retroaktif (xp_earned 0) — hanya submit online via POST
-// /api/final yang bisa mengubah total_xp, menjaga invariant verify-consistency.
+// XP TIDAK dibayar retroaktif (xp_earned 0) — hanya POST /api/final (boleh
+// terlambat, asal attemptId-nya sama) yang bisa mengubah total_xp.
 export default async function handler(req, res) {
   try {
     if (req.method !== 'POST') {
@@ -28,6 +28,7 @@ export default async function handler(req, res) {
 
     const entries = Array.isArray(req.body?.entries) ? req.body.entries : [];
     if (entries.length > 40) return res.status(400).json({ error: 'invalid_input', message: 'too many entries' });
+    if (entries.some(e => !e || typeof e !== 'object')) return res.status(400).json({ error: 'invalid_input', message: 'entries tidak valid' });
     let merged = 0;
     for (const e of entries) {
       const year = Number(e.year), part = Number(e.part), best = Number(e.best), answered = Number(e.answered);

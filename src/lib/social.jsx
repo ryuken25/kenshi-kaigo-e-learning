@@ -100,10 +100,13 @@ export function applyDark(on){
   if(on)r.setAttribute('data-mode','dark');else r.removeAttribute('data-mode');
   try{localStorage.setItem(DARK_KEY,on?'1':'0')}catch{}
 }
+let gelap=readDark();const pendengarGelap=new Set();
+const setGelap=v=>{gelap=!!v;applyDark(gelap);pendengarGelap.forEach(f=>f(gelap))};
+/** Dipakai di beberapa tempat sekaligus (kepala halaman, Profil, Tema), jadi nilainya satu untuk semua. */
 export function useDarkMode(){
-  const [on,setOn]=useState(readDark);
-  useEffect(()=>{applyDark(on)},[on]);
-  return [on,setOn];
+  const [on,setOn]=useState(gelap);
+  useEffect(()=>{applyDark(gelap);setOn(gelap);pendengarGelap.add(setOn);return ()=>pendengarGelap.delete(setOn)},[]);
+  return [on,setGelap];
 }
 
 /* Skin karakter aktif, reaktif terhadap <html data-char>. Atribut itu berisi SKIN

@@ -111,9 +111,9 @@ try {
   assert(r.body.unlockedCount === 4, `unlockedCount 4 (dapat ${r.body.unlockedCount})`);
   assert(r.body.frameUnlocked === 'none', '4 unlock < 5 → belum dapat frame');
   assert(r.body.frameTiers[0].frame === 'bronze', 'frameTiers ascending dari bronze');
-  r = await call(achievementsHandler, { method: 'POST', cookie: A.cookie, body: { ids: ['exam-pass', 'glossary-10', 'evil-id'] } });
-  assert(r.statusCode === 200 && r.body.newAchievements.length === 2, 'whitelist: 2 diterima, evil-id ditolak diam-diam');
-  r = await call(achievementsHandler, { method: 'POST', cookie: A.cookie, body: { ids: ['exam-pass'] } });
+  r = await call(achievementsHandler, { method: 'POST', cookie: A.cookie, body: { ids: ['glossary-10', 'unlimited-100', 'exam-pass', 'evil-id'] } });
+  assert(r.statusCode === 200 && r.body.newAchievements.length === 2, 'whitelist: 2 diterima, exam-pass (dihitung server) dan evil-id ditolak diam-diam');
+  r = await call(achievementsHandler, { method: 'POST', cookie: A.cookie, body: { ids: ['glossary-10'] } });
   assert(r.body.newAchievements.length === 0, 'report ulang → idempoten, 0 baru');
 
   console.log('\n[5] Friends — request/accept/list/block');

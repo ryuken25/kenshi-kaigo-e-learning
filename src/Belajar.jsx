@@ -1,7 +1,7 @@
 /* Belajar.jsx: layar bab, level, materi, kuis level, soal acak, dan hasilnya.
    Dipisah dari main.jsx karena kamus furigana (1 MB) dan glosarium (0,7 MB) cuma dibutuhkan di
    sini. Halaman depan, masuk, dan Beranda jadi tidak ikut mengunduhnya. */
-import React,{useEffect,useMemo,useState} from 'react';
+import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {Link,useNavigate,useParams,useLocation,Navigate} from 'react-router-dom';
 import {ChevronRight,RotateCcw,BookOpenText,Pencil} from 'lucide-react';
 import {getSection,getLevel,randomQuestion} from './data.js';
@@ -17,7 +17,7 @@ import {useProgress} from './context/ProgressContext.jsx';
 import {useSectionUnlockMap} from './lib/buka.js';
 import {kanaToRomaji} from './lib/kana.js';
 import {sfx} from './lib/sfx.js';
-import {bicara} from './lib/suara.js';
+import {bicara,diam} from './lib/suara.js';
 import {Atas,BarFokus,LangSwitch,Memuat,CatatanIsi,patahJa} from './Kerangka.jsx';
 import {Soal,Pilihan,Pembahasan,KakiKuis,IsiKuis,useTombolKuis} from './Kuis.jsx';
 import {RuangMenyala} from './Rumah.jsx';
@@ -141,7 +141,7 @@ function RichCardBody({card,mode,glossary,onTerm}){
   if(card.type==='recap') return <><Furigana field={heading} mode={mode} as="h2" glossary={glossary} onTerm={onTerm}/><ul className="richRecap">{card.points.map((p,n)=><li key={n}><Furigana field={p} mode={mode} glossary={glossary} onTerm={onTerm}/></li>)}</ul></>;
   // Kartu istilah terkait — 60 istilah glossary yang dulu tak pernah muncul di konten
   // (audit 2026-08). Term tampil apa adanya (kanji/katakana), artinya selalu Indonesia.
-  if(card.type==='terms') return <><Furigana field={heading} mode={mode} as="h2" glossary={glossary} onTerm={onTerm}/><div className="richTermList">{card.terms.map(t=><div key={t.t} className="richTermItem"><b>{t.t}</b><span>{t.id}</span></div>)}</div></>;
+  if(card.type==='terms') return <><Furigana field={heading} mode={mode} as="h2" glossary={glossary} onTerm={onTerm}/><div className="richTermList">{card.terms.map(t=><div key={t.t} className="richTermItem"><b lang="ja">{t.t}</b><span>{t.id}</span></div>)}</div></>;
   return <><Furigana field={heading} mode={mode} as="h2" glossary={glossary} onTerm={onTerm}/><Furigana field={body} mode={mode} className="richBody" glossary={glossary} onTerm={onTerm}/></>;
 }
 
@@ -186,6 +186,7 @@ export function Quiz(){
   const nav=useNavigate();
   const {submitAttempt} = useProgress(),{refresh:cekSesi}=useAuth();
   const [startedAt] = useState(()=>Date.now());
+  const hidup=useRef(true);useEffect(()=>{hidup.current=true;return ()=>{hidup.current=false}},[]);
   // attemptId wajib UUID valid — server menolak format lain (validasi idempotency).
   const [attemptId] = useState(()=>crypto.randomUUID?crypto.randomUUID():([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
   // Hook tombol harus sebelum return awal; isinya diisi lewat ref setelah soal siap.
@@ -216,14 +217,15 @@ export function Quiz(){
     const scorePercent = Math.round((correctCount/totalCount)*100);
     const durationMs = Date.now()-startedAt;
     const result = await submitAttempt({sectionId:s.id, levelId:l.id, correctCount, totalCount, score:scorePercent, durationMs, attemptId});
+    if(!hidup.current)return; // orangnya sudah pindah layar: nilainya tetap tersimpan, layarnya jangan ditarik balik
     setSaving(false);
     // Gagal submit (401 sesi habis / network / 4xx) JANGAN lanjut ke Result. Nilainya sudah
     // masuk antrean di ProgressContext dan dikirim sendiri nanti; attemptId stabil (useState),
     // jadi mencoba lagi dari sini tetap dihitung sekali di server.
     if(!result?.ok){ setSubmitErr(result?.error==='not_signed_in'?'sesi':'jaringan'); return; }
-    const xpDelta = result?.data?.xpDelta ?? (correctCount*10+30);
+    const xpDelta = result?.data?.xpDelta ?? 0;
     const isPreview = Boolean(result?.data?.isPreview);
-    nav(`/section/${s.id}/level/${l.id}/result`,{state:{score:correctCount,total:totalCount,xpDelta,isPreview,newAchievements:result?.data?.newAchievements||[],newCharacters:result?.data?.newCharacters||[]}});
+    nav(`/section/${s.id}/level/${l.id}/result`,{replace:true,state:{score:correctCount,total:totalCount,xpDelta,isPreview,newAchievements:result?.data?.newAchievements||[],newCharacters:result?.data?.newCharacters||[]}});
   };
 
   const isLastInRound = qi===roundQuestions.length-1;
@@ -248,12 +250,12 @@ export function Quiz(){
 
   return <main className="fokus kuis">
     {termSheetEl}
-    <BarFokus keluar={`/section/${s.id}/level/${l.id}`} maju={(qi+(selected!==null?1:0))/roundQuestions.length} teks={`${qi+1}/${roundQuestions.length}`} jaga={!submitErr&&(qi>0||selected!==null||phase==='retry')}/>
+    <BarFokus keluar={`/section/${s.id}/level/${l.id}`} maju={(qi+(selected!==null?1:0))/roundQuestions.length} teks={`${qi+1}/${roundQuestions.length}`} jaga={!submitErr&&!saving&&(qi>0||selected!==null||phase==='retry')}/>
     <div className="fokusAlat"><LangSwitch mode={quizMode} setMode={setQuizMode}/>{phase==='retry'&&<p className="ulangInfo"><RotateCcw size={17}/> {T('Mengulang soal yang tadi salah')}</p>}</div>
     <IsiKuis key={`${q.id}-${phase}-${retryRound}-${qi}`}>
       <Soal ja={q.questionJa} id={q.questionId} opsi={q.choices.map((c,i)=>({ja:c,id:q.choiceIds?.[i]||''}))} mode={quizMode} glossary={gloss} onTerm={openTerm}/>
       <div className="kuisKanan"><Pilihan opsi={q.choices.map((c,i)=>({ja:c,id:q.choiceIds?.[i]||''}))} pilih={selected} nilai={selected===null?null:benar} kunci={selected===null?null:q.correctIndex} kunciTerkunci={selected!==null} onPilih={answer} mode={quizMode} glossary={gloss} onTerm={openTerm}/>
-        <KakiKuis>{selected!==null&&<Pembahasan benar={benar} urut={qi}><Furigana field={{ja:q.explanationJa,id:q.explanationId}} mode={q.explanationJa?quizMode:'id'} as="p"/></Pembahasan>}
+        <KakiKuis><div role="status">{selected!==null&&<Pembahasan benar={benar} urut={qi}><Furigana field={{ja:q.explanationJa,id:q.explanationId}} mode={q.explanationJa?quizMode:'id'} as="p"/></Pembahasan>}</div>
           {submitErr&&<p className="galat" role="alert">{submitErr==='sesi'?<>{T('Kamu perlu masuk lagi. Nilai ini terkirim sendiri setelah kamu masuk.')} <button type="button" className="tautan" onClick={cekSesi}>{T('Masuk lagi')}</button></>:T('Nilainya belum terkirim. Coba lagi sekarang, atau keluar dulu dan nanti terkirim sendiri.')}</p>}
           <div className="kakiTombol"><button type="button" className="primary big tap" disabled={selected===null||saving} onClick={next}>{selected===null?T('Pilih satu jawaban'):nextLabel} {selected!==null&&<ChevronRight/>}</button></div></KakiKuis></div>
     </IsiKuis>
@@ -269,12 +271,12 @@ export function Practice(){
   const lanjut=()=>{if(selected===null)return;setQ(randomQuestion(q.id));setSelected(null);window.scrollTo(0,0)};
   useTombolKuis({jumlah:5,onPilih:jawab,onLanjut:lanjut});
   return <main className="fokus kuis">{sheet}
-    <BarFokus keluar="/belajar" maju={hitung.n?hitung.b/hitung.n:0} teks={T('{b} benar dari {n}',{b:hitung.b,n:hitung.n})}/>
+    <BarFokus keluar="/belajar" teks={hitung.n?T('{b} benar dari {n}',{b:hitung.b,n:hitung.n}):''}/>
     <div className="fokusAlat"><LangSwitch mode={mode} setMode={setMode}/></div>
-    <IsiKuis key={q.id+hitung.n*(selected===null?1:0)}>
+    <IsiKuis key={q.id}>
       <Soal ja={q.questionJa} id={q.questionId} opsi={q.choices.map((c,i)=>({ja:c,id:q.choiceIds?.[i]||''}))} mode={mode} glossary={glossary} onTerm={openTerm} info={`${T('Bab {n}',{n:q.sectionId})}, ${nama(getLevel(q.sectionId,q.levelId))}`}/>
       <div className="kuisKanan"><Pilihan opsi={q.choices.map((c,i)=>({ja:c,id:q.choiceIds?.[i]||''}))} pilih={selected} nilai={selected===null?null:benar} kunci={selected===null?null:q.correctIndex} kunciTerkunci={selected!==null} onPilih={jawab} mode={mode} glossary={glossary} onTerm={openTerm}/>
-        <KakiKuis>{selected!==null&&<Pembahasan benar={benar} urut={hitung.n}><Furigana field={{ja:q.explanationJa,id:q.explanationId}} mode={q.explanationJa?mode:'id'} as="p"/></Pembahasan>}
+        <KakiKuis><div role="status">{selected!==null&&<Pembahasan benar={benar} urut={hitung.n}><Furigana field={{ja:q.explanationJa,id:q.explanationId}} mode={q.explanationJa?mode:'id'} as="p"/></Pembahasan>}</div>
           <div className="kakiTombol"><button type="button" className="primary big tap" disabled={selected===null} onClick={lanjut}>{selected===null?T('Pilih satu jawaban'):T('Soal berikutnya')} {selected!==null&&<ChevronRight/>}</button></div></KakiKuis></div>
     </IsiKuis>
   </main>;
@@ -282,7 +284,7 @@ export function Practice(){
 
 export function Result(){
   const {sectionId,levelId}=useParams();const {state}=useLocation();const s=getSection(sectionId),l=getLevel(sectionId,levelId);
-  const toast=useAchToast();
+  const toast=useAchToast(),nav=useNavigate();
   // Unlock karakter + achievement dari submit ini — tampil toast di Result.
   useEffect(()=>{
     if(!state) return;
@@ -291,13 +293,16 @@ export function Result(){
     if(!state.isPreview)bicara(lulus&&Number(levelId)>=s?.levelCount?'lampu':sempurna?'sempurna':lulus?'selesai':'gagal',{tunda:1100});
     // Toast dimundurkan supaya bunyinya tidak menimpa melodi level selesai.
     toast([...(state.newCharacters||[]).map(id=>({_kind:'char',id})),...(state.newAchievements||[])],2400);
+    // Dikosongkan sesudah tampil, supaya memuat ulang halaman ini tidak merayakannya dua kali.
+    if(state.newCharacters?.length||state.newAchievements?.length)nav(location.pathname,{replace:true,state:{...state,newCharacters:[],newAchievements:[]}});
+    return diam;
   },[]);
   // Guard wajib: tautan di bawah deref s.levelCount & s.id tanpa optional chaining,
   // jadi /section/99/level/99/result (atau param non-numerik) bikin TypeError -> layar putih.
   if(!s||!l)return <Navigate to="/belajar"/>;
   // state null (refresh / hard-nav) dulu render "LEVEL COMPLETE 0/5" + XP palsu.
   if(state===null)return <Navigate to={`/section/${s.id}/level/${levelId}`} replace/>;
-  const xp=state?.xpDelta??((state?.score||0)*10+30),sempurna=state?.score===state?.total,coba=Boolean(state?.isPreview);
+  const xp=state?.xpDelta||0,sempurna=state?.score===state?.total,coba=Boolean(state?.isPreview);
   // Lulus = skor >= 60, sama dengan aturan server (api/progress.mjs).
   const lulus=(state?.total?(state.score||0)/state.total*100:0)>=60,terakhir=Number(levelId)>=s.levelCount;
   return <main className="page hasilPage"><Atas ke={`/section/${s.id}`} label={T('Bab {n}',{n:s.id})}/>

@@ -3,6 +3,7 @@ import {createRoot} from 'react-dom/client';
 import {BrowserRouter,Routes,Route,Link,useParams,useLocation,Navigate,Outlet} from 'react-router-dom';
 import {ChevronRight} from 'lucide-react';
 import {sections} from './data.js';
+import {pasangGerak} from './lib/gerak.js';
 import {hurufJepang} from './lib/huruf.js';
 import {META,muatTahun} from './content/final/tahun.js';
 import {ToastProvider,useSkin,applyChar,applyDark,readDark,themeSkinOf} from './lib/social.jsx';
@@ -27,6 +28,7 @@ import './huruf.css';import './dasar.css';import './furigana.css';import './mask
 const RELOAD_KEY='kk_chunk_reloaded';
 function lazyReload(load){
   return React.lazy(()=>load().catch(err=>{
+    if(navigator.onLine===false) throw err; // memuat ulang tanpa internet cuma membuka halaman galat browser
     let sudah=false; try{sudah=sessionStorage.getItem(RELOAD_KEY)==='1'}catch{}
     if(sudah) throw err;
     try{sessionStorage.setItem(RELOAD_KEY,'1')}catch{}
@@ -36,7 +38,7 @@ function lazyReload(load){
 }
 // Rilis yang berhasil dimuat menghapus tandanya, jadi kejadian berikutnya boleh reload lagi.
 try{sessionStorage.removeItem(RELOAD_KEY)}catch{}
-installTapSfx();
+installTapSfx();pasangGerak();
 
 // Route-level code-splitting: FinalTest, Glossary, Social, Login di-lazy supaya chunk
 // utama (data.js + furigana.generated.js ~1MB source) tidak memuat halaman yang jarang

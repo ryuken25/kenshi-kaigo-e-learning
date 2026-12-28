@@ -6,8 +6,8 @@ import { evaluateLeaderboardAchievements } from './_achievements.mjs';
 // GET /api/leaderboard?scope=friends|global   (friends = default)
 //
 // Aturan desain penting:
-// - Global: top 100, hanya user visibility='public' yang punya handle,
-//   respons BOLEH di-cache publik 60 detik (isinya sama untuk semua orang).
+// - Global: top 100, hanya user visibility='public' yang punya handle. Wajib login, sama
+//   seperti halamannya.
 // - Friends: per-user, cache private pendek.
 // - Pemecah seri DETERMINISTIK (xp → streak → created_at → id). ORDER BY xp
 //   saja bikin peringkat orang ber-XP sama lompat-lompat tiap refresh dan
@@ -41,32 +41,31 @@ export default async function handler(req, res) {
     const sql = db();
     if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); return res.status(405).json({ error: 'Method not allowed' }); }
     const scope = req.query?.scope === 'global' ? 'global' : 'friends';
-    // Global boleh dilihat GUEST (cache publik); friends butuh login.
     const user = await requireUser(sql, req);
-    if (!user && scope !== 'global') return res.status(401).json({ error: 'Not signed in' });
+    if (!user) return res.status(401).json({ error: 'Not signed in' });
     const weekStart = weekStartTokyo();
     const resetsAt = `${weekStart}T00:00:00+09:00`;
 
     if (scope === 'global') {
-      // Cache publik HANYA untuk tamu. Untuk user login respons ini TIDAK sama
-      // bagi semua orang — ada blok `me` (handle, rank, XP mingguan), flag isMe
+      // Tidak boleh `public`: respons ini TIDAK sama bagi semua orang, ada blok `me` (handle, rank, XP mingguan), flag isMe
       // di tiap baris, dan newAchievements. Menandainya `public` mengizinkan
       // cache bersama menyajikan potongan identitas satu user ke user lain.
-      res.setHeader('Cache-Control', user ? 'private, max-age=60' : 'public, max-age=60');
+      res.setHeader('Cache-Control', 'private, max-age=60');
       const rows = await sql`
         WITH wk AS (
           SELECT user_id, SUM(xp_gained)::int AS xp FROM daily_activity
           WHERE activity_date >= ${weekStart}::date GROUP BY user_id
         )
-        SELECT u.handle, u.display_name, u.avatar_key, u.avatar_frame, u.character_id, u.streak_current, wk.xp
+        SELECT u.handle, u.display_name, u.avatar_key, u.avatar_frame, u.character_id, wk.xp,
+               CASE WHEN u.last_active_date >= (now() AT TIME ZONE u.timezone)::date - 1 THEN u.streak_current ELSE 0 END AS streak_current
         FROM wk JOIN app_users u ON u.id = wk.user_id
         WHERE u.visibility='public' AND u.handle IS NOT NULL
-        ORDER BY wk.xp DESC, u.streak_current DESC, u.created_at ASC, u.id ASC
+        ORDER BY wk.xp DESC, streak_current DESC, u.created_at ASC, u.id ASC
         LIMIT 100`;
 
       // Posisi sendiri — hanya kalau login + memenuhi syarat tampil (public + punya handle).
       let me = null, delta = null;
-      const eligible = Boolean(user && user.handle) && user.visibility === 'public';
+      const eligible = Boolean(user.handle) && user.visibility === 'public';
       if (eligible) {
         const my = await sql`SELECT COALESCE(SUM(xp_gained),0)::int xp FROM daily_activity WHERE user_id=${user.id} AND activity_date >= ${weekStart}::date`;
         // ROW_NUMBER di atas CTE dan ORDER BY yang SAMA PERSIS dengan daftar di atas.
@@ -86,7 +85,7 @@ export default async function handler(req, res) {
             WHERE activity_date >= ${weekStart}::date GROUP BY user_id
           ), peringkat AS (
             SELECT u.id, ROW_NUMBER() OVER (
-              ORDER BY wk.xp DESC, u.streak_current DESC, u.created_at ASC, u.id ASC
+              ORDER BY wk.xp DESC, CASE WHEN u.last_active_date >= (now() AT TIME ZONE u.timezone)::date - 1 THEN u.streak_current ELSE 0 END DESC, u.created_at ASC, u.id ASC
             )::int AS rn
             FROM wk JOIN app_users u ON u.id = wk.user_id
             WHERE u.visibility='public' AND u.handle IS NOT NULL
@@ -109,7 +108,7 @@ export default async function handler(req, res) {
       const newAchievements = me ? await evaluateLeaderboardAchievements(sql, user.id, me.rank) : [];
       return res.status(200).json({
         scope, weekStart, resetsAt,
-        rows: rows.map((r, i) => rowJson(r, i, user ? user.handle : null)),
+        rows: rows.map((r, i) => rowJson(r, i, user.handle)),
         me: me ? { ...me, delta } : null,
         newAchievements,
       });
@@ -127,7 +126,8 @@ export default async function handler(req, res) {
         UNION
         SELECT ${user.id}::uuid uid
       )
-      SELECT u.handle, u.display_name, u.avatar_key, u.avatar_frame, u.character_id, u.streak_current,
+      SELECT u.handle, u.display_name, u.avatar_key, u.avatar_frame, u.character_id,
+             CASE WHEN u.last_active_date >= (now() AT TIME ZONE u.timezone)::date - 1 THEN u.streak_current ELSE 0 END AS streak_current,
              COALESCE(wk.xp, 0)::int AS xp
       FROM circle c
       JOIN app_users u ON u.id = c.uid
@@ -135,7 +135,7 @@ export default async function handler(req, res) {
         SELECT user_id, SUM(xp_gained)::int xp FROM daily_activity
         WHERE activity_date >= ${weekStart}::date GROUP BY user_id
       ) wk ON wk.user_id = u.id
-      ORDER BY xp DESC, u.streak_current DESC, u.created_at ASC, u.id ASC`;
+      ORDER BY xp DESC, streak_current DESC, u.created_at ASC, u.id ASC`;
     return res.status(200).json({ scope, weekStart, resetsAt, rows: rows.map((r, i) => rowJson(r, i, user.handle)), me: null, newAchievements: [] });
   } catch (e) {
     console.error(e);

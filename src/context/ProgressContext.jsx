@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 import { useAuth } from './AuthContext.jsx';
 
 const ProgressContext = createContext(null);
@@ -15,12 +15,13 @@ const CLIENT_ID_KEY = 'kaigoKittyClientId';
 /* Nilai yang gagal terkirim (internet putus, sesi habis). Dikirim ulang dengan attemptId yang
    sama, jadi server tidak pernah menghitungnya dua kali. Tiap baris menyimpan pemiliknya. */
 const ANTRE_KEY = 'kk_nilai_antre';
-const bacaAntre = () => { try { const a = JSON.parse(localStorage.getItem(ANTRE_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
+const bacaAntre = () => { try { const a = JSON.parse(localStorage.getItem(ANTRE_KEY) || '[]'); return Array.isArray(a) ? a.filter(x => x?.kirim?.attemptId) : []; } catch { return []; } };
 const tulisAntre = (a) => { try { a.length ? localStorage.setItem(ANTRE_KEY, JSON.stringify(a.slice(-50))) : localStorage.removeItem(ANTRE_KEY); } catch { /* kuota / storage mati */ } };
-const buangAntre = (id) => tulisAntre(bacaAntre().filter(x => x.kirim?.attemptId !== id));
+const buangAntre = (id) => tulisAntre(bacaAntre().filter(x => x.kirim.attemptId !== id));
 const kirimNilai = (kirim) => fetch('/api/progress', {
-  method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(kirim),
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(kirim), signal: AbortSignal.timeout?.(20000),
 });
+const tunggu = (ms) => new Promise(r => setTimeout(r, ms));
 
 export function readGuestProgress() {
   let p = null;
@@ -72,17 +73,21 @@ export function ProgressProvider({ children }) {
     }
   }, [refreshAuth]);
 
-  const kirimAntrean = useCallback(async () => {
+  // Satu putaran pada satu waktu. Urutannya dijaga, karena level berikutnya baru dihitung resmi
+  // kalau level sebelumnya sudah sampai di server.
+  const putaran = useRef(null);
+  const kirimAntrean = useCallback(() => putaran.current ??= (async () => {
     let ada = false;
     for (const x of bacaAntre().filter(x => x.user === userId)) {
       try {
         const r = await kirimNilai(x.kirim);
+        if (r.status >= 500) tulisAntre(bacaAntre().map(y => y.kirim.attemptId === x.kirim.attemptId ? { ...y, coba: (y.coba || 0) + 1 } : y));
         if (r.status === 401 || r.status === 429 || r.status >= 500) break;
         buangAntre(x.kirim.attemptId); ada = true;
       } catch { break; }
     }
     return ada;
-  }, [userId]);
+  })().finally(() => { putaran.current = null; }), [userId]);
 
   const mergeGuestIntoAccount = useCallback(async () => {
     const guest = readGuestProgress();
@@ -130,10 +135,10 @@ export function ProgressProvider({ children }) {
   // Internet kembali: kirim nilai yang tertahan, dan muat progres kalau tadi gagal.
   useEffect(() => {
     if (!isAuthenticated) return;
-    const f = async () => { if (await kirimAntrean() || gagal) { await fetchServerProgress(); await refreshAuth(); } };
-    addEventListener('online', f);
-    return () => removeEventListener('online', f);
-  }, [isAuthenticated, gagal, kirimAntrean, fetchServerProgress, refreshAuth]);
+    const f = async () => { if (document.visibilityState === 'hidden' || !gagal && !bacaAntre().some(x => x.user === userId)) return; if (await kirimAntrean() || gagal) { await fetchServerProgress(); await refreshAuth(); } };
+    addEventListener('online', f); document.addEventListener('visibilitychange', f);
+    return () => { removeEventListener('online', f); document.removeEventListener('visibilitychange', f); };
+  }, [isAuthenticated, userId, gagal, kirimAntrean, fetchServerProgress, refreshAuth]);
 
   useEffect(() => {
     const onStorage = () => setGuestProgress(readGuestProgress());
@@ -146,17 +151,19 @@ export function ProgressProvider({ children }) {
   const submitAttempt = useCallback(async ({ sectionId, levelId, correctCount, totalCount, score, durationMs, attemptId }) => {
     if (isAuthenticated) {
       const kirim = { sectionId, levelId, score, correctCount, totalCount, durationMs, attemptId };
+      const tertahan = () => bacaAntre().some(x => x.user === userId && x.kirim.attemptId !== attemptId && (x.coba || 0) < 5);
       try {
+        if (tertahan()) { await kirimAntrean(); if (tertahan()) throw new Error('antre'); }
         const r = await kirimNilai(kirim);
         if (r.status === 401) throw new Error('not_signed_in');
         const d = await r.json();
         if (!r.ok) throw new Error(d.message || d.error || 'progress_failed');
         buangAntre(attemptId);
-        await fetchServerProgress();
-        await refreshAuth();
+        // Angka terbaru ditunggu sebentar saja: nilainya sudah tersimpan, layar tidak boleh ikut macet.
+        await Promise.race([Promise.all([fetchServerProgress(), refreshAuth()]), tunggu(2500)]);
         return { ok: true, data: d };
       } catch (e) {
-        if (!bacaAntre().some(x => x.kirim?.attemptId === attemptId)) tulisAntre([...bacaAntre(), { user: userId, kirim }]);
+        if (!bacaAntre().some(x => x.kirim.attemptId === attemptId)) tulisAntre([...bacaAntre(), { user: userId, kirim }]);
         return { ok: false, error: e.message };
       }
     } else {
@@ -167,7 +174,7 @@ export function ProgressProvider({ children }) {
       setGuestProgress(guest);
       return { ok: true, guest: true, data: { xpDelta: Math.max(10, Math.round(score / 10) * 10) } };
     }
-  }, [isAuthenticated, userId, fetchServerProgress, refreshAuth]);
+  }, [isAuthenticated, userId, kirimAntrean, fetchServerProgress, refreshAuth]);
 
   const totalXp = isAuthenticated ? (serverProgress?.totalXp ?? 0) : (guestProgress.xp ?? 0);
   const streakCurrent = isAuthenticated ? (serverProgress?.streak?.current ?? 0) : (guestProgress.streak ?? 0);

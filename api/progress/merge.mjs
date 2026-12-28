@@ -1,5 +1,5 @@
 import { db } from '../_db.mjs';
-import { requireUser, computeXpCandidate, computeStars, recomputeAllXp, rejectCrossSite } from '../_auth.mjs';
+import { requireUser, computeXpCandidate, computeStars, recomputeAllXp, syncTotalXp, rejectCrossSite } from '../_auth.mjs';
 import { tooManyWrites } from '../_rate.mjs';
 import { isValidLevel } from '../_sections.mjs';
 
@@ -18,8 +18,11 @@ export default async function handler(req, res) {
 
     const clientId = String(req.body?.clientId || '');
     const entries = Array.isArray(req.body?.entries) ? req.body.entries : [];
+    if (clientId.length > 100 || /[\u0000-\u001f]/.test(clientId)) return res.status(400).json({ error: 'invalid_input', message: 'clientId tidak valid' });
     if (!clientId) return res.status(400).json({ error: 'invalid_input', message: 'clientId required' });
     if (entries.length > 300) return res.status(400).json({ error: 'invalid_input', message: 'too many entries' });
+    if (entries.some(e => !e || typeof e !== 'object' || (Number.isFinite(Number(e.bestScore)) && !Number.isInteger(Number(e.bestScore)))))
+      return res.status(400).json({ error: 'invalid_input', message: 'entries tidak valid' });
 
     // Idempotensi di-scope ke USER, bukan cuma client_id. Dua alasan, dua-duanya nyata:
     //
@@ -85,8 +88,7 @@ export default async function handler(req, res) {
       VALUES (${clientId + '::' + user.id}, ${user.id}, ${merged})
       ON CONFLICT (client_id) DO NOTHING`;
 
-    const totalXp = await recomputeAllXp(sql, user.id);
-    await sql`UPDATE app_users SET total_xp = ${totalXp}, updated_at = now() WHERE id = ${user.id}`;
+    const totalXp = await syncTotalXp(sql, user.id);
 
     return res.status(200).json({ merged, skipped, totalXp, alreadyMerged: false });
   } catch (e) {

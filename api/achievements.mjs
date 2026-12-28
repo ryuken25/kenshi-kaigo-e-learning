@@ -4,8 +4,8 @@ import { requireUser, rejectCrossSite } from './_auth.mjs';
 import { reportClientAchievements, FRAME_TIERS, frameForCount } from './_achievements.mjs';
 
 // GET  /api/achievements — katalog lengkap + status unlock user + tier bingkai.
-// POST /api/achievements — client melaporkan achievement whitelist (ujian/glossary):
-//      body { ids: ['exam-pass', ...] }. Di luar whitelist ditolak diam-diam.
+// POST /api/achievements — client melaporkan achievement whitelist (istilah, soal acak):
+//      body { ids: ['glossary-10', ...] }. Di luar whitelist ditolak diam-diam.
 export default async function handler(req, res) {
   try {
     const sql = db();

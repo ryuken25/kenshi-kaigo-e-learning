@@ -84,7 +84,7 @@ function Furigana({field,mode='kanji',className='',as:Tag='span',variant='defaul
   const tokens=useMemo(()=>lang==='ja'?rapatkan(parseRuby(text)):null,[text,lang]);
   const variantClass=variant==='opt'?'fg--opt':variant==='tight'?'fg--tight':variant==='lg'?'fg--lg':variant==='xl'?'fg--xl':'';
 
-  if(lang==='id')return <Tag lang="id" className={`fg fg--id ${variantClass} ${className}`} data-mode={mode}>{renderParagraphs(text)}{fallback&&<span className="fg__note"> (terjemahan belum tersedia)</span>}</Tag>;
+  if(lang==='id')return <Tag lang="id" className={`fg fg--id ${variantClass} ${className}`} data-mode={mode}>{KANJI_RE.test(text)&&!/[a-z]/i.test(text)?<span lang="ja">{text}</span>:renderParagraphs(text)}{fallback&&<span className="fg__note"> (terjemahan belum tersedia)</span>}</Tag>;
 
   const isTerm=(k)=>!!glossary&&(glossary.has?glossary.has(k):glossary.includes(k))&&typeof onTerm==='function';
   return <Tag lang="ja" className={`fg ${variantClass} ${className}`} data-mode={mode}>{tokens.map((tok,i)=>{

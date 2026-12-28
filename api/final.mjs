@@ -1,7 +1,7 @@
 import { db } from './_db.mjs';
 import { tooManyWrites } from './_rate.mjs';
-import { requireUser, recomputeAllXp, rejectCrossSite } from './_auth.mjs';
-import { reportClientAchievements } from './_achievements.mjs';
+import { requireUser, syncTotalXp, tungguHasil, rejectCrossSite } from './_auth.mjs';
+import { unlockServer } from './_achievements.mjs';
 import finalData from '../src/content/final/index.js';
 import { PARTS, PER_PART, UUID_RE, sanitizeAnswers, finalXpFor, buildReview, isCorrectAnswer } from './_final.mjs';
 
@@ -17,38 +17,25 @@ import { PARTS, PER_PART, UUID_RE, sanitizeAnswers, finalXpFor, buildReview, isC
 // - attemptId wajib UUID; idempotensi per attempt_id+user via final_attempts
 //   (replay mengembalikan response cache, tidak pernah mendobel attempts/XP).
 // - XP ujian disimpan di final_progress.xp_earned; total_xp direcompute gabungan
-//   (recomputeAllXp) dan dicatat ke app_users supaya leaderboard konsisten.
+//   (syncTotalXp) dan dicatat ke app_users supaya leaderboard konsisten.
 // - `review` (GET & POST) cuma {no, chosen, correct} — buildReview di _final.mjs.
 //   Kunci jawaban TIDAK PERNAH dikirim ke client, termasuk untuk soal yang salah.
 const YEARS = Object.keys(finalData).map(Number);
 
-// Achievement ujian dihitung server sekarang (final_progress bisa diverifikasi).
-// Kelimanya ada di whitelist CLIENT_REPORTABLE, jadi unlock lewat jalur yang sama
-// dengan POST /api/achievements (dedupe + sync bingkai sudah termasuk).
-async function unlockExamAchievements(sql, userId, { correct }) {
-  const ids = ['exam-first'];
-  if (correct === PER_PART) ids.push('perfect-part');
-  // PARTS (=5), BUKAN PER_PART (=25). PK final_progress adalah (user_id, year, part)
-  // dengan CHECK part BETWEEN 1 AND 5, jadi COUNT per tahun tidak pernah bisa lebih
-  // dari 5 — syarat "= 25" MUSTAHIL terpenuhi. Akibatnya 'exam-pass' dan
-  // 'exam-all-years' terkunci permanen apa pun yang dikerjakan user, walau ia
-  // menuntaskan kelima bagian dengan nilai sempurna.
-  const doneYears = await sql`SELECT year FROM final_progress WHERE user_id = ${userId} GROUP BY year HAVING COUNT(*) = ${PARTS}`;
-  if (doneYears.length >= 1) ids.push('exam-pass');
-  if (doneYears.length >= YEARS.length) ids.push('exam-all-years');
-  const partsDone = await sql`SELECT COUNT(*)::int n FROM final_progress WHERE user_id = ${userId}`;
-  // Total bagian nyata = 6 tahun x 5 = 30, bukan 50 seperti komentar lama. Jadi
-  // ambang 30 berarti 100%, bukan 60% — dan sesudah perbaikan di atas syaratnya
-  // jadi persis sama dengan exam-all-years, dua lencana untuk satu pencapaian.
-  // 60% dari 30 = 18.
-  if (partsDone[0].n >= 18) ids.push('exam-gold');
-  return reportClientAchievements(sql, userId, ids);
-}
-
-async function syncTotalXp(sql, userId) {
-  const totalXp = await recomputeAllXp(sql, userId);
-  await sql`UPDATE app_users SET total_xp = ${totalXp}, updated_at = now() WHERE id = ${userId}`;
-  return totalXp;
+// Achievement ujian dihitung server dari final_progress. Syaratnya harus cocok dengan teks di
+// src/bahasa/pencapaian.js. Satu tahun = 5 bagian x 25 soal = 125, jadi 60% = 75 dan 90% = 113.
+// Lencana yang sudah terlanjur terbuka tidak dicabut.
+async function unlockExamAchievements(sql, userId) {
+  const tahun = await sql`
+    SELECT year, COUNT(*)::int bagian, SUM(best_correct)::int benar, MAX(best_correct)::int maks
+    FROM final_progress WHERE user_id = ${userId} GROUP BY year`;
+  const lengkap = tahun.filter(t => t.bagian === PARTS), penuh = PARTS * PER_PART, ids = [];
+  if (lengkap.length) ids.push('exam-first');
+  if (lengkap.some(t => t.benar >= penuh * 0.6)) ids.push('exam-pass');
+  if (lengkap.some(t => t.benar >= penuh * 0.9)) ids.push('exam-gold');
+  if (tahun.length >= YEARS.length) ids.push('exam-all-years');
+  if (tahun.some(t => t.maks === PER_PART)) ids.push('perfect-part');
+  return unlockServer(sql, userId, ids);
 }
 
 export default async function handler(req, res) {
@@ -104,11 +91,13 @@ export default async function handler(req, res) {
       const mode = body.mode === 'exam' ? 'exam' : body.mode === 'practice' ? 'practice' : null;
       let durationMs = Number(body.durationMs);
       if (!Number.isFinite(durationMs) || durationMs < 0 || durationMs > 3600000) durationMs = 0;
+      durationMs = Math.round(durationMs);
 
       // Idempotensi di-scope ke user (pola progress.mjs): tanpa AND user_id, replay
       // attemptId user lain membocorkan response mereka.
-      const existingAttempt = await sql`SELECT response FROM final_attempts WHERE attempt_id = ${attemptId} AND user_id = ${user.id}`;
-      if (existingAttempt[0]) return res.status(200).json(existingAttempt[0].response);
+      const ambil = () => sql`SELECT response FROM final_attempts WHERE attempt_id = ${attemptId} AND user_id = ${user.id}`;
+      let lama = await tungguHasil(ambil);
+      if (lama && !lama.pending) return res.status(200).json(lama);
 
       // Hitung ulang jawaban benar dari bank soal — klaim client tidak dipakai.
       const qs = finalData[year].questions.slice((part - 1) * PER_PART, part * PER_PART);
@@ -118,28 +107,44 @@ export default async function handler(req, res) {
 
       const existing = await sql`SELECT * FROM final_progress WHERE user_id = ${user.id} AND year = ${year} AND part = ${part}`;
       const prevXp = existing[0]?.xp_earned || 0;
-      const wasAttempted = Boolean(existing[0]);
-      const xpCandidate = finalXpFor({ correct, isRepeat: wasAttempted });
-      const row = (await sql`
-        INSERT INTO final_progress(user_id, year, part, mode, correct_count, answered, best_correct, attempts, xp_earned, duration_ms, answers, first_done_at, last_attempt)
-        VALUES (${user.id}, ${year}, ${part}, ${mode || existing[0]?.mode || 'practice'}, ${correct}, ${answered}, ${correct}, 1,
-                ${xpCandidate}, ${durationMs}, ${JSON.stringify(clean)}, now(), now())
-        ON CONFLICT (user_id, year, part) DO UPDATE SET
-          mode = EXCLUDED.mode,
-          correct_count = EXCLUDED.correct_count,
-          answered = EXCLUDED.answered,
-          best_correct = GREATEST(final_progress.best_correct, EXCLUDED.best_correct),
-          attempts = final_progress.attempts + 1,
-          xp_earned = GREATEST(final_progress.xp_earned, EXCLUDED.xp_earned),
-          duration_ms = EXCLUDED.duration_ms,
-          answers = CASE WHEN EXCLUDED.best_correct > final_progress.best_correct THEN EXCLUDED.answers ELSE final_progress.answers END,
-          last_attempt = now()
-        RETURNING *
-      `)[0];
+      let row = existing[0];
+      if (!lama) {
+        // Klaim attemptId dan nilainya ditulis dalam SATU statement (driver HTTP Neon: satu statement =
+        // satu transaksi). Kiriman kembar tidak dapat baris klaim, jadi tidak menulis apa pun.
+        // Percobaan pertama atau ulangan ditentukan oleh konfliknya sendiri, bukan oleh SELECT di atas.
+        row = (await sql`
+          WITH klaim AS (
+            INSERT INTO final_attempts(attempt_id, user_id, year, part, response)
+            VALUES (${attemptId}, ${user.id}, ${year}, ${part}, ${JSON.stringify({ pending: true, xpLama: prevXp })})
+            ON CONFLICT (attempt_id) DO NOTHING RETURNING user_id
+          )
+          INSERT INTO final_progress(user_id, year, part, mode, correct_count, answered, best_correct, attempts, xp_earned, duration_ms, answers, first_done_at, last_attempt)
+          SELECT user_id, ${year}::int, ${part}::int, ${mode || existing[0]?.mode || 'practice'}::text, ${correct}::int, ${answered}::int, ${correct}::int, 1,
+                 ${finalXpFor({ correct, isRepeat: false })}::int, ${durationMs}::bigint, ${JSON.stringify(clean)}::jsonb, now(), now()
+          FROM klaim
+          ON CONFLICT (user_id, year, part) DO UPDATE SET
+            mode = EXCLUDED.mode,
+            correct_count = EXCLUDED.correct_count,
+            answered = EXCLUDED.answered,
+            best_correct = GREATEST(final_progress.best_correct, EXCLUDED.best_correct),
+            attempts = final_progress.attempts + 1,
+            xp_earned = GREATEST(final_progress.xp_earned, ${finalXpFor({ correct, isRepeat: true })}::int),
+            duration_ms = EXCLUDED.duration_ms,
+            answers = CASE WHEN EXCLUDED.best_correct > final_progress.best_correct THEN EXCLUDED.answers ELSE final_progress.answers END,
+            last_attempt = now()
+          RETURNING *
+        `)[0];
+        if (!row) {
+          lama = await tungguHasil(ambil);
+          if (!lama) return res.status(409).json({ error: 'attempt_conflict', message: 'attemptId sudah dipakai' });
+          if (!lama.pending) return res.status(200).json(lama);
+          row = (await sql`SELECT * FROM final_progress WHERE user_id = ${user.id} AND year = ${year} AND part = ${part}`)[0];
+        }
+      }
 
-      const xpDelta = Math.max(0, row.xp_earned - prevXp);
-      const totalXp = xpDelta > 0 ? await syncTotalXp(sql, user.id) : await recomputeAllXp(sql, user.id);
-      const newAchievements = await unlockExamAchievements(sql, user.id, { correct: row.best_correct });
+      const xpDelta = Math.max(0, row.xp_earned - (lama ? lama.xpLama : prevXp));
+      const totalXp = await syncTotalXp(sql, user.id);
+      const newAchievements = await unlockExamAchievements(sql, user.id);
 
       const responseBody = {
         ok: true, year, part, correct, answered,
@@ -150,7 +155,7 @@ export default async function handler(req, res) {
         // di final_attempts, jadi replay attemptId yang sama mengembalikan review identik.
         review: buildReview(qs, clean),
       };
-      await sql`INSERT INTO final_attempts(attempt_id, user_id, year, part, response) VALUES (${attemptId}, ${user.id}, ${year}, ${part}, ${JSON.stringify(responseBody)})`;
+      await sql`UPDATE final_attempts SET response = ${JSON.stringify(responseBody)} WHERE attempt_id = ${attemptId} AND user_id = ${user.id}`;
       return res.status(200).json(responseBody);
     }
 

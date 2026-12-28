@@ -17,23 +17,45 @@ import { evaluateAchievements } from './_achievements.mjs';
 // POST /api/friends          → body { action, handle }
 //      action: request | accept | remove | block | unblock
 
-const publicUser = (u) => ({
+// XP dan hari beruntun tidak ikut dikirim (field-nya tidak ada) kalau orangnya mematikan peringkat
+// umum dan belum jadi teman: setelan itu berjanji cuma teman yang bisa melihatnya.
+const publicUser = (u, teman = false) => ({
   handle: u.handle, displayName: u.display_name || u.handle,
   avatarKey: u.avatar_key, avatarFrame: u.avatar_frame,
   characterId: u.character_id || 'momo',
-  totalXp: u.total_xp, streak: u.streak_current,
+  ...(teman || u.visibility !== 'private' ? { totalXp: u.total_xp, streak: u.streak_current } : {}),
 });
 
+const rapikan = (h) => String(h || '').trim().toLowerCase();
+// Pola yang sama dengan HANDLE_RE di profile.mjs dan CHECK di 006.
+const sahHandle = (h) => /^[a-z0-9_]{4,14}$/.test(h);
+
 async function resolveByHandle(sql, handle) {
+  if (!sahHandle(handle)) return null;
   const rows = await sql`
-    SELECT id, handle, display_name, avatar_key, avatar_frame, character_id, total_xp, streak_current
-    FROM app_users WHERE handle=${String(handle || '').trim().toLowerCase()}`;
+    SELECT id, handle, display_name, avatar_key, avatar_frame, character_id, visibility, total_xp,
+           CASE WHEN last_active_date >= (now() AT TIME ZONE timezone)::date - 1 THEN streak_current ELSE 0 END AS streak_current
+    FROM app_users WHERE handle=${handle}`;
   return rows[0] || null;
 }
 
 async function pairRows(sql, a, b) {
   return sql`SELECT user_id, friend_id, status FROM friendships
     WHERE (user_id=${a} AND friend_id=${b}) OR (user_id=${b} AND friend_id=${a})`;
+}
+
+// Terima permintaan `dari` -> `ke` dalam satu statement. Baris yang sudah tidak pending (dibatalkan atau
+// diblokir di saat yang sama) tidak dihidupkan lagi, dan blokir tidak pernah ditimpa.
+async function terima(sql, dari, ke) {
+  const r = await sql`
+    WITH sah AS (
+      UPDATE friendships SET status='accepted', updated_at=now()
+      WHERE user_id=${dari} AND friend_id=${ke} AND status='pending' RETURNING user_id, friend_id
+    )
+    INSERT INTO friendships(user_id, friend_id, status) SELECT friend_id, user_id, 'accepted' FROM sah
+    ON CONFLICT (user_id, friend_id) DO UPDATE SET status='accepted', updated_at=now() WHERE friendships.status <> 'blocked'
+    RETURNING user_id`;
+  return r.length > 0;
 }
 
 export default async function handler(req, res) {
@@ -49,11 +71,11 @@ export default async function handler(req, res) {
       res.setHeader('Cache-Control', 'private, no-store');
 
       // Mode cari: ?q=handle — exact match, plus status relasi dengan user login.
-      const q = String(req.query?.q || '').trim().toLowerCase();
+      const q = rapikan(req.query?.q);
       if (q) {
         const target = await resolveByHandle(sql, q);
         if (!target) return res.status(200).json({ result: null });
-        if (target.id === user.id) return res.status(200).json({ result: { ...publicUser(target), relationship: 'self' } });
+        if (target.id === user.id) return res.status(200).json({ result: { ...publicUser(target, true), relationship: 'self' } });
         const rows = await pairRows(sql, user.id, target.id);
         const mine = rows.find(r => r.user_id === user.id), theirs = rows.find(r => r.user_id === target.id);
         // Diblokir orang lain: jawab seolah username-nya tidak ada. Dulu tampil tombol "Buka blokir"
@@ -64,7 +86,7 @@ export default async function handler(req, res) {
         else if (mine?.status === 'accepted' || theirs?.status === 'accepted') relationship = 'friend';
         else if (mine?.status === 'pending') relationship = 'outgoing';
         else if (theirs?.status === 'pending') relationship = 'incoming';
-        return res.status(200).json({ result: { ...publicUser(target), relationship } });
+        return res.status(200).json({ result: { ...publicUser(target, relationship === 'friend'), relationship } });
       }
 
       // Daftar lengkap. Dua UNION (bukan CASE join): lebih gampang dibaca
@@ -74,11 +96,13 @@ export default async function handler(req, res) {
       // sebagai Momo walaupun mereka memakai Yuki/Luna (search & leaderboard
       // sudah benar — cuma ketiga query inilah yang ketinggalan).
       const friends = await sql`
-        SELECT u.handle, u.display_name, u.avatar_key, u.avatar_frame, u.character_id, u.total_xp, u.streak_current
+        SELECT u.handle, u.display_name, u.avatar_key, u.avatar_frame, u.character_id, u.visibility, u.total_xp,
+               CASE WHEN u.last_active_date >= (now() AT TIME ZONE u.timezone)::date - 1 THEN u.streak_current ELSE 0 END AS streak_current
         FROM friendships f JOIN app_users u ON u.id = f.friend_id
         WHERE f.user_id=${user.id} AND f.status='accepted'
         UNION
-        SELECT u.handle, u.display_name, u.avatar_key, u.avatar_frame, u.character_id, u.total_xp, u.streak_current
+        SELECT u.handle, u.display_name, u.avatar_key, u.avatar_frame, u.character_id, u.visibility, u.total_xp,
+               CASE WHEN u.last_active_date >= (now() AT TIME ZONE u.timezone)::date - 1 THEN u.streak_current ELSE 0 END AS streak_current
         FROM friendships f JOIN app_users u ON u.id = f.user_id
         WHERE f.friend_id=${user.id} AND f.status='accepted'
         ORDER BY total_xp DESC, handle ASC`;
@@ -89,20 +113,24 @@ export default async function handler(req, res) {
       // yang berubah, dan itu terbaca sebagai bug. handle dipakai karena id/created_at
       // tidak ikut di-SELECT jadi tidak sah dipakai di ORDER BY sesudah UNION.
       const incoming = await sql`
-        SELECT u.handle, u.display_name, u.avatar_key, u.avatar_frame, u.character_id, u.total_xp, u.streak_current, f.created_at
+        SELECT u.handle, u.display_name, u.avatar_key, u.avatar_frame, u.character_id, u.visibility, u.total_xp,
+               CASE WHEN u.last_active_date >= (now() AT TIME ZONE u.timezone)::date - 1 THEN u.streak_current ELSE 0 END AS streak_current, f.created_at
         FROM friendships f JOIN app_users u ON u.id = f.user_id
         WHERE f.friend_id=${user.id} AND f.status='pending' ORDER BY f.created_at DESC`;
       const outgoing = await sql`
-        SELECT u.handle, u.display_name, u.avatar_key, u.avatar_frame, u.character_id, u.total_xp, u.streak_current, f.created_at
+        SELECT u.handle, u.display_name, u.avatar_key, u.avatar_frame, u.character_id, u.visibility, u.total_xp,
+               CASE WHEN u.last_active_date >= (now() AT TIME ZONE u.timezone)::date - 1 THEN u.streak_current ELSE 0 END AS streak_current, f.created_at
         FROM friendships f JOIN app_users u ON u.id = f.friend_id
         WHERE f.user_id=${user.id} AND f.status='pending' ORDER BY f.created_at DESC`;
-      return res.status(200).json({ friends: friends.map(publicUser), incoming: incoming.map(publicUser), outgoing: outgoing.map(publicUser) });
+      return res.status(200).json({ friends: friends.map(u => publicUser(u, true)), incoming: incoming.map(u => publicUser(u)), outgoing: outgoing.map(u => publicUser(u)) });
     }
 
     if (req.method === 'POST') {
       const body = req.body || {};
       const action = String(body.action || '');
-      const target = await resolveByHandle(sql, body.handle);
+      const handle = rapikan(body.handle);
+      if (!sahHandle(handle)) return res.status(400).json({ error: 'invalid_input', message: 'Username tidak valid' });
+      const target = await resolveByHandle(sql, handle);
       if (!target) return res.status(404).json({ error: 'user_not_found', message: 'Handle tidak ditemukan' });
       if (target.id === user.id) return res.status(400).json({ error: 'invalid_input', message: 'Tidak bisa untuk diri sendiri' });
       const rows = await pairRows(sql, user.id, target.id);
@@ -113,14 +141,23 @@ export default async function handler(req, res) {
         if (mine?.status === 'blocked') return res.status(403).json({ error: 'blocked', message: 'Tidak bisa mengirim permintaan' });
         if (mine?.status === 'accepted' || theirs?.status === 'accepted') return res.status(409).json({ error: 'already_friends', message: 'Kalian sudah berteman' });
         if (mine?.status === 'pending') return res.status(409).json({ error: 'already_requested', message: 'Permintaan sudah dikirim' });
-        let autoAccepted = false;
-        if (theirs?.status === 'pending') {
-          // Dia sudah minta duluan → langsung sah tanpa round-trip kedua.
-          await sql`UPDATE friendships SET status='accepted', updated_at=now() WHERE user_id=${target.id} AND friend_id=${user.id}`;
-          await sql`INSERT INTO friendships(user_id, friend_id, status) VALUES(${user.id}, ${target.id}, 'accepted') ON CONFLICT (user_id, friend_id) DO UPDATE SET status='accepted', updated_at=now()`;
-          autoAccepted = true;
-        } else {
-          await sql`INSERT INTO friendships(user_id, friend_id, status) VALUES(${user.id}, ${target.id}, 'pending') ON CONFLICT (user_id, friend_id) DO UPDATE SET status='pending', updated_at=now()`;
+        // Dia sudah minta duluan → langsung sah tanpa round-trip kedua.
+        let autoAccepted = theirs?.status === 'pending' && await terima(sql, target.id, user.id);
+        if (!autoAccepted) {
+          const kirim = await sql`
+            INSERT INTO friendships(user_id, friend_id, status) SELECT ${user.id}::uuid, ${target.id}::uuid, 'pending'
+            WHERE NOT EXISTS (SELECT 1 FROM friendships WHERE user_id=${target.id} AND friend_id=${user.id} AND status='blocked')
+            ON CONFLICT (user_id, friend_id) DO NOTHING RETURNING id`;
+          // Dua orang saling minta di saat yang sama: dua-duanya pending, jadi langsung disahkan.
+          // Dikunci berurutan supaya dua permintaan itu tidak saling menunggu.
+          if (kirim.length) autoAccepted = (await sql`
+            WITH dua AS (
+              SELECT id FROM friendships
+              WHERE ((user_id=${user.id} AND friend_id=${target.id}) OR (user_id=${target.id} AND friend_id=${user.id})) AND status='pending'
+              ORDER BY id FOR UPDATE
+            )
+            UPDATE friendships f SET status='accepted', updated_at=now() FROM dua
+            WHERE f.id=dua.id AND (SELECT COUNT(*) FROM dua)=2 RETURNING f.id`).length > 0;
         }
         const newAchievements = await evaluateAchievements(sql, user.id);
         return res.status(200).json({ ok: true, autoAccepted, newAchievements });
@@ -128,8 +165,7 @@ export default async function handler(req, res) {
 
       if (action === 'accept') {
         if (!theirs || theirs.status !== 'pending') return res.status(409).json({ error: 'no_pending_request', message: 'Tidak ada permintaan masuk dari user ini' });
-        await sql`UPDATE friendships SET status='accepted', updated_at=now() WHERE user_id=${target.id} AND friend_id=${user.id}`;
-        await sql`INSERT INTO friendships(user_id, friend_id, status) VALUES(${user.id}, ${target.id}, 'accepted') ON CONFLICT (user_id, friend_id) DO UPDATE SET status='accepted', updated_at=now()`;
+        if (!await terima(sql, target.id, user.id)) return res.status(409).json({ error: 'no_pending_request', message: 'Tidak ada permintaan masuk dari user ini' });
         const newAchievements = await evaluateAchievements(sql, user.id);
         return res.status(200).json({ ok: true, newAchievements });
       }
@@ -154,20 +190,14 @@ export default async function handler(req, res) {
       }
 
       if (action === 'block') {
-        // Blokir membuang baris dua arah, TAPI TIDAK PERNAH baris 'blocked' milik target.
-        // Tanpa pengecualian itu, blokir jadi senjata untuk melepas blokir orang lain:
-        // B blokir A -> A kirim block -> DELETE membuang baris blokir B -> A kirim
-        // unblock -> nol baris tersisa -> permintaan A masuk lagi ke inbox B, dan B
-        // tidak pernah diberi tahu blokirnya hilang. Dua panggilan API, tanpa jejak.
-        // Bandingkan 'remove' di atas yang sudah benar karena difilter status='accepted'.
-        await sql`DELETE FROM friendships
-          WHERE ((user_id=${user.id} AND friend_id=${target.id})
-              OR (user_id=${target.id} AND friend_id=${user.id} AND status <> 'blocked'))`;
-        // ON CONFLICT: DELETE dan INSERT bukan satu transaksi, jadi dua tap tombol
-        // blokir yang beriringan bikin INSERT kedua kena unique violation -> 500,
-        // padahal blokirnya sendiri sudah berhasil.
+        // Urutannya penting: tulis blokir DULU, baru buang baris arah sebaliknya. Dulu DELETE dulu, dan
+        // 'accept' yang jalan bersamaan menulis lagi baris yang baru dihapus, jadi orang yang diblokir
+        // tetap muncul sebagai teman. ON CONFLICT menunggu 'accept' itu selesai, lalu DELETE melihatnya.
+        // Baris 'blocked' milik target TIDAK PERNAH dibuang: kalau dibuang, A yang diblokir B cukup
+        // mengirim block lalu unblock untuk melepas blokir B tanpa jejak.
         await sql`INSERT INTO friendships(user_id, friend_id, status) VALUES(${user.id}, ${target.id}, 'blocked')
           ON CONFLICT (user_id, friend_id) DO UPDATE SET status='blocked', updated_at=now()`;
+        await sql`DELETE FROM friendships WHERE user_id=${target.id} AND friend_id=${user.id} AND status <> 'blocked'`;
         return res.status(200).json({ ok: true });
       }
 

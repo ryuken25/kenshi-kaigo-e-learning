@@ -4,7 +4,8 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { buildIndex, searchGlossary, topTerms, highlight, getBySlug } from './lib/glossarySearch.js';
 import glossaryData from './content/glossary.index.json';
 import Furigana from './Furigana.jsx';
-import {MaskotAktif,useLangMode} from './lib/social.jsx';
+import {MaskotAktif,useLangMode,useAchToast} from './lib/social.jsx';
+import {lihatIstilah} from './lib/laporan.js';
 import {T} from './lib/bahasa.js';
 import {Atas,LangSwitch,CatatanIsi} from './Kerangka.jsx';
 import {NAMA_RUANG} from './Rumah.jsx';
@@ -30,18 +31,20 @@ export function GlossaryPage(){
  return <main className="page istilahPage"><Atas/>
   <h1>{T('Daftar istilah')}</h1>
   <CatatanIsi/>
-  <div className="istilahCari"><label className="isian"><span>{T('Cari kanji, cara baca, atau artinya')}</span><input id="gsearch" type="search" value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==='Escape'&&setInput('')} placeholder="songen, 尊厳, martabat" inputMode="search" autoComplete="off" autoCorrect="off" spellCheck={false}/></label>{input&&<button type="button" className="istilahHapus tap" onClick={()=>setInput('')} aria-label={T('Hapus pencarian')}><X size={20}/></button>}</div>
+  <div className="istilahCari"><label className="isian"><span>{T('Cari kanji, cara baca, atau artinya')}</span><input id="gsearch" type="search" value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==='Escape'&&setInput('')} placeholder="songen, 尊厳, martabat" inputMode="search" autoComplete="off" autoCorrect="off" spellCheck={false}/></label>{input&&<button type="button" className="istilahHapus tap" onClick={()=>{setInput('');document.getElementById('gsearch')?.focus()}} aria-label={T('Hapus pencarian')}><X size={20}/></button>}</div>
   <div className="istilahAlat"><label className="pilihBab"><span className="sr-only">{T('Pilih bab')}</span><select value={section||''} onChange={e=>changeSection(e.target.value||null)}><option value="">{T('Semua bab')}</option>{NAMA_RUANG.map((n,i)=><option key={n} value={i+1}>{i+1}. {T(n)}</option>)}</select></label><LangSwitch mode={lang} setMode={setLang}/></div>
   {!q&&!section&&<section className="istilahSering"><h2>{T('Paling sering keluar')}</h2><div>{top.map(t=><Link key={t.slug} to={`/glossary/${t.slug}`} onClick={simpan} className="istilahKeping tap"><b lang="ja">{t.kanji}</b><small>{T('{n} kali',{n:t.occurrences})}</small></Link>)}</div></section>}
   <p className="muted" aria-live="polite">{total===glossaryData.terms.length?T('{n} istilah',{n:total}):T('{a} dari {n} istilah',{a:total,n:glossaryData.terms.length})}</p>
   {total===0?<div className="kosong"><MaskotAktif mood="surprised"/><p>{T('“{kata}” tidak ditemukan.',{kata:q})}</p><button type="button" className="secondary tap" onClick={()=>setInput('')}>{T('Lihat semua istilah')}</button></div>
-   :<ul className="daftar istilahDaftar">{results.map((t,i)=><li key={t.slug}><Link to={`/glossary/${t.slug}`} className="istilahBaris tap" onClick={simpan} ref={i===loaded-PAGE?newItemRef:null}><span className="istilahKata">{q?<b lang="ja">{highlight(t.kanji,q).map((p,j)=>p.hit?<mark key={j}>{p.t}</mark>:<span key={j}>{p.t}</span>)}</b>:<Furigana field={termField(t)} mode={lang} as="b"/>}<small>{(lang==='kanji'||q)?`${t.reading}, `:''}{t.romaji}</small></span><span className="istilahArti">{t.id.short}</span><ChevronRight size={20}/></Link></li>)}</ul>}
+   :<ul className="daftar istilahDaftar">{results.map((t,i)=><li key={t.slug}><Link to={`/glossary/${t.slug}`} className="istilahBaris tap" onClick={simpan} ref={i===loaded-PAGE?newItemRef:null}><span className="istilahKata">{q?<b lang="ja">{highlight(t.kanji,q).map((p,j)=>p.hit?<mark key={j}>{p.t}</mark>:<span key={j}>{p.t}</span>)}</b>:<Furigana field={termField(t)} mode={lang} as="b"/>}<small>{(lang==='kanji'||q)&&<><span lang="ja">{t.reading}</span>, </>}{t.romaji}</small></span><span className="istilahArti">{t.id.short}</span><ChevronRight size={20}/></Link></li>)}</ul>}
   {remaining>0&&<button type="button" className="secondary big tap" onClick={loadMore}>{T('Tampilkan {n} lagi',{n:Math.min(PAGE,remaining)})}</button>}
  </main>;
 }
 
 export function GlossaryDetail(){
- const {slug}=useParams();const term=getBySlug(slug);const [lang,setLang]=useLangMode('furigana');
+ const {slug}=useParams();const term=getBySlug(slug),toast=useAchToast();
+ useEffect(()=>{if(term)lihatIstilah(term.slug,glossaryData.terms.length).then(toast)},[term?.slug]);
+ const [lang,setLang]=useLangMode('furigana');
  // "Cek istilah lain": bagian jelajah yang SELALU ada di halaman detail. Field `related` di
  // glossary.json kosong untuk 114/114 istilah, jadi bagian "Istilah terkait" tidak pernah tampil sama
  // sekali dan halaman ini jadi jalan buntu. Di sini tetangganya dihitung dari data yang MEMANG
@@ -57,7 +60,7 @@ export function GlossaryDetail(){
  useEffect(()=>{if(term){document.title=`${term.kanji} (${term.romaji}) · Kenshi Kaigo`};return()=>{document.title='Kenshi Kaigo E-Learning'}},[term]);
  if(!term)return <main className="page"><Atas ke="/glossary" label={T('Daftar istilah')}/><h1>{T('Istilah ini tidak ada')}</h1></main>;
  return <main className="page istilahRinci"><Atas ke="/glossary" label={T('Daftar istilah')}><LangSwitch mode={lang} setMode={setLang}/></Atas>
-  <section className="istilahKepala"><Furigana field={termField(term)} mode={lang} as="h1"/><p className="muted">{lang==='kanji'?`${term.reading}, `:''}{term.romaji}</p><p className="istilahSingkat">{term.id.short}</p></section>
+  <section className="istilahKepala"><Furigana field={termField(term)} mode={lang} as="h1"/><p className="muted">{lang==='kanji'&&<><span lang="ja">{term.reading}</span>, </>}{term.romaji}</p><p className="istilahSingkat">{term.id.short}</p></section>
   <CatatanIsi/>
   <p className="istilahPanjang">{term.id.long}</p>
   {term.kanjiBreakdown?.length>0&&<section><h2>{T('Arti tiap kanji')}</h2><ul className="daftar">{term.kanjiBreakdown.map((k,i)=><li className="bedah" key={i}><b lang="ja">{k.char}</b><span>{k.meaning}<small lang="ja">{k.on} / {k.kun}</small></span></li>)}</ul></section>}
@@ -65,7 +68,7 @@ export function GlossaryDetail(){
   {term.related?.length>0&&<section><h2>{T('Istilah yang berhubungan')}</h2><div className="tombolBaris">{term.related.map(r=><Link key={r} className="istilahKeping tap" to={`/glossary/${r}`}><b lang="ja">{getBySlug(r)?.kanji||r}</b></Link>)}</div></section>}
   {term.sections?.length>0&&<section><h2>{T('Dipelajari di')}</h2><div className="tombolBaris">{term.sections.map(s=><Link key={s} className="secondary tap" to={`/section/${s}`}>{T('Bab {n}',{n:s})}, {T(NAMA_RUANG[s-1])}</Link>)}</div></section>}
   {term.external&&<a className="tautan" href={term.external} target="_blank" rel="noreferrer">{T('Lihat di Kenshi Kanji N4')}</a>}
-  <section><h2>{T('Istilah lain')}</h2><ul className="daftar istilahDaftar">{tetangga.map(t=><li key={t.slug}><Link to={`/glossary/${t.slug}`} className="istilahBaris tap"><span className="istilahKata"><b lang="ja">{t.kanji}</b><small>{t.reading}</small></span><span className="istilahArti">{t.id.short}</span><ChevronRight size={20}/></Link></li>)}</ul></section>
+  <section><h2>{T('Istilah lain')}</h2><ul className="daftar istilahDaftar">{tetangga.map(t=><li key={t.slug}><Link to={`/glossary/${t.slug}`} className="istilahBaris tap"><span className="istilahKata"><b lang="ja">{t.kanji}</b><small lang="ja">{t.reading}</small></span><span className="istilahArti">{t.id.short}</span><ChevronRight size={20}/></Link></li>)}</ul></section>
   <p className="teksKecil">{T('Penjelasan ini untuk belajar. Di tempat kerja, ikuti aturan dan arahan di sana.')}</p>
  </main>;
 }
