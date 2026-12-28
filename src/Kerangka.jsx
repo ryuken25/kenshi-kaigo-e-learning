@@ -27,6 +27,12 @@ export function GagalMuat({onUlang}){return <div className="kosong gagalMuat" ro
 export class Jaring extends React.Component{
   state={rusak:false};
   static getDerivedStateFromError(){return {rusak:true}}
+  /* React.lazy mengingat kegagalannya, jadi layar yang gagal diunduh waktu offline cuma sembuh dengan muat ulang.
+     Hanya kalau layar galat ini yang sedang tampil: halaman lain (kuis, formulir) tidak boleh ikut dimuat ulang. */
+  online=()=>{if(this.state.rusak)location.reload()};
+  componentDidMount(){addEventListener('online',this.online)}
+  componentWillUnmount(){removeEventListener('online',this.online)}
+  componentDidCatch(e){if(e?.putus&&navigator.onLine)location.reload()}
   componentDidUpdate(lama){if(this.state.rusak&&lama.alamat!==this.props.alamat)this.setState({rusak:false})}
   render(){return this.state.rusak?<main className="page"><div className="kosong gagalMuat" role="alert"><MaskotAktif mood="sad"/><h1>{T('Halaman ini bermasalah')}</h1><p>{T('Muat ulang dulu. Kalau masih begini, kembali ke Beranda.')}</p><div className="tombolBaris"><button type="button" className="primary big tap" onClick={()=>location.reload()}>{T('Muat ulang')}</button><a className="secondary big tap" href="/belajar">{T('Beranda')}</a></div></div></main>:this.props.children}
 }
@@ -44,6 +50,8 @@ export function Lembar({onClose,label,className='',children}){
       if(e.key!=='Tab'||!isi)return;
       const f=[...isi.querySelectorAll('a[href],button:not(:disabled),input')];if(!f.length)return;
       const a=f[0],z=f[f.length-1];
+      // Fokus bisa jatuh ke luar lembar, misalnya tombol yang baru ditekan jadi mati.
+      if(!isi.contains(document.activeElement)){e.preventDefault();(e.shiftKey?z:a).focus();return}
       if(e.shiftKey&&(document.activeElement===a||document.activeElement===isi)){e.preventDefault();z.focus()}
       else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}
     };

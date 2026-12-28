@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 
 const AuthContext = createContext(null);
 
@@ -13,12 +13,17 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [status, setStatus] = useState('loading'); // loading | authenticated | guest | gagal
 
+  const terakhir = useRef(null); // akun terakhir yang dipakai tab ini
   const fetchSession = useCallback(async () => {
     try {
       const r = await fetch('/api/auth/session', { credentials: 'same-origin' });
       if (!r.ok) throw new Error('sesi ' + r.status);
       const d = await r.json();
       if (d.user) {
+        // Akun lain masuk lewat tab lain. Data akun lama masih ada di memori tab ini, jadi muat ulang penuh.
+        // Ujian akun lama yang belum terkirim tetap aman di antreannya.
+        if (terakhir.current && terakhir.current !== d.user.id) { try { localStorage.removeItem('kk_final_progress') } catch {} window.location.reload(); return; }
+        terakhir.current = d.user.id;
         cekPemilik(d.user.id);
         setUser(d.user);
         setStatus('authenticated');

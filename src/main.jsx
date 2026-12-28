@@ -28,8 +28,8 @@ import './huruf.css';import './dasar.css';import './furigana.css';import './mask
 const RELOAD_KEY='kk_chunk_reloaded';
 function lazyReload(load){
   return React.lazy(()=>load().catch(err=>{
-    // Begitu internet kembali layarnya dimuat ulang sendiri, kecuali sedang mengerjakan soal.
-    if(navigator.onLine===false){addEventListener('online',()=>{if(!/quiz$|bagian|practice|latihan/.test(location.pathname))location.reload()},{once:true});throw err} // memuat ulang tanpa internet cuma membuka halaman galat browser
+    // Memuat ulang tanpa internet cuma membuka halaman galat browser. Jaring yang memuat ulang begitu internet kembali.
+    if(navigator.onLine===false){err.putus=true;throw err}
     let sudah=false; try{sudah=sessionStorage.getItem(RELOAD_KEY)==='1'}catch{}
     if(sudah) throw err;
     try{sessionStorage.setItem(RELOAD_KEY,'1')}catch{}
