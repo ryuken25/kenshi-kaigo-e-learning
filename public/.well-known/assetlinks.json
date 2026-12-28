@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "dev.wyna.kaigo",
+      "sha256_cert_fingerprints": [
+        "E9:54:DE:48:E0:BD:58:79:1D:95:62:20:71:DA:8E:A5:CB:D2:1A:3F:6F:ED:C2:39:93:F2:9F:D2:E8:A6:A0:00"
+      ]
+    }
+  }
+]

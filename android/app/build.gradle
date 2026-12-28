@@ -1,0 +1,28 @@
+plugins { id "com.android.application" }
+
+// Kunci tanda tangan tidak ada di repo. KUNCI = berkas .jks, SANDI = berkas isi password.
+def kunci = System.getenv("KUNCI")
+def sandi = System.getenv("SANDI") ? file(System.getenv("SANDI")).text.trim() : null
+
+android {
+    namespace "dev.wyna.apl"
+    compileSdk 36
+    defaultConfig {
+        applicationId "dev.wyna.kaigo"
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName "1.0"
+        manifestPlaceholders = [host: "kaigo.wyna.dev"]
+        resValue "string", "app_name", "Kenshi Kaigo"
+        resValue "string", "alamat", "https://kaigo.wyna.dev/belajar"
+        resValue "string", "penyedia", "dev.wyna.kaigo.fileprovider"
+        resValue "string", "asset_statements", '[{\\"relation\\":[\\"delegate_permission/common.handle_all_urls\\"],\\"target\\":{\\"namespace\\":\\"web\\",\\"site\\":\\"https://kaigo.wyna.dev\\"}}]'
+    }
+    signingConfigs { if (kunci) rilis { storeFile file(kunci); storePassword sandi; keyAlias "kaigo"; keyPassword sandi } }
+    buildTypes { release { minifyEnabled true; shrinkResources true; if (kunci) signingConfig signingConfigs.rilis } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { checkReleaseBuilds false }
+}
+
+dependencies { implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.7.1" }

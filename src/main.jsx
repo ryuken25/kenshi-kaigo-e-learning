@@ -419,7 +419,7 @@ function Landing(){
     <div className="depanTeks"><p className="depanMerek">Kenshi Kaigo</p>
       <h1>{Tj('Belajar ujian {ujian} pakai bahasa Indonesia',{ujian:<span lang="ja">介護福祉士</span>})}</h1>
       <p>{T('Ada 152 level dan soal ujian asli tahun 2021 sampai 2026, lengkap dengan furigana, terjemahan, dan suara. Semuanya gratis.')}</p>
-      <Link className="primary big tap" to="/login">{T('Masuk dengan email')} <ChevronRight/></Link>
+      <Link className="primary big tap" to="/login">{T('Masuk')} <ChevronRight/></Link>
       <p className="teksKecil">{T('Tidak perlu password. Kami kirim tautan masuk ke email kamu.')}</p>
       <div className="segmen depanBahasa" role="group" aria-label={T('Bahasa aplikasi')}>{BAHASA.map(([k,l])=><button key={k} type="button" lang={k} className={kini===k?'on':''} aria-pressed={kini===k} onClick={()=>setBahasa(k)}>{l}</button>)}</div></div>
     <div className="depanRumah"><Rumah isi={RUMAH_CONTOH} kini={1} pilih={pilih} onPilih={id=>{sfx('lampu');setPilih(id)}} skin={skin} mood="happy" contoh/></div>

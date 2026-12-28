@@ -48,6 +48,7 @@ Set these in Vercel (Project → Settings → Environment Variables). Never comm
 | `DATABASE_URL` | Pooled connection string (runtime). Neon pooled, atau Supabase transaction pooler port `6543` |
 | `DATABASE_URL_UNPOOLED` | Direct/session endpoint; dipakai `run-migration.mjs`, bukan runtime. DDL lewat transaction pooler salah alamat |
 | `APP_URL` | Public origin, e.g. `https://kaigo.wyna.dev`; used to build magic-link URLs |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google sign-in (`api/_google.mjs`); redirect URI is `$APP_URL/api/auth/google/callback` |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` | Mail transport (`587` / `false` for STARTTLS) |
 | `SMTP_USER` / `SMTP_PASS` | Mail credentials |
 | `SMTP_FROM` | From header. **Harus alamat yang diizinkan provider SMTP-nya.** Gmail SMTP menulis ulang From ke akun terautentikasi kecuali alamatnya sudah diverifikasi sebagai "Send mail as" |
@@ -471,3 +472,12 @@ Memulihkan data dari cadangan:
 
 Env yang dibutuhkan di Vercel: `NEON_API_KEY`, `NEON_PROJECT_ID`. Tanpa keduanya cadangan dilewati
 dan keepalive tetap jalan.
+
+## Aplikasi Android
+
+Folder `android/` berisi pembungkus Trusted Web Activity. Situsnya dibuka lewat Chrome di HP, jadi login Google, tautan email, dan pembaruan situs langsung ikut. APK baru hanya perlu dibuat kalau ikon, nama, atau alamat situs berubah. Kunci tanda tangan tidak ada di repo, dan sidik jarinya harus sama dengan `public/.well-known/assetlinks.json`.
+
+```sh
+cd android
+KUNCI=/path/kunci.jks SANDI=/path/kunci.jks.pass gradle assembleRelease
+```

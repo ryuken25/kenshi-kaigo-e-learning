@@ -1,9 +1,13 @@
-import crypto from 'node:crypto';
 import { db } from '../_db.mjs';
-import { hash, cookieHeader } from '../_auth.mjs';
+import { hash, issueSession, safeNext } from '../_auth.mjs';
+import { googleStart, googleCallback } from '../_google.mjs';
 
 export default async function handler(req, res) {
   try {
+    // Dua langkah masuk dengan Google menumpang di function ini (batas 12 function).
+    if (req.query?.google === 'start') return googleStart(req, res);
+    if (req.query?.google === 'callback') return await googleCallback(db(), req, res);
+
     const token = String(req.query?.token || '');
     if (!token) return res.status(400).send('Tautan masuk tidak lengkap.');
 
@@ -25,21 +29,12 @@ export default async function handler(req, res) {
       ON CONFLICT (lower(email)) DO UPDATE SET updated_at = now()
       RETURNING id
     `;
-    const userId = users[0].id;
-
-    const session = crypto.randomBytes(32).toString('base64url');
-    const userAgent = String(req.headers['user-agent'] || '').slice(0, 255);
-    const ipHash = hash(String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || ''));
-    await sql`
-      INSERT INTO app_sessions(user_id, token_hash, expires_at, user_agent, ip_hash)
-      VALUES(${userId}, ${hash(session)}, now() + interval '30 days', ${userAgent}, ${ipHash})
-    `;
+    const sesi = await issueSession(sql, req, users[0].id);
 
     // v8: kembalikan user ke tujuan asal (?next=). Tanpa next tetap /profile —
     // itu titik yang memicu onboarding wizard untuk user baru.
     // Sanitisasi sama seperti magic-link: hanya path relatif internal.
-    let next = String(req.query?.next || '');
-    if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) next = '/profile';
+    const next = safeNext(req.query?.next, '/profile');
 
     // no-store pada respons yang MEMBAWA Set-Cookie sesi. 302 memang tidak
     // heuristically-cacheable menurut RFC 7231 sehingga CDN patuh tidak menyimpannya,
@@ -47,7 +42,7 @@ export default async function handler(req, res) {
     // satu user ke user lain di jaringan yang sama. Dua endpoint auth lain sudah
     // memasang header ini; yang justru membagikan cookie malah belum.
     res.setHeader('Cache-Control', 'no-store');
-    res.setHeader('Set-Cookie', cookieHeader('kaigo_session', session, 60 * 60 * 24 * 30));
+    res.setHeader('Set-Cookie', sesi);
     res.setHeader('Location', process.env.APP_URL ? `${process.env.APP_URL}${next}` : next);
     return res.status(302).send('Berhasil masuk. Mengalihkan…');
   } catch (e) {

@@ -4,6 +4,10 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/api/auth/google/:langkah(start|callback)",
+      "destination": "/api/auth/verify?google=:langkah"
+    },
+    {
       "source": "/suara-soal/:path*",
       "destination": "https://pub-24174eaea8304fe68068ebb99c1bcbe9.r2.dev/suara-soal/:path*"
     },

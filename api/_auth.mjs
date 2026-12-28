@@ -47,6 +47,24 @@ export function rejectCrossSite(req, res) {
   return true;
 }
 
+/** Path tujuan setelah masuk. Hanya path relatif internal, selain itu pakai cadangan. */
+export function safeNext(value, cadangan) {
+  const next = String(value || '');
+  return next.startsWith('/') && !next.startsWith('//') && !/[\\\u0000-\u001f]/.test(next) ? next : cadangan;
+}
+
+/** Buat sesi 30 hari dan kembalikan isi header Set-Cookie-nya. */
+export async function issueSession(sql, req, userId) {
+  const session = crypto.randomBytes(32).toString('base64url');
+  const userAgent = String(req.headers['user-agent'] || '').slice(0, 255);
+  const ipHash = hash(String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || ''));
+  await sql`
+    INSERT INTO app_sessions(user_id, token_hash, expires_at, user_agent, ip_hash)
+    VALUES(${userId}, ${hash(session)}, now() + interval '30 days', ${userAgent}, ${ipHash})
+  `;
+  return cookieHeader('kaigo_session', session, 60 * 60 * 24 * 30);
+}
+
 // Loads authenticated user (full profile incl xp/streak). Returns null if not signed in / expired.
 export async function requireUser(sql, req) {
   const raw = getSessionToken(req);

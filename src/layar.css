@@ -403,6 +403,10 @@ li:last-child>.jadwalKini{margin-bottom:-4px;border-radius:0 0 var(--r) var(--r)
 .masukIsi h1{margin-bottom:14px}
 .masukIsi form,.masukIsi>div{display:grid;gap:14px;justify-items:start}
 .masukIsi form>*{width:100%}
+.masukIsi>.masukGoogle{width:100%}
+.masukIsi>.masukGoogle+.galat{margin-top:12px}
+.masukAtau{display:flex;align-items:center;gap:12px;margin:18px 0 14px;color:var(--muted);font-size:14px}
+.masukAtau::before,.masukAtau::after{content:'';flex:1;height:1px;background:var(--line)}
 .masukIsi>.atasMundur{margin-top:12px;padding-left:0}
 .masukIkon{color:var(--ok)}
 @media(min-width:860px){.masuk{grid-template-columns:1fr 1fr;gap:70px;align-items:center}.masukMaskot{width:min(330px,100%)}}
