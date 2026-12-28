@@ -77,17 +77,17 @@ export function pickLang(field,mode){
  * @param glossary Set/array kanji yang bisa diketuk
  * @param onTerm   (kanji) => void
  */
-function Furigana({field,mode='kanji',className='',as:Tag='span',variant='default',glossary,onTerm}){
+function Furigana({id,field,mode='kanji',className='',as:Tag='span',variant='default',glossary,onTerm}){
   const picked=pickLang(field,mode);
   const lang=picked.lang,fallback=picked.fallback;
   const text=useMemo(()=>lang==='ja'?annotate(picked.text,mode):picked.text,[picked.text,lang,mode]);
   const tokens=useMemo(()=>lang==='ja'?rapatkan(parseRuby(text)):null,[text,lang]);
   const variantClass=variant==='opt'?'fg--opt':variant==='tight'?'fg--tight':variant==='lg'?'fg--lg':variant==='xl'?'fg--xl':'';
 
-  if(lang==='id')return <Tag lang="id" className={`fg fg--id ${variantClass} ${className}`} data-mode={mode}>{KANJI_RE.test(text)&&!/[a-z]/i.test(text)?<span lang="ja">{text}</span>:renderParagraphs(text)}{fallback&&<span className="fg__note"> (terjemahan belum tersedia)</span>}</Tag>;
+  if(lang==='id')return <Tag id={id} lang="id" className={`fg fg--id ${variantClass} ${className}`} data-mode={mode}>{KANJI_RE.test(text)&&!/[a-z]/i.test(text)?<span lang="ja">{text}</span>:renderParagraphs(text)}{fallback&&<span className="fg__note"> (terjemahan belum tersedia)</span>}</Tag>;
 
   const isTerm=(k)=>!!glossary&&(glossary.has?glossary.has(k):glossary.includes(k))&&typeof onTerm==='function';
-  return <Tag lang="ja" className={`fg ${variantClass} ${className}`} data-mode={mode}>{tokens.map((tok,i)=>{
+  return <Tag id={id} lang="ja" className={`fg ${variantClass} ${className}`} data-mode={mode}>{tokens.map((tok,i)=>{
     if(tok.t!=='ruby')return <span key={i}>{tok.v}</span>;
     const clickable=isTerm(tok.base);
     const ruby=<ruby key={i} className={`fg-ruby${clickable?' is-term':''}`}

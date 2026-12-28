@@ -60,7 +60,7 @@ export function GlossaryDetail(){
  useEffect(()=>{if(term){document.title=`${term.kanji} (${term.romaji}) · Kenshi Kaigo`};return()=>{document.title='Kenshi Kaigo E-Learning'}},[term]);
  if(!term)return <main className="page"><Atas ke="/glossary" label={T('Daftar istilah')}/><h1>{T('Istilah ini tidak ada')}</h1></main>;
  return <main className="page istilahRinci"><Atas ke="/glossary" label={T('Daftar istilah')}><LangSwitch mode={lang} setMode={setLang}/></Atas>
-  <section className="istilahKepala"><Furigana field={termField(term)} mode={lang} as="h1"/><p className="muted">{lang==='kanji'&&<><span lang="ja">{term.reading}</span>, </>}{term.romaji}</p><p className="istilahSingkat">{term.id.short}</p></section>
+  <section className="istilahKepala" style={{['--n']:term.kanji.length}}><Furigana field={termField(term)} mode={lang} as="h1"/><p className="muted">{lang==='kanji'&&<><span lang="ja">{term.reading}</span>, </>}{term.romaji}</p><p className="istilahSingkat">{term.id.short}</p></section>
   <CatatanIsi/>
   <p className="istilahPanjang">{term.id.long}</p>
   {term.kanjiBreakdown?.length>0&&<section><h2>{T('Arti tiap kanji')}</h2><ul className="daftar">{term.kanjiBreakdown.map((k,i)=><li className="bedah" key={i}><b lang="ja">{k.char}</b><span>{k.meaning}<small lang="ja">{k.on} / {k.kun}</small></span></li>)}</ul></section>}

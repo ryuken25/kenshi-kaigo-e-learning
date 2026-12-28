@@ -23,7 +23,7 @@ for(const e of document.querySelectorAll('#root *')){if(!vis(e)||e.closest('.sr-
  let clip=false;for(let p=e.parentElement;p;p=p.parentElement){const o=getComputedStyle(p).overflowX;if(o!=='visible'){clip=true;break}}
  if(!clip&&(r.right>vw+1.5||r.left<-1.5))out.push('OUT '+name(e)+' '+Math.round(r.left)+'-'+Math.round(r.right));
  if(e.matches('a,button,input,select,[role=button]')&&!e.disabled){const inline=e.closest('p')||getComputedStyle(e).display==='inline';if(!inline&&(r.height<43.5||r.width<43.5)&&!(e.matches('input[type=checkbox]')))out.push('TAP '+name(e)+' '+Math.round(r.width)+'x'+Math.round(r.height));
-  if(!(e.innerText||e.getAttribute('aria-label')||e.labels?.length||e.placeholder||e.querySelector('title')))out.push('NONAME '+name(e));}
+  if(!(e.innerText||e.getAttribute('aria-label')||document.getElementById(e.getAttribute('aria-labelledby')?.split(' ')[0])||e.labels?.length||e.placeholder||e.querySelector('title')))out.push('NONAME '+name(e));}
  const own=[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim());
  if(own){const c=getComputedStyle(e);if(e.scrollWidth>e.clientWidth+2&&c.overflowX==='hidden'&&!e.closest('.tombolBeranda'))out.push('CUT '+name(e)+' '+e.innerText.slice(0,30));
   if(e.closest('[disabled],[aria-disabled=true]'))continue;let bg=null,img=false,op=1;for(let p=e;p;p=p.parentElement){const s=getComputedStyle(p);op*=+s.opacity;const b=px(s.backgroundColor);if(s.backgroundImage!=='none')img=true;if(b[3]>.98){bg=b;break}}

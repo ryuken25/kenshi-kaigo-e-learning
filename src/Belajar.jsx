@@ -230,6 +230,7 @@ export function Quiz(){
 
   const isLastInRound = qi===roundQuestions.length-1;
   const next=()=>{
+    window.scrollTo(0,0); // soal baru selalu mulai dari atas, juga sesudah layar digulir ke jawaban benar
     if(!isLastInRound){ setQi(x=>x+1); setSelected(null); return; }
     if(wrongThisRound.length>0){
       setRoundQuestions(wrongThisRound);

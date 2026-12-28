@@ -106,11 +106,14 @@ li:last-child>.jadwalKini{margin-bottom:-4px;border-radius:0 0 var(--r) var(--r)
 .soalDengar[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
 .kuisKanan{display:flex;flex-direction:column;gap:14px;min-width:0}
 .pilihan{display:grid;gap:9px}
-.opsi{display:flex;align-items:center;gap:13px;min-height:62px;padding:10px 16px 10px 12px;border-radius:var(--r-s);background:var(--surface);cursor:pointer;transition:background-color .2s,color .2s,opacity .25s,transform .16s var(--keluar)}
+.opsi{position:relative;display:flex;align-items:center;gap:13px;min-height:62px;padding:10px 16px 10px 12px;border-radius:var(--r-s);background:var(--surface);cursor:pointer;transition:background-color .2s,color .2s,opacity .25s,transform .16s var(--keluar)}
 .opsi:active{transform:scale(.985)}
 .opsi .fg{flex:1;min-width:0;font-weight:500}
 .opsi .fg[data-mode=kanji],.opsi .fg--id{line-height:1.6}
 .opsiNomor{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--surface2);color:var(--accent);font-weight:900;transition:background-color .2s,color .2s}
+.opsiTombol{position:absolute;inset:0;border-radius:inherit;scroll-margin:96px 0 124px}
+.opsiTombol:focus-visible{outline-offset:-3px;border-radius:inherit}
+.opsi .is-term{position:relative;padding-block:4px;margin-block:-4px}
 .opsiPilih{background:var(--accent-soft)}
 .pilihan>.opsi{scroll-margin:96px 0 124px}
 .opsiDibaca{box-shadow:inset 0 0 0 2px var(--accent)}
@@ -242,7 +245,7 @@ li:last-child>.jadwalKini{margin-bottom:-4px;border-radius:0 0 var(--r) var(--r)
 .istilahKeping{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;max-width:100%;text-align:left;min-height:44px;padding:9px 14px;border-radius:var(--r-s);background:var(--surface)}
 .istilahKeping small{color:var(--muted)}
 .materiPage .kakiKuis{margin-top:auto}
-.termSheet h2{margin:2px 0 8px;font-size:min(clamp(26px,6vw,44px),8.2cqi)}
+.termSheet h2{margin:2px 0 8px;font-size:min(clamp(26px,6vw,44px),7.5cqi)}
 .termSheet{container-type:inline-size}
 .termSheetShort{font-weight:700;font-size:18px;margin-bottom:8px}
 
@@ -299,7 +302,7 @@ li:last-child>.jadwalKini{margin-bottom:-4px;border-radius:0 0 var(--r) var(--r)
 .istilahBaris svg{color:var(--muted)}
 .istilahDaftar mark{background:var(--lamp);color:var(--lamp-ink);border-radius:3px}
 .istilahKepala{text-align:center;padding:18px 0 6px;container-type:inline-size}
-.istilahKepala h1.fg{font-size:min(clamp(28px,9vw,60px),11cqi);font-family:var(--font-jp);font-weight:700}
+.istilahKepala h1.fg{font-size:min(clamp(28px,9vw,60px),11cqi,calc(100cqi/(var(--n,8) + .8)));font-family:var(--font-jp);font-weight:700}
 .istilahKepala h1.fg[data-mode=kanji],.istilahKepala h1.fg--id{line-height:1.4}
 .istilahSingkat{font-weight:900;font-size:21px;margin-top:8px}
 .istilahPanjang{font-size:17px}
@@ -329,7 +332,7 @@ li:last-child>.jadwalKini{margin-bottom:-4px;border-radius:0 0 var(--r) var(--r)
 .kosong .maskotSapa,.kosong>.mk{width:140px}
 .kosong p{max-width:34ch}
 .peringkat .orang{flex-wrap:nowrap}
-.peringkat .orangTeks small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.orangTeks small{text-wrap:balance}
 @media(max-width:480px){.peringkat .orang{column-gap:10px}.peringkat .avatarWrap{width:40px!important;height:40px!important}}
 .orang:has(.orangMenu){flex-wrap:nowrap}
 .orangMenu{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:var(--muted)}
@@ -368,9 +371,11 @@ li:last-child>.jadwalKini{margin-bottom:-4px;border-radius:0 0 var(--r) var(--r)
 .profilUbah{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--surface);color:var(--accent)}
 .profilPage .pintu{width:100%;min-height:64px;text-align:left}
 .setelan{display:grid;gap:26px}
+.setelan [data-sfx]>*+*{border-top:1px solid var(--line)}
 .setelan h2{margin-bottom:10px;font-size:20px}
 .setelan .segmen+p{margin-top:10px}
-@media(min-width:900px){.profilPage{max-width:1000px}.profilKepala{padding-right:0}.setelan{grid-template-columns:1fr 1fr;gap:30px 40px}}
+@media(min-width:900px){.profilPage{max-width:1000px}.profilKepala{padding-right:0}.setelan{display:block;columns:2;column-gap:40px}.setelan section{break-inside:avoid;padding-bottom:28px}}
+@media(max-width:400px){.profilKepala{gap:14px}.profilKepala .avatarWrap{width:64px!important;height:64px!important}}
 .ubahProfil{display:grid;gap:14px}
 .ubahBaris{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}
 .ubahBaris .secondary{min-height:52px}
@@ -419,7 +424,7 @@ li:last-child>.jadwalKini{margin-bottom:-4px;border-radius:0 0 var(--r) var(--r)
 .masukAtau::before,.masukAtau::after{content:'';flex:1;height:1px;background:var(--line)}
 .masukIsi>.atasMundur{margin-top:12px;padding-left:0}
 .masukIkon{color:var(--ok)}
-@media(min-width:860px){.masuk{grid-template-columns:1fr 1fr;gap:70px;align-items:center}.masukMaskot{width:min(330px,100%)}}
+@media(min-width:860px),(min-width:700px) and (max-height:520px) and (orientation:landscape){.masuk{grid-template-columns:1fr 1fr;gap:70px;align-items:center}.masukMaskot{width:min(330px,100%)}}
 
 /* ---------- gerak khas tiap layar ----------
    Tidak ada animasi serba-guna "semua muncul dari bawah". Tiap layar bergerak menurut isinya:
@@ -478,7 +483,7 @@ li:last-child>.jadwalKini{margin-bottom:-4px;border-radius:0 0 var(--r) var(--r)
 @media(max-width:899px){html:has(.kakiKuis .bahas){scroll-padding-bottom:min(272px,45dvh)}}
 @media(max-width:1023px){html:has(.navUtama){scroll-padding-bottom:calc(78px + env(safe-area-inset-bottom))}}
 /* Layar sangat pendek (zoom 400%): bilah tidak lagi menempel supaya isinya kebagian tempat. */
-@media(max-height:400px){.kepala,.barFokus,.nomorPita,.kakiKuis{position:static}}
+@media(max-height:400px) and (max-width:699px){.kepala,.barFokus,.nomorPita,.kakiKuis{position:static}}
 /* HP miring: soal dan pilihan berdampingan, menu dan bilah atas dibuat rendah. */
 @media(max-height:520px) and (min-width:700px) and (orientation:landscape){
 .app:not(.appPolos):not(.appFokus){--bawah:calc(46px + env(safe-area-inset-bottom))}
@@ -486,7 +491,7 @@ li:last-child>.jadwalKini{margin-bottom:-4px;border-radius:0 0 var(--r) var(--r)
 .navTaut{display:flex;justify-content:center;gap:7px;min-height:44px}.navUtama{padding-block:1px env(safe-area-inset-bottom)}
 .barFokus{padding-block:4px}.fokusAlat{margin:2px 0 6px}
 .kuisIsi{grid-template-columns:1fr 1fr;grid-template-rows:auto;gap:24px;align-items:start}
-.kuis .soal{position:sticky;top:64px}
+.kuis .soal{position:sticky;top:min(64px,calc(100dvh - var(--tinggi,0px) - 12px))}
 .kuis .soalTeks.fg{font-size:18px}
 .kakiKuis,.kakiKuis:has(.bahas){margin:0;padding:8px 0 calc(8px + env(safe-area-inset-bottom))}.kakiKuis:has(.bahas){padding-inline:12px}.kakiKuis .big{min-height:46px}
 .bahas>div{max-height:34dvh}
@@ -500,7 +505,7 @@ li:last-child>.jadwalKini{margin-bottom:-4px;border-radius:0 0 var(--r) var(--r)
 .tahunBagian i{border:1px solid CanvasText}
 }
 .kosong h1{font-size:clamp(22px,5vw,28px)}
-.profilKepala h1{font-size:clamp(22px,5.6vw,34px);overflow-wrap:anywhere}
+.profilKepala h1{font-size:clamp(20px,5.6vw,34px);overflow-wrap:anywhere}
 .profilKepala>div{min-width:0;flex:1}
 /* Pembahasan yang masih bisa digulir memudar di tepi bawahnya, supaya tidak dikira sudah habis. */
 .bahas>div:not(.bahasMaskot){mask-image:linear-gradient(#000 calc(100% - 20px),transparent);padding-bottom:18px}
@@ -508,3 +513,8 @@ li:last-child>.jadwalKini{margin-bottom:-4px;border-radius:0 0 var(--r) var(--r)
 @media(min-width:900px){.materiPage .kakiKuis{margin-top:30px}}
 @media(max-width:480px){.pencapaianKepala{display:grid;grid-template-columns:64px 1fr;gap:10px 14px}.pencapaianKepala .avatarWrap{width:64px!important;height:64px!important}.pencapaianKepala>div:last-child{display:contents}.pencapaianKepala p{grid-column:1/-1;margin:0}.pencapaianKepala h1{align-self:center;margin:0}}
 .masukIsi [role=status]+.big{margin-top:16px}
+.tanya h2{overflow-wrap:anywhere;padding-right:52px}
+@media(max-width:359px){.istilahAlat{flex-wrap:wrap}.pilihBab{flex-basis:100%;max-width:none}}
+@media(min-width:1024px) and (max-width:1160px){.depan{gap:28px;padding-inline:28px}.depanRumah{padding:0 8px}}
+@media(min-width:700px) and (max-height:520px) and (orientation:landscape){.masuk{gap:40px}.masukMaskot{width:min(230px,100%)}}
+@media(max-width:379px){.profilKepala{position:relative;gap:12px}.profilKepala .avatarWrap{width:52px!important;height:52px!important}.profilKepala .muted{padding-right:52px}.profilUbah{position:absolute;right:0;bottom:-18px}.profilKepala h1{font-size:19px}}

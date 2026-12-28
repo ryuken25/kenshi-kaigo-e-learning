@@ -1,7 +1,7 @@
 /* Kuis.jsx: potongan layar soal yang dipakai kuis level, soal acak, latihan bebas, dan ujian.
    Semua teks Jepang tetap lewat <Furigana>. Di HP: soal, pilihan, lalu kaki yang menempel di
    bawah. Di layar lebar: soal di kiri, pilihan dan pembahasan di kanan. */
-import React,{useEffect,useLayoutEffect,useRef} from 'react';
+import React,{useEffect,useId,useLayoutEffect,useRef} from 'react';
 import {Check,X,Volume2,Square} from 'lucide-react';
 import Furigana from './Furigana.jsx';
 import {MaskotAktif} from './lib/social.jsx';
@@ -16,7 +16,7 @@ export function useTombolKuis({jumlah,onPilih,onLanjut,onMundur}){
   useEffect(()=>{
     const k=e=>{
       const {jumlah:j,onPilih:p,onLanjut:l,onMundur:m}=f.current;
-      if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||document.querySelector('[role=dialog]')||/INPUT|TEXTAREA/.test(e.target.tagName))return;
+      if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.repeat||document.querySelector('[role=dialog]')||/INPUT|TEXTAREA/.test(e.target.tagName))return;
       const n=Number(e.key);
       if(n>=1&&n<=j&&tombolAngkaAktif()){e.preventDefault();hentikan();p(n-1);return}
       if(e.key==='Enter'&&l&&!e.target.closest?.('button,a,summary,[role=button]:not([aria-disabled])')){e.preventDefault();l();return}
@@ -38,6 +38,7 @@ export function IsiKuis({children}){
     const pas=matchMedia(PAS).matches,soal=isi.querySelector('.soal'),pilihan=isi.querySelector('.pilihan');
     const luber=k=>k.scrollHeight>k.clientHeight+1;
     const kecilkan=k=>{let s=1;k.style.setProperty('--skala',s);while(pas&&s>.64&&luber(k))k.style.setProperty('--skala',s=Math.round((s-.03)*100)/100)};
+    soal.style.setProperty('--tinggi',soal.offsetHeight+'px'); // dipakai HP miring: soal panjang menempel di ujung bawahnya
     isi.style.removeProperty('--kiri');kecilkan(soal);kecilkan(pilihan);
     if(!pas)return;
     // Soal kasus panjang dengan pilihan pendek: kolom kiri dilebarkan.
@@ -68,10 +69,12 @@ export function Soal({ja,id,mode,glossary,onTerm,gambar,info,opsi=[]}){
 
 /** Kanji di pilihan baru bisa dibuka artinya SESUDAH pilihan itu dipilih. Sebelumnya hampir seluruh
     baris berisi kanji yang bisa disentuh, jadi mau menjawab malah kamusnya yang terbuka.
+    Tombolnya lapisan bening selebar baris (.opsiTombol), bukan pembungkusnya: tombol tidak boleh
+    berisi tombol lain (kanji tadi). Kliknya naik ke onClick pembungkus.
     opsi=[{ja,id}]. `kunci` null = jangan bocorkan jawaban benar, cuma tandai pilihan user.
     `nilai` true/false/null = apakah pilihan user benar (null = belum/tidak dinilai). */
 export function Pilihan({opsi,pilih,nilai=null,kunci=null,kunciTerkunci=false,onPilih,mode,glossary,onTerm}){
-  const {bagian}=usePembaca(),pilihIni=i=>{hentikan();onPilih(i)},ref=useRef(null);
+  const {bagian}=usePembaca(),pilihIni=i=>{hentikan();onPilih(i)},ref=useRef(null),kode=useId();
   // Di HP pilihan yang sedang dibaca bisa di luar layar: ikut digulir.
   useEffect(()=>{if(bagian>=0&&bagian!==null)ref.current.children[bagian]?.scrollIntoView({block:'nearest',behavior:caraGulir()})},[bagian]);
   // Di HP lembar pembahasan menutup pilihan: gulir sampai jawaban benarnya kelihatan di atas lembar.
@@ -82,9 +85,10 @@ export function Pilihan({opsi,pilih,nilai=null,kunci=null,kunciTerkunci=false,on
     if(lebih>0)window.scrollBy({top:lebih,behavior:caraGulir()})},[nilai,pilih]);
   return <div ref={ref} className="pilihan" data-sfx="own" role="group" aria-label={T('Pilihan jawaban')}>{opsi.map((o,i)=>{
     const ini=pilih===i,benar=nilai!==null&&(kunci===i||(ini&&nilai)),salah=nilai===false&&ini;
-    return <div key={i} role={kunciTerkunci?undefined:'button'} tabIndex={kunciTerkunci?-1:0} aria-pressed={kunciTerkunci?undefined:ini} data-kunci={kunciTerkunci||undefined} className={`opsi tap ${ini?'opsiPilih':''} ${benar?'opsiBenar':''} ${salah?'opsiSalah':''} ${kunciTerkunci&&!benar&&!salah?'opsiLewat':''} ${bagian===i?'opsiDibaca':''}`} onClick={()=>pilihIni(i)} onKeyDown={e=>{if(e.target===e.currentTarget&&(e.key==='Enter'||e.key===' ')&&!(kunciTerkunci&&e.key==='Enter')){e.preventDefault();pilihIni(i)}}}>
-      <span className="opsiNomor">{benar?<Check size={19} strokeWidth={3} aria-label={T('Benar')}/>:salah?<X size={19} strokeWidth={3} aria-label={T('Salah')}/>:i+1}</span>
-      <Furigana field={o} mode={mode} variant="opt" glossary={ini||kunciTerkunci?glossary:undefined} onTerm={onTerm}/>
+    return <div key={i} data-kunci={kunciTerkunci||undefined} className={`opsi tap ${ini?'opsiPilih':''} ${benar?'opsiBenar':''} ${salah?'opsiSalah':''} ${kunciTerkunci&&!benar&&!salah?'opsiLewat':''} ${bagian===i?'opsiDibaca':''}`} onClick={()=>pilihIni(i)}>
+      <span className="opsiTombol" role="button" tabIndex={0} aria-pressed={ini} aria-disabled={kunciTerkunci||undefined} aria-labelledby={`${kode}n${i} ${kode}t${i}`} onKeyDown={e=>{if((e.key==='Enter'||e.key===' ')&&!(kunciTerkunci&&e.key==='Enter')){e.preventDefault();pilihIni(i)}}}/>
+      <span id={`${kode}n${i}`} className="opsiNomor">{benar?<Check size={19} strokeWidth={3} aria-label={T('Benar')}/>:salah?<X size={19} strokeWidth={3} aria-label={T('Salah')}/>:i+1}</span>
+      <Furigana id={`${kode}t${i}`} field={o} mode={mode} variant="opt" glossary={ini||kunciTerkunci?glossary:undefined} onTerm={onTerm}/>
     </div>})}</div>;
 }
 
