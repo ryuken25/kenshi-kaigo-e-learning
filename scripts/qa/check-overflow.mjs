@@ -10,7 +10,7 @@ import {spawn,execSync} from 'node:child_process';
 import {createRequire} from 'node:module';
 import fs from 'node:fs';
 const W=(process.argv[2]||'320,390,768,1024,1440').split(',').map(Number),MODE=(process.argv[3]||'light').split(','),CHAR=(process.argv[4]||'momo').split(','),BHS=(process.argv[5]||'id').split(',');
-const RUTE='/ /login /belajar /section/2 /section/13 /section/2/level/4 /section/1/level/1/materi /section/2/level/4/materi /section/2/level/4/quiz /section/2/recap /practice /ujian /ujian/2025 /ujian/2025/bagian/1 /ujian/latihan /glossary /glossary/songen /friends /leaderboard /achievements /tema /profile /profile/ubah'.split(' ');
+const RUTE='/ /login /privasi /belajar /section/2 /section/13 /section/2/level/4 /section/1/level/1/materi /section/2/level/4/materi /section/2/level/4/quiz /section/2/recap /practice /ujian /ujian/2025 /ujian/2025/bagian/1 /ujian/latihan /glossary /glossary/songen /friends /leaderboard /achievements /tema /profile /profile/ubah'.split(' ');
 let chromium;
 try{const req=createRequire(import.meta.url);({chromium}=req(process.env.PLAYWRIGHT_PATH||execSync('npm root -g').toString().trim()+'/playwright'))}catch{console.error('Playwright tidak ditemukan.');process.exit(2)}
 if(!fs.existsSync('dist/index.html')){console.error('dist/ belum ada, jalankan vite build dulu.');process.exit(2)}
@@ -29,7 +29,7 @@ for(const e of document.querySelectorAll('#root *')){if(!vis(e)||e.closest('.sr-
   if(e.closest('[disabled],[aria-disabled=true]'))continue;let bg=null,img=false,op=1;for(let p=e;p;p=p.parentElement){const s=getComputedStyle(p);op*=+s.opacity;const b=px(s.backgroundColor);if(s.backgroundImage!=='none')img=true;if(b[3]>.98){bg=b;break}}
   if(!bg)bg=px(getComputedStyle(document.body).backgroundColor);const f=px(c.color);const a=f[3]*op;const m=f.slice(0,3).map((v,i)=>v*a+bg[i]*(1-a));const l1=lum(m),l2=lum(bg);const k=(Math.max(l1,l2)+.05)/(Math.min(l1,l2)+.05);const fs=parseFloat(c.fontSize);if(k<((fs>=24||fs>=18.7&&+c.fontWeight>=700)?3:4.5)&&!img)out.push('CR '+k.toFixed(2)+' '+name(e)+' "'+e.innerText.slice(0,20)+'"');if(fs<12)out.push('SMALL '+fs+' '+name(e));}
 }
-if(!['/','/login','/onboarding'].includes(location.pathname)&&location.pathname!=='/belajar'&&![...document.querySelectorAll('main a,main button')].some(a=>/beranda|home|ホーム/i.test(a.innerText+(a.getAttribute('aria-label')||''))))out.push('NOHOME');
+if(!['/','/login','/privasi','/onboarding'].includes(location.pathname)&&location.pathname!=='/belajar'&&![...document.querySelectorAll('main a,main button')].some(a=>/beranda|home|ホーム/i.test(a.innerText+(a.getAttribute('aria-label')||''))))out.push('NOHOME');
 if(document.querySelectorAll('h1').length!==1)out.push('H1 '+document.querySelectorAll('h1').length);
 return [...new Set(out)]};
 const temuan=new Map();

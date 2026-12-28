@@ -44,7 +44,7 @@ export default function Kaki({masuk}){
     <div className="kakiIsi"><div className="kakiDalam">
       <div className="kakiMerek"><b>Kenshi Kaigo</b><p>{Tj('Belajar ujian {ujian} dalam bahasa Indonesia, gratis.',{ujian:<span lang="ja">介護福祉士</span>})}</p></div>
       {masuk&&<nav className="kakiTaut" aria-label={T('Halaman lain')}>{TAUT.map(([to,t])=><Link key={to} to={to} className="tap">{T(t)}</Link>)}</nav>}
-      <p className="kakiKredit">{Tj('Semua suara memakai {suara}. Situs ini dibuat oleh {pembuat}.',{suara:<a href="https://voicevox.hiroshiba.jp/nemo/" target="_blank" rel="noreferrer">VOICEVOX Nemo</a>,pembuat:<a href="https://wyna.dev" target="_blank" rel="noreferrer">Wyna Dev</a>})}</p>
+      <p className="kakiKredit">{Tj('Semua suara memakai {suara}. Situs ini dibuat oleh {pembuat}.',{suara:<a href="https://voicevox.hiroshiba.jp/nemo/" target="_blank" rel="noreferrer">VOICEVOX Nemo</a>,pembuat:<a href="https://wyna.dev" target="_blank" rel="noreferrer">Wyna Dev</a>})} <Link to="/privasi">{T('Privasi')}</Link></p>
     </div></div>
   </footer>;
 }

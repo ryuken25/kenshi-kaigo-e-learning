@@ -73,9 +73,9 @@ export function Shell({children}){
   const skin=useSkin();useBahasa();
   const [gelap,setGelap]=useDarkMode();
   useEffect(()=>{window.scrollTo(0,0)},[p,search.includes('q=')?'':search]);
-  const polos=p==='/'||p==='/login'||status!=='authenticated',fokus=FOKUS.test(p);
+  const polos=p==='/'||p==='/login'||p==='/privasi'||status!=='authenticated',fokus=FOKUS.test(p);
   const isi=n=>loading?'…':n;
-  if(polos||fokus)return <div className={`app ${fokus?'appFokus':'appPolos'}`}>{children}{(p==='/'||p==='/login')&&<Kaki/>}</div>;
+  if(polos||fokus)return <div className={`app ${fokus?'appFokus':'appPolos'}`}>{children}{(p==='/'||p==='/login'||p==='/privasi')&&<Kaki/>}</div>;
   return <div className="app">
     <header className="kepala"><div className="kepalaIsi">
       <Link to="/belajar" className="merek" aria-label={T('Kenshi Kaigo, ke beranda')}><img src={charPath(skin)} alt="" width="40" height="40"/><b>Kenshi Kaigo</b></Link>

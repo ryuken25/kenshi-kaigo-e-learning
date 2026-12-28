@@ -209,8 +209,8 @@ console counterpart; real iOS Safari on hardware is the one thing no script cove
 
 ### Auth gate: guest mode is gone
 
-`RequireAuth` (an `<Outlet/>` wrapper in `main.jsx`) gates every learning route. Only `/` (landing)
-and `/login` are open; anything else redirects to `/login?next=<path>`, and the magic link carries
+`RequireAuth` (an `<Outlet/>` wrapper in `main.jsx`) gates every learning route. Only `/` (landing),
+`/login` and `/privasi` are open; anything else redirects to `/login?next=<path>`, and the magic link carries
 `next` through `/api/auth/verify` so the user lands where they started (the redirect target is
 sanitized against `//` and backslash open-redirects).
 

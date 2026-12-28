@@ -50,6 +50,7 @@ installTapSfx();
 // dibuka di load pertama. Wrapper komponen (bukan .then m=>({default:m.X})) supaya
 // validate:jsx tetap melihat deklarasi <FinalHome/> dkk di file ini.
 const Login=lazyReload(()=>import('./Login.jsx'));
+const Privasi=React.lazy(()=>import('./Privasi.jsx'));
 const FinalHome=lazyReload(()=>import('./FinalTest.jsx').then(m=>({default:m.FinalHome})));
 const FinalYear=lazyReload(()=>import('./FinalTest.jsx').then(m=>({default:m.FinalYear})));
 const FinalQuiz=lazyReload(()=>import('./FinalTest.jsx').then(m=>({default:m.FinalQuiz})));
@@ -431,6 +432,7 @@ function AppShell(){
   return <BrowserRouter><ThemeApply/><Shell><Suspense fallback={<main className="page"><Memuat/></main>}><Routes>
     <Route path="/" element={<Landing/>}/>
     <Route path="/login" element={<Login/>}/>
+    <Route path="/privasi" element={<Privasi/>}/>
     {/* v8 (doc 50): WAJIB LOGIN. Semua route belajar butuh sesi; tamu diarahkan ke
         /login?next=<tujuan> dan magic-link mengembalikan mereka ke tujuan itu. */}
     <Route element={<RequireAuth/>}>
