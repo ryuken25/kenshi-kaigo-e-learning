@@ -22,7 +22,8 @@
 .navTaut[aria-current]{background:var(--lamp);color:var(--lamp-ink);--ikon2:#fffaf2}
 .navTaut:focus-visible{outline-color:var(--lamp);outline-offset:-3px}
 :is(.navTaut,.tabSosial a)[aria-current]:focus-visible{outline-color:var(--lamp-ink);outline-offset:-3px}
-@media(max-width:410px){.kepalaIsi{gap:8px;padding:0 14px}.kepalaAngka small{display:none}.kepalaAngka a{padding:0 6px}.merek b{font-size:15px;padding-right:9px}.merek img{width:38px;height:38px}}
+@media(max-width:449px){.kepalaIsi{gap:8px;padding:0 14px}.kepalaAngka small{display:none}.kepalaAngka a{padding:0 6px}.merek b{font-size:15px;padding-right:9px}.merek img{width:38px;height:38px}}
+@media(max-width:374px){.kepalaIsi{gap:4px;padding:0 10px}}
 @media(max-width:359px){.merek b span{display:none}}
 @media(min-width:1024px){.app{--bawah:0px}.app:not(.appPolos):not(.appFokus){--atas:calc(70px + env(safe-area-inset-top))}.navUtama{position:static;display:flex;gap:2px;padding:0;background:none;border:0;margin:0 auto}.navTaut{display:flex;gap:7px;min-height:44px;padding:0 12px;font-size:15px;color:var(--ink)}.navTaut:not([aria-current]) svg{color:var(--accent)}.navTaut[aria-current]{color:var(--lamp-ink)}.navTaut:focus-visible{outline-color:var(--accent)}.kepalaIsi{padding:0 34px}.kepalaAngka{margin-left:0}}
 @media(min-width:1024px) and (max-width:1180px){.navTaut svg{display:none}}

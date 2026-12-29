@@ -180,7 +180,8 @@ parts are open from the start.
 | Method | Endpoint | Notes |
 | --- | --- | --- |
 | `POST` | `/api/auth/magic-link` | Emails a sign-in link; stores only the token hash |
-| `GET` | `/api/auth/verify` | Validates the token, upserts the user, sets the session cookie |
+| `GET` | `/api/auth/verify` | Email link: redirects to `/login?masuk=<token>` without using the token. Also the Google login steps |
+| `POST` | `/api/auth/verify` | Uses the token once, upserts the user, sets the session cookie |
 | `GET` | `/api/auth/session` | Current session, or unauthenticated |
 | `GET` | `/api/progress` | Full section/level progress map |
 | `POST` | `/api/progress` | Submit an attempt; server recomputes the score |

@@ -39,7 +39,7 @@ const ukur=async(char,port)=>{
   try{
     for(let i=0;i<40;i++){try{await fetch(U+'/__set',{method:'POST',body:JSON.stringify({char})});break}catch{await new Promise(r=>setTimeout(r,150))}}
     for(const bhs of BHS)for(const mode of MODE)for(const w of W){
-      const c=await b.newContext({viewport:{width:w,height:w<800?800:900},hasTouch:w<800,isMobile:w<800});
+      const c=await b.newContext({viewport:{width:w,height:+process.env.TINGGI||(w<800?800:900)},hasTouch:w<800,isMobile:w<800});
       await c.addInitScript(([m,b])=>{localStorage.setItem('kk_dark_mode',m==='dark'?'1':'0');localStorage.setItem('kk_bahasa',b)},[mode,bhs]);
       const antre=RUTE.slice();
       await Promise.all([1,2].map(async()=>{

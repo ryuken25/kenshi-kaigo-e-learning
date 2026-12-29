@@ -39,7 +39,10 @@ menu_cs=simpan('MochiyPopOne-Regular.ttf','judul-menu.woff2',menu)
 for w,n in(('Medium',500),('Bold',700),('Black',900)):simpan(f'ZenMaruGothic-{w}.ttf',f'antarmuka-{n}.woff2',latin)
 hit=collections.Counter(c for c in teks if '\u4e00'<=c<='\u9fff')
 kanji=[c for c,_ in hit.most_common()];wide=''.join(sorted({c for c in teks if '\u3000'<=c<='\u30ff' or '\u2000'<=c<='\u2bff' or '\uff00'<=c<='\uffef'}))
-inti=kana+wide+''.join(kanji[:420]);jarang=''.join(kanji[420:]);print(len(kanji),'kanji')
+# Kanji di menu, peribahasa, dan judul selalu masuk inti. Kalau tidak, satu huruf seperti 済 menarik berkas 'jarang' di beranda.
+layar=''.join(p.read_text() for p in [*root.glob('src/*.jsx'),root/'src/data/quotes.js'])+judul
+wajib=[c for c in kanji if c in layar];sisa=[c for c in kanji if c not in layar];n=max(0,420-len(wajib))
+inti=kana+wide+''.join(wajib+sisa[:n]);jarang=''.join(sisa[n:]);print(len(wajib),'kanji layar,',end=' ');print(len(kanji),'kanji')
 css=["/* Dibuat oleh scripts/gen-fonts.py, jangan disunting langsung. */",
 "@font-face{font-family:'Judul';src:url(./fonts/judul.woff2) format('woff2');font-weight:400 900;font-display:swap}",
 f"@font-face{{font-family:'Judul';src:url(./fonts/judul-menu.woff2) format('woff2');font-weight:400 900;font-display:swap;unicode-range:{rentang(menu_cs)}}}"]

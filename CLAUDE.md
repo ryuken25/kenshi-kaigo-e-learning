@@ -222,8 +222,9 @@ merge path as if it were dead.
 
 ### Auth and progress
 
-Magic-link only, no passwords, no OAuth. `POST /api/auth/magic-link` stores a SHA-256 token hash
-with a 20-minute expiry and mails the link via nodemailer; `GET /api/auth/verify` validates,
+Magic link and Google login, no passwords. Google steps live in `api/_google.mjs` behind `api/auth/verify.mjs` (12-function cap). `POST /api/auth/magic-link` stores a SHA-256 token hash
+with a 20-minute expiry and mails the link via nodemailer; `GET /api/auth/verify` does **not** use the token
+(mail scanners open links): it redirects to `/login?masuk=<token>` and `Login.jsx` POSTs it once. That POST
 upserts the user, marks the token used (single-use), and sets an HttpOnly/Secure/SameSite=Lax
 `kaigo_session` cookie valid 30 days. Only hashes are stored — tokens, sessions, and IPs.
 `requireUser()` in `api/_auth.mjs` gates every protected handler and slides `last_seen_at`;
@@ -286,7 +287,7 @@ playable. Prerequisites only decide whether an attempt *counts*.
 - Both met → official attempt. Pass is `score >= 60`; XP is `10 + accuracy bonus + first-try
   bonus`; a replay of an already-completed level earns 20% (min 2). Completion drives streak,
   `daily_activity`, achievement evaluation, and character unlocks.
-- Not met → **preview attempt**: `status = 'preview_attempt'`, flat 3 XP, written to separate
+- Not met → **preview attempt**: `status = 'preview_attempt'`, **no XP for the user** (`xpDelta: 0`), written to separate
   `preview_*` columns so official stats stay clean, unlocks nothing. The response carries
   `isPreview: true` and the UI shows a preview banner and pill.
 
@@ -498,3 +499,23 @@ are gitignored, as is `.smoke/` (scratch dir for smoke tests: tokens, headers, p
 Runtime secrets (`DATABASE_URL`, `SMTP_*`, `APP_URL`) come from Vercel env vars only; see README.md
 for the full list. `.backup/` was accidentally committed once and has since been untracked — if it
 reappears in `git status`, that is why.
+
+## Where things moved (29 Dec 2026)
+
+- `src/Belajar.jsx` holds section, level, lesson and quiz screens (split from `main.jsx`, lazy). `src/Ikon.jsx` is the
+  app's own two-tone icon set. **Small controls follow the house style**: brown wood, lamp yellow for the selected
+  item, 入/切 switches, sheets (`Lembar`) instead of native selects. The owner rejects default-looking controls.
+- `src/content/final/tahun.js` loads one exam year at a time (`META`, `muatTahun`, `soalTahun`). Never import all years
+  in a client file, each is about 320 KB.
+- Offline sending: scores wait in `kk_nilai_antre` (`ProgressContext`), exam parts in `kk_ujian_antre`
+  (`src/lib/antreUjian.js`), both with their owner. POST bodies carry `pemilik`, and `api/progress.mjs` /
+  `api/final.mjs` answer 401 if it is not the logged-in account, so answers never land in someone else's account.
+  Unfinished exam parts are kept in `kk_ujian_draf`.
+- `src/lib/laporan.js` reports client-side achievements until the server confirms. Exam badges are decided only by the
+  server: 75 and 113 correct out of 125 in one full year.
+- `src/lib/gerak.js`: the Animasi switch (`kk_gerak`, `data-diam`) and number keys (`kk_tombol_angka`).
+- A kanji inside an answer option opens the dictionary only **after** an answer is chosen.
+- `scripts/gen-fonts.py` puts every kanji used in menus, titles and proverbs in the `inti` font file. One missing kanji
+  on the home page pulls the 155 KB `jarang` file, so rerun it after adding one.
+- `scripts/qa/server-lokal.mjs` runs the real API and `dist/` against a local Postgres (`DATABASE_URL`, `PORT`).
+  `check-overflow.mjs` reads `PORT0` (run several at once) and `TINGGI` (viewport height, for landscape phones).
