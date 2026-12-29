@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Navigate,Link,useLocation} from 'react-router-dom';
 import {ChevronRight,Search,UserPlus,Check,X,Ellipsis} from 'lucide-react';
-import {IkonTeman,IkonPodium,IkonMedali,IkonBuku,IkonUjian,IkonKamus,IkonXp} from './Ikon.jsx';
+import {IkonTeman,IkonPodium,IkonMedali,IkonBuku,IkonUjian,IkonKamus,IkonXp,IkonRumah,IkonLampu,IkonHari,IkonProfil} from './Ikon.jsx';
 import {useAuth} from './context/AuthContext.jsx';
 import {sfx} from './lib/sfx.js';
 import {bicara} from './lib/suara.js';
@@ -20,12 +20,12 @@ import {GENDERS,CHARACTERS,PICKABLE_CHARS,GENDER_PAIRS,applyCharTheme,charThemeO
 const pesanGalat=(r,lain)=>({
   handle_taken:T('Username ini sudah dipakai orang lain.'),
   handle_reserved:T('Username ini tidak bisa dipakai. Coba yang lain.'),
-  handle_cooldown:T('Username baru bisa diganti lagi tanggal {tgl}.',{tgl:r.data?.retryAt?tanggal(r.data.retryAt):''}),
+  handle_cooldown:T('Username bisa diganti lagi mulai {tgl}.',{tgl:r.data?.retryAt?tanggal(r.data.retryAt):''}),
   rate_limited:T('Terlalu cepat. Tunggu sebentar, lalu coba lagi.'),
   user_not_found:T('Username itu tidak ditemukan.'),
   already_friends:T('Kalian sudah berteman.'),
   already_requested:T('Permintaannya sudah terkirim.'),
-  character_locked:T('Teman ini belum bisa dipilih.'),
+  character_locked:T('Teman belajar ini belum bisa dipilih.'),
 }[r.data?.error]||lain||T('Gagal disimpan. Coba lagi.'));
 
 /* Tiga halaman sosial berbagi satu baris tab di atas, jadi pindahnya cukup satu ketukan. */
@@ -168,7 +168,7 @@ export function ProfileEditor(){
       <button className="secondary tap" disabled={busy||!displayName.trim()||displayName.trim()===p.displayName}>{T('Simpan')}</button></form>
     <form className="ubahBaris" onSubmit={e=>{e.preventDefault();save({handle:handle.trim()})}}><label className="isian"><span>{T('Username')}</span><input value={handle} onChange={e=>setHandle(e.target.value.toLowerCase())} maxLength={14} autoCapitalize="none" disabled={cooldownActive}/></label>
       <button className="secondary tap" disabled={busy||cooldownActive||!handle.trim()||handle.trim()===(p.handle||'')}>{T('Simpan')}</button></form>
-    {cooldownActive&&<p className="teksKecil">{T('Username baru bisa diganti lagi tanggal {tgl}.',{tgl:tglKunci})}</p>}
+    {cooldownActive&&<p className="teksKecil">{T('Username bisa diganti lagi mulai {tgl}.',{tgl:tglKunci})}</p>}
     <div data-sfx="own"><Sakelar judul={T('Ikut peringkat umum')} isi={T('Kalau dimatikan, cuma temanmu yang bisa melihat peringkatmu.')} on={p.visibility==='public'} onClick={()=>{if(busy)return;const v=p.visibility==='public'?'private':'public';sfx(v==='public'?'on':'off');save({visibility:v})}}/></div>
     {msg&&<p className={beres?'berhasil':'galat'} role="status">{msg}</p>}
   </section>;
@@ -273,13 +273,15 @@ export function FriendsPage(){
       :<div className="daftar">{list.map(u=><Orang key={u.handle} u={u} ket={u.totalXp===undefined?`@${u.handle}`:T('@{h}, {xp} XP, {n} hari beruntun',{h:u.handle,xp:u.totalXp,n:u.streak})}>
         {tab==='incoming'&&<><button className="primary tap" onClick={()=>act('accept',u.handle)} disabled={busy}><Check/> {T('Terima')}</button><button className="secondary tap" onClick={()=>act('decline',u.handle)} disabled={busy} aria-label={T('Tolak {nama}',{nama:u.displayName})}><X/></button></>}
         {tab==='outgoing'&&<button className="secondary tap" onClick={()=>act('cancel',u.handle)} disabled={busy}>{T('Batalkan')}</button>}
-        {tab==='friends'&&<button className="orangMenu tap" aria-haspopup="dialog" aria-label={`${u.displayName}, ${T('Hapus')}, ${T('Blokir')}`} onClick={()=>setMenu(u)} disabled={busy}><Ellipsis size={22}/></button>}
+        {tab==='friends'&&<button className="orangMenu tap" aria-haspopup="dialog" aria-label={`${u.displayName}, ${T('Hapus')}, ${T('Blokir')}`} onClick={()=>setMenu(u)} disabled={busy}><Ellipsis size={24} strokeWidth={3}/></button>}
       </Orang>)}</div>}
     {menu&&<Lembar onClose={()=>setMenu(null)} label={menu.displayName} className="tanya"><h2>{menu.displayName}</h2><div className="tombolBaris"><button type="button" className="secondary tap" onClick={()=>{setTanya({u:menu,aksi:'remove'});setMenu(null)}}>{T('Hapus')}</button><button type="button" className="secondary tap" onClick={()=>{setTanya({u:menu,aksi:'block'});setMenu(null)}}>{T('Blokir')}</button></div></Lembar>}
-    {tanya&&<Lembar onClose={()=>setTanya(null)} label={tanya.aksi==='block'?T('Blokir {nama}?',{nama:tanya.u.displayName}):T('Hapus {nama} dari daftar teman?',{nama:tanya.u.displayName})} className="tanya"><h2>{tanya.aksi==='block'?T('Blokir {nama}?',{nama:tanya.u.displayName}):T('Hapus {nama} dari daftar teman?',{nama:tanya.u.displayName})}</h2><p className="muted">{tanya.aksi==='block'?T('Kalian tidak berteman lagi dan dia tidak bisa mengajakmu berteman. Untuk membuka blokirnya, cari username-nya di halaman ini.'):T('Kalau berubah pikiran, kalian bisa saling menambahkan lagi.')}</p><div className="tombolBaris"><button type="button" className="secondary tap" onClick={()=>setTanya(null)}>{T('Batal')}</button><button type="button" className="primary tap" disabled={busy} onClick={()=>{const {u,aksi,lalu}=tanya;setTanya(null);act(aksi,u.handle,lalu)}}>{tanya.aksi==='block'?T('Blokir'):T('Hapus')}</button></div></Lembar>}
+    {tanya&&<Lembar onClose={()=>setTanya(null)} label={tanya.aksi==='block'?T('Blokir {nama}?',{nama:tanya.u.displayName}):T('Hapus {nama} dari daftar teman?',{nama:tanya.u.displayName})} className="tanya"><h2>{tanya.aksi==='block'?T('Blokir {nama}?',{nama:tanya.u.displayName}):T('Hapus {nama} dari daftar teman?',{nama:tanya.u.displayName})}</h2><p className="muted">{tanya.aksi==='block'?T('Kalian tidak berteman lagi dan dia tidak bisa mengajakmu berteman. Untuk membuka blokirnya, cari username-nya di halaman ini.'):T('Nanti kalian masih bisa berteman lagi.')}</p><div className="tombolBaris"><button type="button" className="secondary tap" onClick={()=>setTanya(null)}>{T('Batal')}</button><button type="button" className="primary tap" disabled={busy} onClick={()=>{const {u,aksi,lalu}=tanya;setTanya(null);act(aksi,u.handle,lalu)}}>{tanya.aksi==='block'?T('Blokir'):T('Hapus')}</button></div></Lembar>}
   </main>;
 }
-function Orang({u,ket,children}){return <div className="orang"><Avatar characterId={u.characterId} frame={u.avatarFrame} size={48}/><div className="orangTeks"><b>{u.displayName}</b><small>{ket}</small></div><div className="orangAksi">{children}</div></div>}
+/* Baris pecah di antara keterangan (sesudah koma), bukan di tengah "1240 XP". */
+const utuh=t=>String(t).split(', ').map(x=>x.replace(/ /g,'\u00a0')).join(', ');
+function Orang({u,ket,children}){return <div className="orang"><Avatar characterId={u.characterId} frame={u.avatarFrame} size={48}/><div className="orangTeks"><b>{u.displayName}</b><small>{utuh(ket)}</small></div><div className="orangAksi">{children}</div></div>}
 function Kosong({children}){return <div className="kosong"><MaskotAktif sapa/><p>{children}</p></div>}
 
 /* ---------- Papan peringkat mingguan ---------- */
@@ -296,14 +298,15 @@ export function LeaderboardPage(){
   return <main className="page"><Atas/><TabSosial/>
     <h1>{T('Peringkat minggu ini')}</h1>
     <p className="muted">{T('Diurutkan dari XP yang terkumpul sejak hari Senin (waktu Jepang).')}</p>
-    <div className="segmen" role="group" aria-label={T('Peringkat')}><button type="button" className={tab==='friends'?'on':''} aria-pressed={tab==='friends'} onClick={()=>ganti('friends')}>{T('Teman')}</button><button type="button" className={tab==='global'?'on':''} aria-pressed={tab==='global'} onClick={()=>ganti('global')}>{T('Semua orang')}</button></div>
+    <div className="segmen" role="group" aria-label={T('Peringkat')}><button type="button" className={tab==='friends'?'on':''} aria-pressed={tab==='friends'} onClick={()=>ganti('friends')}>{T('Teman')}</button><button type="button" className={tab==='global'?'on':''} aria-pressed={tab==='global'} onClick={()=>ganti('global')}>{T('Umum')}</button></div>
     {!data?gagal?<GagalMuat onUlang={muat}/>:<Memuat/>:data.rows.length===0?<Kosong>{tab==='friends'?T('Masih kosong. Tambah teman dulu supaya bisa saling lihat peringkat.'):T('Belum ada yang dapat XP minggu ini.')}</Kosong>
       :<ol className="daftar peringkat">{data.rows.map(r=><li className={`orang ${r.isMe?'orangAku':''}`} key={r.handle}><b className={`juara juara${r.rank}`}>{r.rank}</b><Avatar characterId={r.characterId} frame={r.avatarFrame} size={44}/><div className="orangTeks"><b>{r.isMe?T('{nama} (kamu)',{nama:r.displayName}):r.displayName}</b><small>{r.streak>0?T('{n} hari beruntun',{n:r.streak}):`@${r.handle}`}{r.isMe&&data.me?.delta>0?T(', naik {n} peringkat',{n:data.me.delta}):r.isMe&&data.me?.delta<0?T(', turun {n} peringkat',{n:-data.me.delta}):''}</small></div><b className="orangXp">{r.weeklyXp} XP</b></li>)}</ol>}
     {tab==='global'&&data?.me&&!data.rows.some(r=>r.isMe)&&<div className="posisiku"><Avatar characterId={user?.characterId} frame={user?.avatarFrame} size={44}/><div className="orangTeks"><b>{data.me.rank===null?T('Kamu belum dapat XP minggu ini'):T('Kamu di peringkat {n}',{n:data.me.rank})}</b><small>{T('{n} XP minggu ini',{n:data.me.weeklyXp})}{data.me.delta>0?T(', naik {n} peringkat',{n:data.me.delta}):data.me.delta<0?T(', turun {n} peringkat',{n:-data.me.delta}):''}</small></div></div>}
-    {tab==='global'&&data&&data.me===null&&<p className="teksKecil">{Tj('Mau ikut peringkat ini? Isi username dan nyalakan pilihannya di {tautan}.',{tautan:<Link to="/profile/ubah">{T('pengaturan akun')}</Link>})}</p>}
+    {tab==='global'&&data&&data.me===null&&<p className="teksKecil">{Tj('Mau ikut peringkat ini? Isi username dan nyalakan “Ikut peringkat umum” di {tautan}.',{tautan:<Link to="/profile/ubah">{T('Nama dan username')}</Link>})}</p>}
   </main>;
 }
 
+const IKON_CAPAIAN={'section-1':IkonRumah,'all-152':IkonRumah,'perfect-score':IkonMedali,'early-bird':IkonLampu,'night-owl':IkonLampu,'exam-pass':IkonMedali,'exam-gold':IkonMedali,'perfect-part':IkonMedali,'exam-all-years':IkonHari,'handle-set':IkonProfil,'profile-setup':IkonProfil,'avatar-pick':IkonProfil,'lb-appear':IkonPodium,'theme-switch':IkonLampu};
 const IKON_KATEGORI={learning:IkonBuku,exam:IkonUjian,social:IkonTeman,glossary:IkonKamus,meta:IkonXp};
 /* ---------- Halaman achievement + bingkai avatar ---------- */
 export function AchievementsPage(){
@@ -320,7 +323,7 @@ export function AchievementsPage(){
     <div className="pencapaianKepala"><Avatar characterId={user?.characterId} frame={data.currentFrame} size={92}/><div><h1>{T('Pencapaian')}</h1><p>{T('Kamu sudah dapat {a} dari {n}. Bingkai fotomu sekarang {bingkai}.',{a:data.unlockedCount,n:data.achievements.length,bingkai:T(FRAME_META[data.currentFrame]?.label||'polos')})}</p>
       {berikut&&<p className="muted">{T('Kurang {n} lagi untuk dapat bingkai {bingkai}.',{n:berikut.min-data.unlockedCount,bingkai:T(FRAME_META[berikut.frame]?.label||'')})}</p>}</div></div>
     {groups.map(g=>{const Ikon=IKON_KATEGORI[g.cat]||IkonXp;return <section key={g.cat} className="pencapaianGrup"><h2>{T(g.meta.label)} <small>{g.items.filter(a=>a.unlocked).length}/{g.items.length}</small></h2>
-      <ul className="daftar pencapaianDaftar">{g.items.map(a=><li key={a.id} className={a.unlocked?'terbuka':''}><span className="medali">{/\d+$/.test(a.id)&&a.id!=='section-1'?<b>{a.id.match(/\d+$/)[0]}</b>:<Ikon size={26}/>}</span><div><b>{capaian(a)[0]}</b><small>{capaian(a)[1]}</small></div>{a.unlocked?<Check size={20} aria-label={T('Sudah dapat')}/>:<span className="sr-only">{T('Belum dapat')}</span>}</li>)}</ul></section>})}
+      <ul className="daftar pencapaianDaftar">{g.items.map(a=>{const Gambar=IKON_CAPAIAN[a.id]||Ikon;return <li key={a.id} className={a.unlocked?'terbuka':''}><span className="medali">{/\d+$/.test(a.id)&&a.id!=='section-1'?<b className={/\d{4}$/.test(a.id)?'empatAngka':undefined}>{a.id.match(/\d+$/)[0]}</b>:<Gambar size={26}/>}</span><div><b>{capaian(a)[0]}</b><small>{capaian(a)[1]}</small></div>{a.unlocked?<Check size={20} aria-label={T('Sudah dapat')}/>:<span className="sr-only">{T('Belum dapat')}</span>}</li>})}</ul></section>})}
     <p className="teksKecil">{T('Pencapaian tidak menambah XP.')}</p>
   </main>;
 }

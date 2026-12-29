@@ -46,7 +46,7 @@
 .kamarAula .kamarIsi{aspect-ratio:3/1}
 .kamarPapan{display:flex;align-items:center;gap:7px;min-height:38px;padding:3px 9px;font-size:14px;line-height:1.2}
 .kamarPapan b{font-family:var(--font-title);font-weight:400;font-size:16px;color:var(--lamp)}
-.kamarPapan>span{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kamarPapan>span{flex:1;min-width:0;font-weight:700;overflow-wrap:anywhere}
 @media(max-width:430px),(min-width:1024px) and (max-width:1160px){.kamarPapan{gap:5px;padding:3px 7px}.kamarPapan>span{font-size:13px}}
 .kamarPapan small{font-size:13px;font-weight:700;opacity:.86;font-variant-numeric:tabular-nums}
 .kamarCap{font-style:normal;font-family:var(--font-jp);font-weight:700;font-size:13px;line-height:1;width:25px;height:25px;display:grid;place-items:center;border-radius:50%;background:var(--lamp);color:var(--lamp-ink);transform:rotate(-8deg)}
@@ -71,7 +71,7 @@
 .kamarMaju{display:grid;gap:6px;margin:16px 0}
 .kamarMaju span{font-weight:700;font-size:15px}
 .kamarTombol{display:grid;justify-items:center;gap:6px;margin-top:18px}
-.kamarTombol .primary{width:100%}
+.kamarTombol :is(.primary,.secondary){width:100%}
 .catatan{display:grid;gap:30px;margin-top:44px}
 .catatan h2{margin-bottom:12px}
 .target{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;gap:10px;min-height:38px;font-weight:700}
@@ -92,7 +92,7 @@
 .kutipan{margin:0;padding:4px 0;text-align:center}
 .kutipan p{font-family:var(--font-title);font-size:clamp(19px,1.6vw + 12px,26px);line-height:1.5;text-wrap:balance}
 .kutipan p[lang=ja]{font-family:var(--font-jp);font-weight:700}
-.kutipan footer{margin-top:6px;color:var(--muted)}
+.kutipan footer{text-wrap:balance;margin-top:6px;color:var(--muted)}
 @media(min-width:640px){.sambut{grid-template-columns:1fr auto;align-items:end}.catatan{grid-template-columns:1fr 1fr;column-gap:44px}.catatanPintu,.kutipan{grid-column:1/-1}.catatanPintu{display:grid;grid-template-columns:1fr 1fr;column-gap:36px}.catatanPintu>:nth-child(2){border-top:0}.rumahBadan{grid-template-columns:repeat(4,1fr)}.kamarAula .kamarIsi{aspect-ratio:6/1}.atap{height:74px}.rumahPapan{top:20px;font-size:20px}}
 @media(min-width:1024px){.beranda{padding:30px 34px 60px}.berandaRumah{display:grid;grid-template-columns:minmax(0,1fr) 324px;gap:44px;align-items:start;padding-left:14px}.kamarSamping{position:sticky;top:calc(var(--atas) + 20px);padding-top:70px}.kamarRinci{animation:rinciGanti .3s var(--keluar) both}.kamarPapan{min-height:42px;font-size:15px}}
 @keyframes rinciGanti{from{opacity:.2;transform:translateX(-14px)}}

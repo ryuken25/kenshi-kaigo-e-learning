@@ -72,6 +72,7 @@ html{-webkit-text-size-adjust:100%;scroll-padding-top:calc(var(--atas) + 12px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.6 var(--font-latin);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 h1,h2,h3,p,ul,ol{margin:0;padding:0}
 ul,ol{list-style:none}
+p,small{text-wrap:pretty}
 h1,h2{font-family:var(--font-title);font-weight:400;line-height:1.35;letter-spacing:.005em;text-wrap:balance}
 h1{font-size:clamp(25px,3.4vw + 13px,38px)}
 h2{font-size:clamp(20px,1vw + 16px,26px)}
@@ -108,12 +109,14 @@ h1[lang=ja],h2[lang=ja],h1 [lang=ja]{font-family:var(--font-title)}
 .tautan{color:var(--accent);font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;display:inline-flex;align-items:center;min-height:44px}
 
 /* ---------- pilihan segmen (bahasa, tab, saring) ---------- */
-.segmen{display:inline-flex;gap:2px;padding:4px;border-radius:12px;background:var(--surface2);max-width:100%}
-.segmen button{min-height:44px;min-width:48px;padding:0 14px;border-radius:var(--papan);font-weight:700;font-size:15px;color:var(--muted);white-space:nowrap;transition:background-color .18s,color .18s}
+.segmen{display:inline-flex;flex-wrap:wrap;gap:2px;padding:4px;border-radius:12px;background:var(--surface);max-width:100%}
+:is(.daftar,.lembar,.kartu) .segmen{background:var(--surface2)}
+.segmen button{min-height:44px;min-width:48px;flex-shrink:0;padding:0 14px;border-radius:var(--papan);font-weight:700;font-size:15px;color:var(--muted);white-space:nowrap;transition:background-color .18s,color .18s}
 .segmen button.on{font-weight:900;background:var(--lamp);color:var(--lamp-ink)}
+@media(max-width:359px){.segmen button{padding:0 8px}}
 .segmen button em{font-style:normal;margin-left:6px}
 .segmenPenuh{display:flex}
-.segmenPenuh button{flex:1;padding:0 8px;text-align:center}
+.segmenPenuh button{flex:1 0 0;min-width:max-content;padding:0 8px;text-align:center}
 
 /* Papan yang terpilih tergantung pada satu paku, jadi tetap terbaca tanpa melihat warnanya. */
 :is(.segmen button.on,.nomorPita .kini b,.nomorSoal .kini,.kenalanSiapa .on){position:relative}

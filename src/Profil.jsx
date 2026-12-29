@@ -30,19 +30,19 @@ export function Profile(){
       <section><h2>{T('Tampilan')}</h2><div className="daftar">
         <Link className="pintu tap" to="/tema"><Avatar characterId={user?.characterId} size={44}/><span><b>{T('Tema')}</b><small>{T('{nama} sedang menemani kamu',{nama:teman.name})}</small></span><ChevronRight size={20}/></Link>
         <div data-sfx="own"><Sakelar judul={T('Mode gelap')} isi={T('Latar jadi gelap, enak dipakai malam hari.')} on={gelap} onClick={()=>{sfx(gelap?'off':'on');setGelap(!gelap)}}/>
-          <Sakelar judul={T('Animasi')} isi={T('Matikan kalau gerakannya mengganggu atau HP kamu terasa berat.')} on={gerak} onClick={()=>{sfx(gerak?'off':'on');setGerak(!gerak);aturGerak(!gerak)}}/>
+          <Sakelar judul={T('Animasi')} isi={T('Matikan kalau gerakannya mengganggu atau HP kamu jadi lambat.')} on={gerak} onClick={()=>{sfx(gerak?'off':'on');setGerak(!gerak);aturGerak(!gerak)}}/>
           {matchMedia('(any-pointer:fine)').matches&&<Sakelar judul={T('Tombol angka di keyboard')} isi={T('Tekan 1 sampai 5 untuk menjawab soal.')} on={angka} onClick={()=>{sfx(angka?'off':'on');setTombolAngka(!angka);aturAngka(!angka)}}/>}</div></div></section>
       <section><h2>{T('Bahasa aplikasi')}</h2>
         <div className="segmen segmenPenuh" role="group" aria-label={T('Bahasa aplikasi')}>{BAHASA.map(([k,l])=><button key={k} type="button" lang={k} className={kini===k?'on':''} aria-pressed={kini===k} onClick={()=>setBahasa(k)}>{l}</button>)}</div>
         <p className="teksKecil">{kini==='id'?T('Mengubah menu, tombol, dan pesan. Soal ujiannya tetap bahasa Jepang.'):T('Menu, tombol, dan pesan sudah ikut berubah. Terjemahan soal, pembahasan, dan materi masih bahasa Indonesia untuk sementara.')}</p></section>
       <section><h2>{T('Suara')}</h2><div className="daftar" data-sfx="own">
         <Sakelar judul={T('Bunyi tombol')} isi={T('Bunyi kecil saat kamu menekan tombol atau menjawab soal.')} on={efek} onClick={()=>{if(efek)sfx('off');setEfek(!efek)}}/>
-        <Sakelar judul={T('Suara maskot')} isi={T('Maskot menyapa dan menyemangati kamu dalam bahasa Jepang.')} on={suara} onClick={()=>{sfx(suara?'off':'on');setSuara(!suara)}}/></div></section>
+        <Sakelar judul={T('Suara teman belajar')} isi={T('Dia menyapa dan menyemangati kamu dalam bahasa Jepang.')} on={suara} onClick={()=>{sfx(suara?'off':'on');setSuara(!suara)}}/></div></section>
       <section><h2>{T('Akun')}</h2><div className="daftar">
         <Link className="pintu tap" to="/profile/ubah"><IkonProfil size={26}/><span><b>{T('Nama dan username')}</b><small>{T('Termasuk pilihan ikut peringkat umum')}</small></span><ChevronRight size={20}/></Link>
         <button type="button" className="pintu tap" onClick={async()=>{setGagalKeluar(false);if(!await logout())setGagalKeluar(true)}}><IkonKeluar size={26}/><span><b>{T('Keluar dari akun')}</b></span></button></div>{gagalKeluar&&<p className="galat" role="alert">{T('Belum berhasil keluar. Cek internetmu, lalu coba lagi.')}</p>}</section>
     </div>
-    <p className="teksKecil">{T('Mode gelap, bahasa, dan suara cuma tersimpan di perangkat ini.')}</p>
+    <p className="teksKecil">{T('Mode gelap, animasi, bahasa, dan suara cuma tersimpan di perangkat ini.')}</p>
   </main>;
 }
 

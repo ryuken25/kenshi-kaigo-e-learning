@@ -91,7 +91,7 @@ function judulHalaman(p){
   const [,a,b,,d]=p.split('/');
   if(a==='glossary')return b?null:T('Daftar istilah');
   if(a==='section')return d?`${T('Bab {n}',{n:b})}, ${T('level {n}',{n:d})}`:T('Bab {n}',{n:b});
-  if(a==='ujian')return b==='latihan'?T('Latihan soal acak'):b?T('Ujian {y}',{y:b}):T('Ujian');
+  if(a==='ujian')return b==='latihan'?T('Soal ujian acak'):b?T('Ujian {y}',{y:b}):T('Ujian');
   return {login:T('Masuk'),privasi:T('Privasi'),belajar:T('Beranda'),practice:T('Soal acak'),friends:T('Teman'),leaderboard:T('Peringkat'),achievements:T('Pencapaian'),profile:T('Profil'),tema:T('Tema'),onboarding:T('Kenalan dulu')}[a]||'';
 }
 
@@ -116,7 +116,7 @@ export function Shell({children}){
     <header className="kepala"><div className="kepalaIsi">
       <Link to="/belajar" className="merek" aria-label={T('Kenshi Kaigo, ke beranda')}><img src={charPath(skin)} alt="" width="40" height="40"/><b><span>Kenshi </span>Kaigo</b></Link>
       <nav className="navUtama" aria-label={T('Menu utama')}>{NAV.map(({to,I:gambar,label,match})=>{const Ikon=gambar;return <Link key={to} to={to} className="navTaut tap" aria-current={match(p)?'page':undefined}><Ikon size={24}/><span>{T(label)}</span></Link>})}</nav>
-      <div className="kepalaAngka"><Link to="/profile" title={T('Hari belajar berturut-turut')}><IkonHari size={20}/><b>{isi(streakCurrent)}</b><span className="sr-only">{T('Hari belajar berturut-turut')}</span></Link><Link to="/leaderboard" title={T('Total XP')}><IkonXp size={21}/><b>{isi(totalXp)}</b><small>XP</small></Link>
+      <div className="kepalaAngka"><Link to="/profile" title={T('Hari beruntun')}><IkonHari size={20}/><b>{isi(streakCurrent)}</b><span className="sr-only">{T('Hari beruntun')}</span></Link><Link to="/leaderboard" title={T('Total XP')}><IkonXp size={21}/><b>{isi(totalXp)}</b><small>XP</small></Link>
         <button type="button" className="tombolMode tap" data-sfx="own" aria-label={gelap?T('Pakai mode terang'):T('Pakai mode gelap')} onClick={()=>{sfx(gelap?'on':'off');setGelap(!gelap)}}><IkonLampu size={24} nyala={!gelap}/></button></div>
     </div></header>
     <div id="isi" tabIndex={-1}>{gagal?<main className="page"><GagalMuat onUlang={refresh}/></main>:children}</div><Kaki masuk/>

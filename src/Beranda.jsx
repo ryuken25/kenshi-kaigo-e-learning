@@ -27,7 +27,7 @@ export default function Beranda(){
   const jam=new Date().getHours(),salam=jam<11?T('Selamat pagi, {nama}.',{nama:sapaan}):jam<15?T('Selamat siang, {nama}.',{nama:sapaan}):jam<18?T('Selamat sore, {nama}.',{nama:sapaan}):T('Selamat malam, {nama}.',{nama:sapaan});
   const isi=sections.map(s=>({id:s.id,titleJa:s.titleJa,levelCount:s.levelCount,selesai:buka[s.id]?.completedLevels||0}));
   const bukaKamar=id=>{sfx('lampu');setPilih(id);if(!lebar)setLembar(true)};
-  const detail=<Kamar s={sections[aktif-1]} info={buka[aktif]} kini={aktif===kini} beres={beresBab(isi[aktif-1])}/>;
+  const detail=<Kamar s={sections[aktif-1]} info={buka[aktif]} kini={aktif===kini} beres={beresBab(isi[aktif-1])} sudahDiAtas={lebar}/>;
   return <main className="beranda">
     <section className="sambut">
       <div className="sambutTeks"><p>{salam}</p>
@@ -42,7 +42,7 @@ export default function Beranda(){
 const beresBab=x=>x.selesai>=x.levelCount;
 
 /* Isi satu bab: di HP jadi lembar dari bawah, di layar lebar berdiri di samping rumah. */
-function Kamar({s,info,kini,beres}){
+function Kamar({s,info,kini,beres,sudahDiAtas}){
   const done=info?.completedLevels||0,l=levelBerikut(s,info),resmi=info?.official??s.id===1;
   return <div className="kamarRinci" key={s.id}>
     <p className="kamarNomor">{kini?T('Bab {n}, sedang kamu pelajari',{n:s.id}):T('Bab {n}',{n:s.id})}</p>
@@ -51,12 +51,12 @@ function Kamar({s,info,kini,beres}){
     <p className="muted">{ketBab(s)}</p>
     <div className="kamarMaju"><div className="batang"><i style={{['--p']:done/s.levelCount}}/></div><span>{T('{a} dari {n} level selesai',{a:done,n:s.levelCount})}</span></div>
     {!resmi&&<BelumResmi bab={s.id}/>}
-    <div className="kamarTombol">{l?<Link className="primary big tap" to={`/section/${s.id}/level/${l.id}`}>{done?T('Lanjut ke level {n}',{n:l.id}):T('Mulai belajar')} <ChevronRight/></Link>:<Link className="primary big tap" to={`/section/${s.id}/recap`}>{T('Ulangi bab ini')} <ChevronRight/></Link>}
+    <div className="kamarTombol">{l?<Link className={`${kini&&sudahDiAtas?'secondary':'primary'} big tap`} to={`/section/${s.id}/level/${l.id}`}>{done?T('Lanjut ke level {n}',{n:l.id}):T('Mulai belajar')} <ChevronRight/></Link>:<Link className="primary big tap" to={`/section/${s.id}/recap`}>{T('Ulangi bab ini')} <ChevronRight/></Link>}
       <Link className="tautan" to={`/section/${s.id}`}>{T('Pilih level sendiri')}</Link></div>
   </div>;
 }
-/** Bab sebelumnya belum 80%: boleh belajar, tapi hasilnya dicatat sebagai percobaan (3 XP). */
-export const BelumResmi=({bab})=><p className="teksKecil">{T('Bab {a} belum 80% selesai. Kamu tetap boleh belajar di bab ini, tapi levelnya belum dihitung selesai dan XP-nya cuma 3.',{a:bab-1})}</p>;
+/** Bab sebelumnya belum 80%: boleh belajar, tapi hasilnya dicatat sebagai percobaan, tanpa XP. */
+export const BelumResmi=({bab})=><p className="teksKecil">{T('Bab {a} belum 80% selesai. Kamu tetap boleh belajar di bab ini, tapi levelnya belum dihitung selesai dan belum dapat XP.',{a:bab-1})}</p>;
 
 /* ---------- catatan di bawah rumah: target hari ini, minggu ini, dan pintu lain ----------
    TIDAK ada fetch baru: semuanya dari /api/progress yang sudah ditarik ProgressContext.
@@ -79,13 +79,13 @@ function Catatan(){
   return <div className="catatan">
     <section className="catatanHari"><h2>{T('Hari ini')}</h2>
       <Target label="XP" n={xp} dari={XP_GOAL}/><Target label={T('Level')} n={lv} dari={LEVEL_GOAL}/>
-      <p className="teksKecil">{xp>=XP_GOAL?T('Target hari ini sudah tercapai.'):T('Kurang {n} XP lagi untuk target hari ini.',{n:XP_GOAL-xp})}</p></section>
+      <p className="teksKecil">{xp>=XP_GOAL?T('Target XP hari ini sudah tercapai.'):T('Kurang {n} XP lagi untuk target hari ini.',{n:XP_GOAL-xp})}</p></section>
     <section className="catatanMinggu"><h2>{T('Minggu ini')}</h2>
       <p className="mingguXp">{Tj('{xp} XP sejak Senin',{xp:<b>{mingguXp}</b>})}</p>
       <div className="mingguBatang" aria-hidden="true">{pekan.map(d=><span key={d.k} className={d.k===today?'kini':''}><i style={{['--t']:Math.max(.04,d.xp/puncak)}}/><small>{T(d.lbl)}</small></span>)}</div></section>
     <nav className="catatanPintu daftar" aria-label={T('Latihan lain')}>
       <Pintu to="/ujian" I={IkonUjian} judul={T('Ujian asli')} isi={T('Soal tahun 2021 sampai 2026')}/>
-      <Pintu to="/practice" I={IkonAcak} judul={T('Soal acak')} isi={T('Latihan dari semua bab, tidak dinilai')}/>
+      <Pintu to="/practice" I={IkonAcak} judul={T('Soal acak')} isi={T('Dari semua bab, tidak dinilai')}/>
       <Pintu to="/glossary" I={IkonKamus} judul={T('Daftar istilah')} isi={T('Cari kata, cara baca, dan artinya')}/>
       <Pintu to="/achievements" I={IkonMedali} judul={T('Pencapaian')} isi={T('Lihat apa saja yang sudah kamu dapat')}/></nav>
     <blockquote className="kutipan"><p lang="ja">{quote.text}</p><footer>{quote[bahasa()]}</footer></blockquote>

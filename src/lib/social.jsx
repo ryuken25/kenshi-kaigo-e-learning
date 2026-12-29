@@ -130,7 +130,7 @@ export function MaskotAktif({mood='idle',className='',sapa=false,gaya=0}){
   useEffect(()=>{if(!balas)return;const t=setTimeout(()=>setBalas(0),2600);return ()=>clearTimeout(t)},[balas]);
   const art=<Maskot key={(balas?'balas':mood)+skin+balas} skin={skin} mood={balas?'happy':mood} gaya={balas?balas-1:gaya} className={sapa?'':className}/>;
   if(!sapa)return art;
-  return <button type="button" className={`maskotSapa tap ${className}`} data-sfx="own" aria-label={T('Sapa maskot')} onClick={()=>{setBalas(++kali.current);sfx('select');bicara('halo')}}>{art}</button>;
+  return <button type="button" className={`maskotSapa tap ${className}`} data-sfx="own" aria-label={T('Sapa teman belajarmu')} onClick={()=>{setBalas(++kali.current);sfx('select');bicara('halo')}}>{art}</button>;
 }
 
 /* ===== Konstanta sosial — HARUS sinkron dengan api/profile.mjs & migrasi 006/007.
@@ -184,7 +184,7 @@ export function ToastProvider({children}){
     {children}
     <div className="achToastLayer" aria-live="polite">
       {items.map(a=>a._kind==='char'
-        ? <div className="achToast charToast" key={a._k}><img className="achToastChar" src={charPath(a.id)} alt=""/><div className="achToastCopy"><small>{T('Teman baru')}</small><b>{T('{nama} sekarang bisa kamu pilih',{nama:CHARACTERS[a.id]?.name||a.id})}</b><p>{T(CHARACTERS[a.id]?.desc||'')}</p></div></div>
+        ? <div className="achToast charToast" key={a._k}><img className="achToastChar" src={charPath(a.id)} alt=""/><div className="achToastCopy"><small>{T('Teman belajar baru')}</small><b>{T('{nama} sekarang bisa kamu pilih',{nama:CHARACTERS[a.id]?.name||a.id})}</b><p>{T(CHARACTERS[a.id]?.desc||'')}</p></div></div>
         : <div className="achToast" key={a._k}><span className="medali"><IkonMedali size={26}/></span><div className="achToastCopy"><small>{T('Pencapaian baru')}</small><b>{capaian(a)[0]}</b><p>{capaian(a)[1]}</p></div></div>)}
     </div>
   </ToastCtx.Provider>;

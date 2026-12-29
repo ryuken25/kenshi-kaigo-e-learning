@@ -61,7 +61,7 @@ export function LevelHub(){
     <div className="levelIsi"><span className="levelMaskot"><MaskotAktif sapa/></span>
       <div><p className="kamarNomor">{T('Level {l} dari {n}',{l:l.id,n:s.levelCount})}</p><h1 lang="ja">{patahJa(l.titleJa)}</h1><p className="babArti">{arti(l)}</p>
         <p className="levelTujuan">{l.isReview?T('Ulangi isi bab ini, lalu kerjakan 5 soal.'):T('Baca materinya dulu, lalu kerjakan 5 soal. Kalau sudah paham, boleh langsung kuis.')}</p>
-        {!buka&&(resmi?<p className="teksKecil">{T('Level {n} belum selesai. Kamu tetap boleh coba level ini, tapi belum dihitung selesai dan XP-nya cuma 3.',{n:l.id-1})}</p>:<BelumResmi bab={s.id}/>)}
+        {!buka&&(resmi?<p className="teksKecil">{T('Level {n} belum selesai. Kamu tetap boleh coba level ini, tapi belum dihitung selesai dan belum dapat XP.',{n:l.id-1})}</p>:<BelumResmi bab={s.id}/>)}
         <div className="levelTombol"><Link className="primary big tap" to={`${dasar}/materi`}><IkonBuku/> {T('Baca materi')} <small>{T('{n} kartu',{n:l.materi.length})}</small></Link><Link className="secondary big tap" to={`${dasar}/quiz`}><IkonPensil/> {T('Langsung kuis')} <small>{T('{n} soal',{n:l.questions.length})}</small></Link></div></div></div>
   </main>;
 }
@@ -273,7 +273,7 @@ export function Practice(){
   const lanjut=()=>{if(selected===null)return;setQ(randomQuestion(q.id));setSelected(null);window.scrollTo(0,0)};
   useTombolKuis({jumlah:5,onPilih:jawab,onLanjut:lanjut});
   return <main className="fokus kuis">{sheet}
-    <BarFokus keluar="/belajar" teks={hitung.n?T('{b} benar dari {n}',{b:hitung.b,n:hitung.n}):''}/>
+    <BarFokus keluar="/belajar" teks={hitung.n?T('{a} dari {n} benar',{a:hitung.b,n:hitung.n}):''}/>
     <div className="fokusAlat"><LangSwitch mode={mode} setMode={setMode}/></div>
     <IsiKuis key={q.id}>
       <Soal ja={q.questionJa} id={q.questionId} opsi={q.choices.map((c,i)=>({ja:c,id:q.choiceIds?.[i]||''}))} mode={mode} glossary={glossary} onTerm={openTerm} info={`${T('Bab {n}',{n:q.sectionId})}, ${nama(getLevel(q.sectionId,q.levelId))}`}/>
@@ -309,10 +309,10 @@ export function Result(){
   const lulus=(state?.total?(state.score||0)/state.total*100:0)>=60,terakhir=Number(levelId)>=s.levelCount;
   return <main className="page hasilPage"><Atas ke={`/section/${s.id}`} label={T('Bab {n}',{n:s.id})}/>
     <div className="hasilRuang"><RuangMenyala n={s.id} nyala={lulus}/><span className="babMaskot"><MaskotAktif mood={sempurna?'clap':lulus?'happy':'sad'}/></span></div>
-    <h1>{sempurna?T('Semua benar!'):coba?T('Kuis selesai'):lulus?T('Level selesai'):T('Belum lulus')}</h1>
+    <h1>{sempurna?T('Semua benar!'):coba?T('Kuis selesai'):lulus?T('Lulus!'):T('Belum lulus')}</h1>
     <p className="hasilAngka">{Tj('{a} dari {n} benar',{a:<b>{state?.score||0}</b>,n:state?.total||5})}{xp>0&&<span>+{xp} XP</span>}</p>
     <p className="muted hasilTeks">{coba?T('Level ini belum dihitung selesai karena level atau bab sebelumnya belum beres. Nanti kerjakan sekali lagi ya.'):sempurna?T('Level ini sudah kamu selesaikan tanpa salah.'):lulus?T('Coba ulangi besok supaya kamu makin ingat.'):T('Level ini selesai kalau minimal 3 dari 5 jawabanmu benar. Baca materinya, lalu coba lagi.')}</p>
-    <div className="tombolBaris hasilTombol">{lulus||coba?<><Link className="primary big tap" to={terakhir?`/section/${s.id}/recap`:`/section/${s.id}/level/${Number(levelId)+1}`}>{terakhir?T('Lihat bab ini'):T('Level berikutnya')} <ChevronRight/></Link><Link className="secondary big tap" to={`/section/${s.id}/level/${levelId}/quiz`}><RotateCcw/> {T('Ulangi')}</Link></>:<><Link className="primary big tap" to={`/section/${s.id}/level/${levelId}/quiz`}><RotateCcw/> {T('Coba lagi')}</Link><Link className="secondary big tap" to={`/section/${s.id}/level/${levelId}/materi`}><IkonBuku/> {T('Baca materi')}</Link></>}</div>
+    <div className="tombolBaris hasilTombol">{lulus||coba?<><Link className="primary big tap" to={terakhir?`/section/${s.id}/recap`:`/section/${s.id}/level/${Number(levelId)+1}`}>{terakhir?T('Lanjut'):T('Level berikutnya')} <ChevronRight/></Link><Link className="secondary big tap" to={`/section/${s.id}/level/${levelId}/quiz`}><RotateCcw/> {T('Ulangi')}</Link></>:<><Link className="primary big tap" to={`/section/${s.id}/level/${levelId}/quiz`}><RotateCcw/> {T('Coba lagi')}</Link><Link className="secondary big tap" to={`/section/${s.id}/level/${levelId}/materi`}><IkonBuku/> {T('Baca materi')}</Link></>}</div>
   </main>;
 }
 
